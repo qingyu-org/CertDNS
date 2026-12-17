@@ -14,16 +14,19 @@ import {
   IconMenu2,
   IconPower,
   IconSettings,
+  IconWorld,
 } from "@tabler/icons-react";
 import { Alert, Button, Drawer, Layout, Menu, type MenuProps, theme } from "antd";
 
 import AppLocale from "@/components/AppLocale";
 import AppTheme from "@/components/AppTheme";
 import AppVersion from "@/components/AppVersion";
+import { expiryStateDotClass } from "@/components/dns/utils";
 import Show from "@/components/Show";
 import { APP_DOCUMENT_URL, APP_REPO_URL } from "@/domain/app";
 import { useTriggerElement } from "@/hooks";
 import { getAuthStore } from "@/repository/admin";
+import { useDnsSidebarStore } from "@/stores/dns";
 import { isBrowserHappy } from "@/utils/browser";
 import { withBasePath } from "@/utils/url";
 
@@ -174,58 +177,122 @@ const SiderMenu = memo(({ collapsed, onSelect }: { collapsed?: boolean; onSelect
 
   const { t } = useTranslation();
 
+  const zones = useDnsSidebarStore((s) => s.zones);
+  const sidebarLoaded = useDnsSidebarStore((s) => s.loaded);
+  const refreshSidebar = useDnsSidebarStore((s) => s.refresh);
+
   const MENU_KEY_HOME = "/";
   const MENU_KEY_WORKFLOWS = "/workflows";
   const MENU_KEY_CERTIFICATES = "/certificates";
+  const MENU_KEY_DNS_GROUP = "dns-group";
+  const MENU_KEY_DNS = "/dns";
   const MENU_KEY_ACCESSES = "/accesses";
   const MENU_KEY_PRESETS = "/presets";
   const MENU_KEY_SETTINGS = "/settings";
-  const menuItems: Required<MenuProps>["items"] = (
-    [
+
+  useEffect(() => {
+    if (!sidebarLoaded || location.pathname === "/dns" || location.pathname.startsWith("/dns/")) {
+      refreshSidebar();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.pathname]);
+
+  const dnsChildren: NonNullable<MenuProps["items"]> = [
+    {
+      key: MENU_KEY_DNS,
+      label: t("dns.menu.overview"),
+    },
+    ...zones.slice(0, 12).map((zone) => ({
+      key: `/dns/${zone.id}`,
+      label: (
+        <span className="flex min-w-0 items-center gap-2" title={zone.name}>
+          <span className={`inline-block size-1.5 shrink-0 rounded-full ${expiryStateDotClass(zone.expiryState)}`} />
+          <span className="truncate">{zone.name}</span>
+        </span>
+      ),
+    })),
+    ...(zones.length > 12
+      ? [
+          {
+            key: "dns-more",
+            label: <span className="text-xs opacity-70">{t("dns.menu.more")}</span>,
+          },
+        ]
+      : []),
+  ];
+
+  const menuItems: Required<MenuProps>["items"] = [
+    ...[
       [MENU_KEY_HOME, "dashboard.page.heading", <IconHome size="1em" />],
       [MENU_KEY_WORKFLOWS, "workflow.page.heading", <IconHierarchy3 size="1em" />],
       [MENU_KEY_CERTIFICATES, "certificate.page.heading", <IconCertificate size="1em" />],
       [MENU_KEY_ACCESSES, "access.page.heading", <IconFingerprint size="1em" />],
       [MENU_KEY_PRESETS, "preset.page.heading", <IconCodeDots size="1em" />],
       [MENU_KEY_SETTINGS, "settings.page.heading", <IconSettings size="1em" />],
-    ] satisfies Array<[string, string, React.ReactNode]>
-  ).map(([key, label, icon]) => {
-    return {
-      key: key,
+    ].map(([key, label, icon]) => ({
+      key: key as string,
       icon: (
         <span className="anticon scale-125" role="img">
-          {icon}
+          {icon as React.ReactNode}
         </span>
       ),
-      label: t(label),
+      label: t(label as string),
       onClick: () => {
-        navigate(key);
-        onSelect?.(key);
+        navigate(key as string);
+        onSelect?.(key as string);
       },
-    };
-  });
-  const [menuSelectedKey, setMenuSelectedKey] = useState<string>();
+    })),
+  ];
+  // Insert DNS after certificates.
+  menuItems.splice(3, 0, {
+    key: MENU_KEY_DNS_GROUP,
+    icon: (
+      <span className="anticon scale-125" role="img">
+        <IconWorld size="1em" />
+      </span>
+    ),
+    label: t("dns.page.heading"),
+    children: dnsChildren,
+    onTitleClick: () => {
+      if (location.pathname !== MENU_KEY_DNS) {
+        navigate(MENU_KEY_DNS);
+      }
+    },
+  } as NonNullable<MenuProps["items"]>[number]);
 
-  const getActiveMenuItem = () => {
-    const item =
-      menuItems.find((item) => item!.key === location.pathname) ??
-      menuItems.find((item) => item!.key !== MENU_KEY_HOME && location.pathname.startsWith(item!.key as string));
-    return item;
+  const [menuSelectedKey, setMenuSelectedKey] = useState<string>();
+  const [openKeys, setOpenKeys] = useState<string[]>(() => (location.pathname === "/dns" || location.pathname.startsWith("/dns/") ? [MENU_KEY_DNS_GROUP] : []));
+
+  const getActiveMenuItemKey = (pathname: string): string | undefined => {
+    if (pathname === MENU_KEY_DNS || pathname.startsWith("/dns/")) {
+      const child = (dnsChildren ?? []).find((item) => item && "key" in item && item.key === pathname);
+      if (child && "key" in child) {
+        return String(child.key);
+      }
+      return MENU_KEY_DNS;
+    }
+    const topItems = menuItems.filter((item) => item && "key" in item && item.key !== MENU_KEY_DNS_GROUP);
+    const exact = topItems.find((item) => item && "key" in item && item.key === pathname);
+    if (exact && "key" in exact) return String(exact.key);
+    const prefix = topItems.find((item) => item && "key" in item && item.key !== MENU_KEY_HOME && pathname.startsWith(String(item.key)));
+    return prefix && "key" in prefix ? String(prefix.key) : undefined;
   };
 
   useEffect(() => {
-    const item = getActiveMenuItem();
-    if (item) {
-      setMenuSelectedKey(item.key as string);
-    } else {
-      setMenuSelectedKey(void 0);
+    const key = getActiveMenuItemKey(location.pathname);
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setMenuSelectedKey(key);
+    if (location.pathname === MENU_KEY_DNS || location.pathname.startsWith("/dns/")) {
+      setOpenKeys((prev) => (prev.includes(MENU_KEY_DNS_GROUP) ? prev : [...prev, MENU_KEY_DNS_GROUP]));
     }
-  }, [location.pathname]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.pathname, zones.length]);
 
   useEffect(() => {
-    if (menuSelectedKey && menuSelectedKey !== getActiveMenuItem()?.key) {
+    if (menuSelectedKey && menuSelectedKey !== getActiveMenuItemKey(location.pathname)) {
       navigate(menuSelectedKey);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [menuSelectedKey]);
 
   return (
@@ -246,10 +313,20 @@ const SiderMenu = memo(({ collapsed, onSelect }: { collapsed?: boolean; onSelect
           style={{ background: "transparent", borderInlineEnd: "none" }}
           inlineCollapsed={collapsed}
           items={menuItems}
-          mode="vertical"
+          mode="inline"
+          openKeys={collapsed ? undefined : openKeys}
           selectedKeys={menuSelectedKey ? [menuSelectedKey] : []}
+          onOpenChange={(keys) => setOpenKeys(keys as string[])}
           onSelect={({ key }) => {
+            if (key === "dns-more") {
+              navigate(MENU_KEY_DNS);
+              onSelect?.(MENU_KEY_DNS);
+              return;
+            }
             setMenuSelectedKey(key);
+            if (key !== MENU_KEY_DNS_GROUP) {
+              onSelect?.(key);
+            }
           }}
         />
       </div>

@@ -1,26 +1,31 @@
-﻿import { createHashRouter } from "react-router-dom";
+/* eslint-disable react-refresh/only-export-components -- This module exports the router and holds lazy route imports, not hot-reloadable components. */
+import { lazy } from "react";
+import { createHashRouter } from "react-router-dom";
 
-import AccessList from "@/pages/accesses/AccessList";
-import AccessNew from "@/pages/accesses/AccessNew";
 import AuthLayout from "@/pages/AuthLayout";
-import CertificateList from "@/pages/certificates/CertificateList";
 import ConsoleLayout from "@/pages/ConsoleLayout";
-import Dashboard from "@/pages/dashboard/Dashboard";
 import ErrorLayout from "@/pages/ErrorLayout";
 import Login from "@/pages/login/Login";
-import PresetList from "@/pages/presets/PresetList";
-import Settings from "@/pages/settings/Settings";
-import SettingsAbout from "@/pages/settings/SettingsAbout";
-import SettingsAccount from "@/pages/settings/SettingsAccount";
-import SettingsAppearance from "@/pages/settings/SettingsAppearance";
-import SettingsDiagnostics from "@/pages/settings/SettingsDiagnostics";
-import SettingsPersistence from "@/pages/settings/SettingsPersistence";
-import SettingsSSLProvider from "@/pages/settings/SettingsSSLProvider";
-import WorkflowDetail from "@/pages/workflows/WorkflowDetail";
-import WorkflowDetailDesign from "@/pages/workflows/WorkflowDetailDesign";
-import WorkflowDetailRuns from "@/pages/workflows/WorkflowDetailRuns";
-import WorkflowList from "@/pages/workflows/WorkflowList";
-import WorkflowNew from "@/pages/workflows/WorkflowNew";
+
+const AccessList = lazy(() => import("@/pages/accesses/AccessList"));
+const AccessNew = lazy(() => import("@/pages/accesses/AccessNew"));
+const CertificateList = lazy(() => import("@/pages/certificates/CertificateList"));
+const Dashboard = lazy(() => import("@/pages/dashboard/Dashboard"));
+const DnsZoneDetail = lazy(() => import("@/pages/dns/DnsZoneDetail"));
+const DnsZoneList = lazy(() => import("@/pages/dns/DnsZoneList"));
+const PresetList = lazy(() => import("@/pages/presets/PresetList"));
+const Settings = lazy(() => import("@/pages/settings/Settings"));
+const SettingsAbout = lazy(() => import("@/pages/settings/SettingsAbout"));
+const SettingsAccount = lazy(() => import("@/pages/settings/SettingsAccount"));
+const SettingsAppearance = lazy(() => import("@/pages/settings/SettingsAppearance"));
+const SettingsDiagnostics = lazy(() => import("@/pages/settings/SettingsDiagnostics"));
+const SettingsPersistence = lazy(() => import("@/pages/settings/SettingsPersistence"));
+const SettingsSSLProvider = lazy(() => import("@/pages/settings/SettingsSSLProvider"));
+const WorkflowDetail = lazy(() => import("@/pages/workflows/WorkflowDetail"));
+const WorkflowDetailDesign = lazy(() => import("@/pages/workflows/WorkflowDetailDesign"));
+const WorkflowDetailRuns = lazy(() => import("@/pages/workflows/WorkflowDetailRuns"));
+const WorkflowList = lazy(() => import("@/pages/workflows/WorkflowList"));
+const WorkflowNew = lazy(() => import("@/pages/workflows/WorkflowNew"));
 
 export const router = createHashRouter([
   {
@@ -42,6 +47,14 @@ export const router = createHashRouter([
       {
         path: "/certificates",
         element: <CertificateList />,
+      },
+      {
+        path: "/dns",
+        element: <DnsZoneList />,
+      },
+      {
+        path: "/dns/:zoneId",
+        element: <DnsZoneDetail />,
       },
       {
         path: "/workflows",
