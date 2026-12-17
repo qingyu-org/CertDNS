@@ -15,7 +15,7 @@ func (s *DnsService) zoneProvider(ctx context.Context, zoneID string) (*DnsZone,
 	if err != nil {
 		return nil, nil, nil, ProviderCapabilities{}, err
 	}
-	access, err := s.accessStore.GetById(ctx, zone.AccessID)
+	access, err := s.accessRepository.GetById(ctx, zone.AccessID)
 	if err != nil {
 		if errors.Is(err, domain.ErrRecordNotFound) {
 			return nil, nil, nil, ProviderCapabilities{}, NotFound("授权账户不存在或已删除，请重新添加授权并纳管域名")

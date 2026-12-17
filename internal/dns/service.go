@@ -15,24 +15,24 @@ import (
 	"qingyu-certdns/internal/repository"
 )
 
-type accessStore interface {
+type accessRepository interface {
 	GetById(ctx context.Context, id string) (*domain.Access, error)
 }
 
 // DnsService orchestrates DNS management, snapshot syncing, audit logging and reminders.
 type DnsService struct {
-	repo          *DnsRepository
-	accessStore   accessStore
-	now           func() time.Time
-	newProvider   func(providerKey string, config map[string]any) (Provider, error)
-	fetchRDAP     func(ctx context.Context, zoneName string) (*RegistrationInfo, error)
-	sendNotify    func(ctx context.Context, req *notify.SendNotificationRequest) error
-	findAccesses  func(ctx context.Context) ([]*domain.Access, error)
-	zoneSyncAudit bool
+	repo             *DnsRepository
+	accessRepository accessRepository
+	now              func() time.Time
+	newProvider      func(providerKey string, config map[string]any) (Provider, error)
+	fetchRDAP        func(ctx context.Context, zoneName string) (*RegistrationInfo, error)
+	sendNotify       func(ctx context.Context, req *notify.SendNotificationRequest) error
+	findAccesses     func(ctx context.Context) ([]*domain.Access, error)
+	zoneSyncAudit    bool
 }
 
 // NewDnsService creates a DNS management service backed by SQLite.
-func NewDnsService(repo *DnsRepository, accessRepo accessStore) *DnsService {
+func NewDnsService(repo *DnsRepository, accessRepo accessRepository) *DnsService {
 	if repo == nil {
 		repo = NewDnsRepository()
 	}
@@ -41,11 +41,11 @@ func NewDnsService(repo *DnsRepository, accessRepo accessStore) *DnsService {
 	}
 	client := notify.NewClient()
 	return &DnsService{
-		repo:        repo,
-		accessStore: accessRepo,
-		now:         func() time.Time { return time.Now().UTC() },
-		newProvider: NewProvider,
-		fetchRDAP:   fetchRDAPRegistration,
+		repo:             repo,
+		accessRepository: accessRepo,
+		now:              func() time.Time { return time.Now().UTC() },
+		newProvider:      NewProvider,
+		fetchRDAP:        fetchRDAPRegistration,
 		sendNotify: func(ctx context.Context, req *notify.SendNotificationRequest) error {
 			_, err := client.SendNotification(ctx, req)
 			return err
@@ -96,7 +96,7 @@ func (s *DnsService) getAccess(ctx context.Context, accessID string) (*domain.Ac
 	if strings.TrimSpace(accessID) == "" {
 		return nil, InvalidField("accessId", "请选择授权账户")
 	}
-	access, err := s.accessStore.GetById(ctx, accessID)
+	access, err := s.accessRepository.GetById(ctx, accessID)
 	if err != nil {
 		if errors.Is(err, domain.ErrRecordNotFound) || errors.Is(err, sqlErrNoRows()) {
 			return nil, NotFound("授权账户不存在或已删除")
@@ -503,7 +503,7 @@ func (s *DnsService) syncZoneInternal(ctx context.Context, actor Actor, zone *Dn
 		})
 		return nil, err
 	}
-	access, err := s.accessStore.GetById(ctx, zone.AccessID)
+	access, err := s.accessRepository.GetById(ctx, zone.AccessID)
 	if err != nil {
 		msg := "授权账户不存在或已删除"
 		if !errors.Is(err, domain.ErrRecordNotFound) {
@@ -531,11 +531,7 @@ func (s *DnsService) syncZoneInternal(ctx context.Context, actor Actor, zone *Dn
 	for _, rec := range existing {
 		existingByExt[rec.ExternalID] = rec
 	}
-	oldFP := map[string]int{}
-	for _, rec := range existing {
-		oldFP[rec.Fingerprint]++
-	}
-	newFP := map[string]int{}
+	matchedOld := make(map[string]bool, len(existing))
 	usedExt := map[string]bool{}
 	lineNames := map[string]string{}
 	for _, l := range caps.Lines {
@@ -543,7 +539,7 @@ func (s *DnsService) syncZoneInternal(ctx context.Context, actor Actor, zone *Dn
 	}
 	records := make([]DnsRecord, 0, len(remotes))
 	added, updated, removed := 0, 0, 0
-	for i, rr := range remotes {
+	for _, rr := range remotes {
 		typ := strings.ToUpper(strings.TrimSpace(rr.Type))
 		if typ == "" {
 			continue
@@ -596,6 +592,7 @@ func (s *DnsService) syncZoneInternal(ctx context.Context, actor Actor, zone *Dn
 		if prev, ok := existingByExt[ext]; ok {
 			rec.ID = prev.ID
 			rec.Version = prev.Version
+			matchedOld[prev.ID] = true
 			if prev.Fingerprint != fp {
 				rec.Version++
 				updated++
@@ -606,8 +603,8 @@ func (s *DnsService) syncZoneInternal(ctx context.Context, actor Actor, zone *Dn
 			// Match an existing record with identical content but a changed external ID.
 			adopted := false
 			for _, prev := range existing {
-				if prev.Fingerprint == fp && !usedExt["id:"+prev.ID] {
-					usedExt["id:"+prev.ID] = true
+				if prev.Fingerprint == fp && !matchedOld[prev.ID] {
+					matchedOld[prev.ID] = true
 					rec.ID = prev.ID
 					rec.Version = prev.Version
 					adopted = true
@@ -618,13 +615,11 @@ func (s *DnsService) syncZoneInternal(ctx context.Context, actor Actor, zone *Dn
 				added++
 			}
 		}
-		newFP[fp]++
 		records = append(records, rec)
-		_ = i
 	}
-	for fp, count := range oldFP {
-		if newFP[fp] < count {
-			removed += count - newFP[fp]
+	for _, prev := range existing {
+		if !matchedOld[prev.ID] {
+			removed++
 		}
 	}
 	snapshotVersion := zone.SnapshotVersion + 1
@@ -839,15 +834,26 @@ func (s *DnsService) UpdateZone(ctx context.Context, actor Actor, zoneID string,
 	}
 	if req.Registration != nil {
 		reg := req.Registration
+		prevRegisteredAt := zone.Registration.RegisteredAt
+		prevExpiresAt := zone.Registration.ExpiresAt
+		prevSource := zone.Registration.Source
 		if reg.Locked != nil {
+			if zone.Registration.Locked != *reg.Locked {
+				details = append(details, boolLabel(*reg.Locked, "锁定到期信息", "解锁到期信息"))
+			}
 			zone.Registration.Locked = *reg.Locked
-			details = append(details, boolLabel(*reg.Locked, "锁定到期信息", "解锁到期信息"))
 		}
 		if reg.Clear {
+			if zone.Registration.Locked {
+				return nil, InvalidField("registration", "到期信息已锁定，请先解锁后再修改")
+			}
+			hadInfo := zone.Registration.RegisteredAt != nil || zone.Registration.ExpiresAt != nil || zone.Registration.Source != "manual"
 			zone.Registration.RegisteredAt = nil
 			zone.Registration.ExpiresAt = nil
 			zone.Registration.Source = "manual"
-			details = append(details, "清空到期信息")
+			if hadInfo {
+				details = append(details, "清空到期信息")
+			}
 		} else if !zone.Registration.Locked {
 			if reg.RegisteredAt != nil {
 				if strings.TrimSpace(*reg.RegisteredAt) == "" {
@@ -875,6 +881,8 @@ func (s *DnsService) UpdateZone(ctx context.Context, actor Actor, zoneID string,
 			}
 			if reg.RegisteredAt != nil || reg.ExpiresAt != nil {
 				zone.Registration.Source = "manual"
+			}
+			if prevSource != zone.Registration.Source || !timePtrEqual(prevRegisteredAt, zone.Registration.RegisteredAt) || !timePtrEqual(prevExpiresAt, zone.Registration.ExpiresAt) {
 				details = append(details, "更新注册信息")
 			}
 		} else if reg.RegisteredAt != nil || reg.ExpiresAt != nil {
@@ -914,6 +922,13 @@ func boolLabel(v bool, yes, no string) string {
 		return yes
 	}
 	return no
+}
+
+func timePtrEqual(a, b *time.Time) bool {
+	if a == nil || b == nil {
+		return a == nil && b == nil
+	}
+	return a.Equal(*b)
 }
 
 // UpdateZoneRegistration runs a standalone RDAP refresh for the zone.
