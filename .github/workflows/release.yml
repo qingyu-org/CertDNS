@@ -72,7 +72,7 @@ jobs:
           submodules: recursive
       - uses: actions/setup-go@v6
         with:
-          go-version: "1.27.5"
+          go-version: "1.25.14"
           cache: true
       - uses: actions/setup-node@v5
         with:
@@ -93,6 +93,9 @@ jobs:
       - name: Lint frontend
         working-directory: ui
         run: npm run lint
+      - name: Lint DNS management UI (zero warnings)
+        working-directory: ui
+        run: npm run lint:strict
       - name: Build frontend ${{ needs.validate.outputs.version }}
         working-directory: ui
         env:
