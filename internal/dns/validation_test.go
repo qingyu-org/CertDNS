@@ -131,6 +131,14 @@ func TestNormalizeRecordInput(t *testing.T) {
 	if _, err := NormalizeRecordInput("example.com", caps, RecordInput{Name: "txt", Type: "TXT", Value: "ok", Proxied: boolPtr(true)}); err == nil {
 		t.Fatal("expected proxied capability rejection")
 	}
+	// TXT preserves leading and trailing spaces
+	txt, err := NormalizeRecordInput("example.com", caps, RecordInput{Name: "txt", Type: "TXT", Value: "  spaced value  "})
+	if err != nil {
+		t.Fatalf("TXT unexpected error: %v", err)
+	}
+	if txt.Value != "  spaced value  " {
+		t.Fatalf("TXT value should keep surrounding spaces, got %q", txt.Value)
+	}
 	// Empty TXT
 	if _, err := NormalizeRecordInput("example.com", caps, RecordInput{Name: "txt", Type: "TXT", Value: "  "}); err == nil {
 		t.Fatal("expected TXT empty rejection")

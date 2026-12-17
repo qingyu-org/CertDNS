@@ -161,8 +161,9 @@ func NormalizeRecordInput(zoneName string, caps ProviderCapabilities, in RecordI
 			return out, InvalidField("name", "根域名不支持 CNAME 记录，请使用 A/AAAA/ALIAS 或子域名")
 		}
 	case "TXT":
-		value = strings.TrimSpace(value)
-		if value == "" {
+		// TXT values may legitimately contain leading or trailing spaces; only
+		// reject empty or whitespace-only content and preserve the rest verbatim.
+		if strings.TrimSpace(value) == "" {
 			return out, InvalidField("value", "TXT 记录内容不能为空")
 		}
 		if len(value) > 4096 {
