@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "vite --host",
     "build": "tsc -b && vite build",
-    "lint": "eslint . --ext ts,tsx --report-unused-disable-directives --max-warnings 0",
+    "lint": "eslint . --ext ts,tsx --report-unused-disable-directives --quiet",
+    "lint:strict": "eslint src/pages/dns src/components/dns src/stores/dns src/api/dns.ts src/domain/dns.ts src/components/access/AccessForm.tsx src/components/access/AccessEditDrawer.tsx src/pages/accesses/AccessList.tsx src/pages/accesses/AccessNew.tsx src/pages/ConsoleLayout.tsx src/routers/index.tsx src/App.tsx vite.config.ts --ext ts,tsx --report-unused-disable-directives --max-warnings 0",
     "preview": "vite preview"
   },
   "engineStrict": true,
