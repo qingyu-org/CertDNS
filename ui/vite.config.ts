@@ -9,21 +9,25 @@ import { defineConfig } from "vite";
 import preserveFilesPlugin from "./scripts/vite/plugins/preserve-files-plugin";
 
 export default defineConfig(({ command }) => {
-  let appVersion = undefined;
-  try {
-    const content = fs.readFileSync(path.resolve(import.meta.dirname, "../internal/app/app.go"), "utf-8");
-    const matches = content.match(/AppVersion\s+=\s+"(.+?)"/);
-    if (matches) {
-      appVersion = matches[1];
-      if (command === "serve") {
-        appVersion += "-dev";
+  let appVersion = process.env.VITE_APP_VERSION;
+  if (appVersion) {
+    console.info("[qingyu-certdns] AppVersion is " + appVersion);
+  } else {
+    try {
+      const content = fs.readFileSync(path.resolve(import.meta.dirname, "../internal/app/app.go"), "utf-8");
+      const matches = content.match(/AppVersion\s+=\s+"(.+?)"/);
+      if (matches) {
+        appVersion = matches[1];
+        if (command === "serve") {
+          appVersion += "-dev";
+        }
+        console.info("[qingyu-certdns] AppVersion is " + appVersion);
+      } else {
+        throw new Error("`AppVersion` not found in '/internal/app/app.go'");
       }
-      console.info("[certimate] AppVersion is " + appVersion);
-    } else {
-      throw new Error("`AppVersion` not found in '/internal/app/app.go'");
+    } catch (err) {
+      throw new Error("Could not read app version: " + (err as Error).message);
     }
-  } catch (err) {
-    throw new Error("Could not read app version: " + (err as Error).message);
   }
 
   return {
@@ -38,6 +42,29 @@ export default defineConfig(({ command }) => {
             if (id.includes("/src/i18n/")) {
               return "locales";
             }
+            if (!id.includes("node_modules")) {
+              return;
+            }
+            if (id.includes("@flowgram.ai")) {
+              return "flowgram";
+            }
+            if (id.includes("@codemirror") || id.includes("@uiw") || id.includes("@lezer")) {
+              return "codemirror";
+            }
+            if (id.includes("@tabler/icons-react")) {
+              return "icons";
+            }
+            if (id.includes("/node_modules/antd/es/")) {
+              const component = id.split("/node_modules/antd/es/")[1].split("/")[0];
+              return `antd-${component}`;
+            }
+            if (id.includes("antd") || id.includes("@ant-design") || id.includes("/rc-") || id.includes("cssinjs")) {
+              return "antd-common";
+            }
+            if (id.includes("react") || id.includes("scheduler")) {
+              return "react";
+            }
+            return "vendor";
           },
         },
       },

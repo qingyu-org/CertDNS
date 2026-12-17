@@ -1,222 +1,173 @@
 name: Release
 
+run-name: Release ${{ inputs.version || github.ref_name }}
+
 on:
-  push:
-    tags:
-      - "v[0-9]*"
-      - "!v0.5.0-alpha.[0-9]+"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version, for example v1.0.0"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qingyu-certdns-release
+  cancel-in-progress: false
+
+env:
+  # GHCR names the package after the repository and only accepts lowercase.
+  IMAGE: ghcr.io/qingyu-org/certdns
 
 jobs:
-  prepare-ui:
-    runs-on: ubuntu-latest
+  validate:
+    name: Validate release ${{ inputs.version }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      prerelease: ${{ steps.version.outputs.prerelease }}
     steps:
-      - name: Checkout
-        uses: actions/checkout@v7
+      - uses: actions/checkout@v5
         with:
-          fetch-depth: 1
-          persist-credentials: false
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version: 24
-
-      - name: Build UI
-        run: |
-          npm --prefix=./ui ci
-          npm --prefix=./ui run build
-
-      - name: Upload UI build artifacts
-        uses: actions/upload-artifact@v7
-        with:
-          name: ui-build
-          path: ./ui/dist
-          retention-days: 1
-
-  build-linux:
-    needs: prepare-ui
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-        with:
-          fetch-depth: 1
-          persist-credentials: false
-          submodules: true
-
-      - name: Set up Go
-        uses: actions/setup-go@v7
-        with:
-          go-version-file: "go.mod"
-
-      - name: Download UI build artifacts
-        uses: actions/download-artifact@v8
-        with:
-          name: ui-build
-          path: ./ui/dist
-
-      - name: Build Linux binaries
+          fetch-depth: 0
+      - id: version
         env:
-          CGO_ENABLED: 0
-          GOOS: linux
+          VERSION: ${{ inputs.version }}
         run: |
-          mkdir -p dist/linux
-          for ARCH in amd64 arm64 armv7; do
-            if [ "$ARCH" == "armv7" ]; then
-              go env -w GOARCH=arm
-              go env -w GOARM=7
-            else
-              go env -w GOARCH=$ARCH
-              go env -u GOARM
+          version_result="$(bash scripts/validate-release-version.sh "$VERSION")"
+          if [[ "$version_result" == "prerelease=true" ]]; then
+            prerelease=true
+          else
+            prerelease=false
+          fi
+          if git show-ref --tags --verify --quiet "refs/tags/$VERSION"; then
+            tag_sha="$(git rev-list -n 1 "$VERSION")"
+            if [[ "$tag_sha" != "$GITHUB_SHA" ]]; then
+              echo "tag $VERSION already points to $tag_sha, not $GITHUB_SHA" >&2
+              exit 1
             fi
-            go build -trimpath -ldflags="-s -w" -o dist/linux/certimate_${GITHUB_REF#refs/tags/}_linux_$ARCH
-          done
-
-      - name: Upload Linux binaries
-        uses: actions/upload-artifact@v7
-        with:
-          name: linux-binaries
-          path: dist/linux/
-          retention-days: 1
-
-  build-macos:
-    needs: prepare-ui
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-        with:
-          fetch-depth: 1
-          persist-credentials: false
-          submodules: true
-
-      - name: Set up Go
-        uses: actions/setup-go@v7
-        with:
-          go-version-file: "go.mod"
-
-      - name: Download UI build artifacts
-        uses: actions/download-artifact@v8
-        with:
-          name: ui-build
-          path: ./ui/dist
-
-      - name: Build macOS binaries
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "prerelease=$prerelease" >> "$GITHUB_OUTPUT"
+      - name: Validate bilingual release notes
         env:
-          CGO_ENABLED: 0
-          GOOS: darwin
-        run: |
-          mkdir -p dist/darwin
-          for ARCH in amd64 arm64; do
-            go env -w GOARCH=$ARCH
-            go build -trimpath -ldflags="-s -w" -o dist/darwin/certimate_${GITHUB_REF#refs/tags/}_darwin_$ARCH
-          done
+          VERSION: ${{ inputs.version }}
+        run: bash scripts/check-release-notes.sh "$VERSION"
 
-      - name: Upload macOS binaries
-        uses: actions/upload-artifact@v7
-        with:
-          name: macos-binaries
-          path: dist/darwin/
-          retention-days: 1
-
-  build-windows:
-    needs: prepare-ui
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-        with:
-          fetch-depth: 1
-          persist-credentials: false
-          submodules: true
-
-      - name: Set up Go
-        uses: actions/setup-go@v7
-        with:
-          go-version-file: "go.mod"
-
-      - name: Download UI build artifacts
-        uses: actions/download-artifact@v8
-        with:
-          name: ui-build
-          path: ./ui/dist
-
-      - name: Build Windows binaries
-        env:
-          CGO_ENABLED: 0
-          GOOS: windows
-          GOEXPERIMENT: nodwarf5
-        run: |
-          mkdir -p dist/windows
-          for ARCH in amd64 arm64 386; do
-            go env -w GOARCH=$ARCH
-            go build -trimpath -ldflags="-s -w" -o dist/windows/certimate_${GITHUB_REF#refs/tags/}_windows_$ARCH.exe
-          done
-
-      - name: Upload Windows binaries
-        uses: actions/upload-artifact@v7
-        with:
-          name: windows-binaries
-          path: dist/windows/
-          retention-days: 1
-
-  create-release:
-    needs: [build-linux, build-macos, build-windows]
-    runs-on: ubuntu-latest
+  publish-release:
+    name: Build and publish ${{ needs.validate.outputs.version }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    needs: validate
     permissions:
       contents: write
+      packages: write
     steps:
-      - name: Checkout
-        uses: actions/checkout@v7
+      - uses: actions/checkout@v5
         with:
-          fetch-depth: 1
-          persist-credentials: false
-
-      - name: Download all binaries
-        uses: actions/download-artifact@v8
+          fetch-depth: 0
+          submodules: recursive
+      - uses: actions/setup-go@v6
         with:
-          path: ./artifacts
-
-      - name: Prepare release assets
+          go-version: "1.27.5"
+          cache: true
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
+      - name: Vet
+        run: go vet ./...
+      - name: Test
+        run: go test ./...
+      - name: Scan for known vulnerabilities
         run: |
-          mkdir -p dist
-          cp -r artifacts/linux-binaries/* dist/
-          cp -r artifacts/macos-binaries/* dist/
-          cp -r artifacts/windows-binaries/* dist/
-
-          find dist -type f -not -name "*.exe" -exec chmod +x {} \;
-
-          cd dist
-          for bin in certimate_*; do
-            if [[ "$bin" == *".exe" ]]; then
-              entrypoint="certimate.exe"
-            else
-              entrypoint="certimate"
-            fi
-
-            tmpdir=$(mktemp -d)
-            cp "$bin" "${tmpdir}/${entrypoint}"
-            cp ../LICENSE "$tmpdir/LICENSE"
-            cp ../README.md "$tmpdir/README.md"
-            cp ../CHANGELOG.md "$tmpdir/CHANGELOG.md"
-
-            if [[ "$bin" == *".exe" ]]; then
-              zip -j "${bin%.exe}.zip" "$tmpdir"/*
-            else
-              zip -j -X "${bin}.zip" "$tmpdir"/*
-            fi
-
-            rm -rf "$tmpdir"
-          done
-
-          sha256sum *.zip > checksums.txt
-
-      - name: Create Release
-        uses: softprops/action-gh-release@v3
-        with:
-          files: |
-            dist/*.zip
-            dist/checksums.txt
-          draft: true
+          go install golang.org/x/vuln/cmd/govulncheck@v1.8.0
+          "$(go env GOPATH)/bin/govulncheck" ./...
+      - name: Install frontend dependencies
+        working-directory: ui
+        run: npm ci
+      - name: Lint frontend
+        working-directory: ui
+        run: npm run lint
+      - name: Build frontend ${{ needs.validate.outputs.version }}
+        working-directory: ui
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VITE_APP_VERSION: ${{ needs.validate.outputs.version }}
+        run: npm run build
+      - name: Package release assets ${{ needs.validate.outputs.version }}
+        env:
+          VERSION: ${{ needs.validate.outputs.version }}
+        run: |
+          bash scripts/package-release.sh "$VERSION"
+          (cd dist/release && sha256sum -c checksums.txt)
+          archive_count="$(find dist/release -maxdepth 1 -type f \( -name '*.tar.gz' -o -name '*.zip' \) | wc -l)"
+          if [[ "$archive_count" -ne 6 ]]; then
+            echo "expected six release archives, found $archive_count" >&2
+            exit 1
+          fi
+      - name: Smoke test native binary
+        run: |
+          tar -xzf "dist/release/qingyu-certdns_${{ needs.validate.outputs.version }}_linux_amd64.tar.gz" -C /tmp
+          "/tmp/qingyu-certdns_${{ needs.validate.outputs.version }}_linux_amd64/qingyu-certdns" version
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - name: Build and push Docker image ${{ needs.validate.outputs.version }}
+        env:
+          VERSION: ${{ needs.validate.outputs.version }}
+          PRERELEASE: ${{ needs.validate.outputs.prerelease }}
+        run: |
+          tags=(--tag "$IMAGE:$VERSION" --tag "$IMAGE:sha-${GITHUB_SHA:0:12}")
+          if [[ "$PRERELEASE" != true ]]; then
+            tags+=(--tag "$IMAGE:latest")
+          fi
+          docker buildx build \
+            --platform linux/amd64,linux/arm64 \
+            --cache-from type=gha,scope=qingyu-certdns-release \
+            --cache-to type=gha,mode=max,scope=qingyu-certdns-release \
+            --push \
+            "${tags[@]}" \
+            .
+      - name: Publish GitHub Release ${{ needs.validate.outputs.version }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.validate.outputs.version }}
+          PRERELEASE: ${{ needs.validate.outputs.prerelease }}
+        run: |
+          notes_file="release-notes/$VERSION.md"
+          bash scripts/check-release-notes.sh "$VERSION"
+          release_title="Qingyu CertDNS $VERSION"
+
+          if gh release view "$VERSION" >/dev/null 2>&1; then
+            gh release upload "$VERSION" dist/release/* --clobber
+            edit_args=(--draft=false --title "$release_title" --notes-file "$notes_file")
+            if [[ "$PRERELEASE" == true ]]; then
+              edit_args+=(--prerelease)
+            fi
+            gh release edit "$VERSION" "${edit_args[@]}"
+            exit 0
+          fi
+
+          create_args=(
+            --target "$GITHUB_SHA"
+            --title "$release_title"
+            --notes-file "$notes_file"
+          )
+          if [[ "$PRERELEASE" == true ]]; then
+            create_args+=(--prerelease)
+          fi
+          if git show-ref --tags --verify --quiet "refs/tags/$VERSION"; then
+            create_args+=(--verify-tag)
+          fi
+          gh release create "$VERSION" dist/release/* "${create_args[@]}"

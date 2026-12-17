@@ -1,24 +1,26 @@
-FROM node:24-alpine AS webui-builder
+FROM node:26-alpine AS webui-builder
 WORKDIR /app
+COPY ui/package.json ui/package-lock.json ./ui/
+RUN cd ui && npm ci
+COPY ui ./ui
+RUN cd ui && npm run build
+
+FROM golang:1.27-alpine AS server-builder
+WORKDIR /app
+RUN apk add --no-cache ca-certificates tzdata
 COPY . /app/
-RUN \
-  cd /app/ui && \
-  npm install && \
-  npm run build
-
-
-
-FROM golang:1.25-alpine AS server-builder
-WORKDIR /app
-COPY ../. /app/
-RUN rm -rf /app/ui/dist
+RUN rm -rf /app/ui/dist /app/ui/node_modules
 COPY --from=webui-builder /app/ui/dist /app/ui/dist
 ENV CGO_ENABLED=0
-RUN go build -trimpath -ldflags="-s -w" -o qingyu-certdns
+RUN go build -trimpath -ldflags="-s -w" -o /qingyu-certdns .
 
-
-
-FROM alpine:latest
+FROM alpine:3.22
 WORKDIR /app
-COPY --from=server-builder /app/qingyu-certdns .
-ENTRYPOINT ["./qingyu-certdns", "serve", "--http", "0.0.0.0:8090"]
+RUN apk add --no-cache ca-certificates tzdata && \
+  adduser -D -H -u 10001 certdns && \
+  mkdir -p /app/pb_data && \
+  chown -R certdns:certdns /app
+COPY --from=server-builder /qingyu-certdns /app/qingyu-certdns
+USER certdns
+EXPOSE 8090
+ENTRYPOINT ["/app/qingyu-certdns", "serve", "--http", "0.0.0.0:8090"]
