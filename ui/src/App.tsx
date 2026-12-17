@@ -1,5 +1,5 @@
 ﻿import "reflect-metadata";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { RouterProvider } from "react-router-dom";
 import {
   IconCheck,
@@ -14,7 +14,7 @@ import {
   IconSearch,
   IconX,
 } from "@tabler/icons-react";
-import { App, ConfigProvider, Empty, type ThemeConfig, theme } from "antd";
+import { App, ConfigProvider, Empty, Spin, type ThemeConfig, theme } from "antd";
 
 import { useBrowserTheme } from "@/hooks";
 import { useAntdLocale, useDayjsLocale, useZodLocale } from "@/i18n";
@@ -34,6 +34,7 @@ const RootApp = () => {
   useZodLocale();
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setAntdTheme(antdThemesMap[browserTheme]);
 
     const root = window.document.documentElement;
@@ -135,7 +136,15 @@ const RootApp = () => {
       }}
     >
       <App>
-        <RouterProvider router={router} />
+        <Suspense
+          fallback={
+            <div className="flex h-screen w-full items-center justify-center">
+              <Spin size="large" />
+            </div>
+          }
+        >
+          <RouterProvider router={router} />
+        </Suspense>
       </App>
     </ConfigProvider>
   );
