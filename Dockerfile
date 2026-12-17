@@ -17,7 +17,7 @@ COPY . /app/
 RUN rm -rf /app/ui/dist /app/ui/node_modules
 COPY --from=webui-builder /app/ui/dist /app/ui/dist
 ENV CGO_ENABLED=0
-RUN go build -trimpath -ldflags="-s -w -X qingyu-certdns/internal/app.AppVersion=${VERSION}" -o /qingyu-certdns .
+RUN version="${VERSION#v}" && go build -trimpath -ldflags="-s -w -X qingyu-certdns/internal/app.AppVersion=${version}" -o /qingyu-certdns .
 
 FROM alpine:3.22
 WORKDIR /app

@@ -13,6 +13,7 @@ if [[ ! -f ui/dist/index.html ]]; then
   exit 1
 fi
 
+release_version="${version#v}"
 output_dir="dist/release"
 rm -rf "$output_dir"
 mkdir -p "$output_dir"
@@ -29,7 +30,7 @@ for target in linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64 wi
 
   mkdir -p "$package_dir"
   GOOS="$os" GOARCH="$arch" CGO_ENABLED=0 go build -trimpath \
-    -ldflags="-s -w -X qingyu-certdns/internal/app.AppVersion=${version}" \
+    -ldflags="-s -w -X qingyu-certdns/internal/app.AppVersion=${release_version}" \
     -o "$package_dir/qingyu-certdns$extension" .
   cp LICENSE README.md README_zh.md "$package_dir"
 
