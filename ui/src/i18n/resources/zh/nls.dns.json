@@ -182,7 +182,9 @@
     "ttl_required": "请输入有效的 TTL",
     "conflict": "记录已在别处被修改，列表已为您刷新，请重试。",
     "sync_first": "已刷新域名解析快照",
-    "action_failed": "操作失败"
+    "action_failed": "操作失败",
+    "sync_pending_title": "远端已生效，本地快照未刷新",
+    "sync_pending": "远端变更已生效，但本地快照同步失败（{{message}}）。请稍后点击「同步」刷新列表。"
   },
   "form": {
     "create_title": "添加解析记录",
