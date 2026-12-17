@@ -5,6 +5,7 @@ import (
 
 	"qingyu-certdns/internal/app"
 	"qingyu-certdns/internal/certificate"
+	"qingyu-certdns/internal/dns"
 	"qingyu-certdns/internal/repository"
 	"qingyu-certdns/internal/workflow"
 )
@@ -24,5 +25,10 @@ func Setup() {
 
 	if err := initCertificateScheduler(certificateSvc); err != nil {
 		app.GetLogger().Error("failed to init certificate scheduler", slog.Any("error", err))
+	}
+
+	dnsSvc := dns.NewDnsService(dns.NewDnsRepository(), repository.NewAccessRepository())
+	if err := initDnsScheduler(dnsSvc); err != nil {
+		app.GetLogger().Error("failed to init dns scheduler", slog.Any("error", err))
 	}
 }
