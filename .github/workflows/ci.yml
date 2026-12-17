@@ -79,16 +79,16 @@ jobs:
           go test -mod=readonly ./.github/scripts/golint
           go run -mod=readonly ./.github/scripts/golint
       - name: Test with the race detector
-        run: go test -race ./...
-      - name: Scan for known vulnerabilities
         env:
-          # Keep the scanner within the hosted runner's memory budget on this
-          # large multi-provider module graph.
-          GOGC: "25"
-          GOMEMLIMIT: "4GiB"
+          # Serial package builds keep race-instrumented compilation inside the
+          # hosted runner memory budget for this large module graph.
+          GOGC: "50"
+          GOMEMLIMIT: "5GiB"
+        run: go test -race -p 1 ./...
+      - name: Scan for known vulnerabilities
         run: |
           go install golang.org/x/vuln/cmd/govulncheck@v1.8.0
-          "$(go env GOPATH)/bin/govulncheck" ./...
+          "$(go env GOPATH)/bin/govulncheck" -scan=module
 
   release-scripts:
     name: Release scripts
