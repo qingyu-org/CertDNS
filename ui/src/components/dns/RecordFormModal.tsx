@@ -113,16 +113,26 @@ const RecordFormModal = ({ open, zone, capabilities, lines, record, onOpenChange
     }
 
     try {
+      let syncWarning: DnsRecord["syncWarning"] = null;
       if (isEdit && record) {
-        await updateRecord(zone.id, record.id, {
+        const updated = await updateRecord(zone.id, record.id, {
           expectedFingerprint: record.fingerprint,
           expectedVersion: record.version,
           input: payload,
         });
+        syncWarning = updated.syncWarning;
       } else {
-        await createRecord(zone.id, payload);
+        const created = await createRecord(zone.id, payload);
+        syncWarning = created.syncWarning;
       }
-      notification.success({ title: t("dns.form.submitted") });
+      if (syncWarning) {
+        notification.warning({
+          title: t("dns.records.sync_pending_title"),
+          description: t("dns.records.sync_pending", { message: syncWarning.message }),
+        });
+      } else {
+        notification.success({ title: t("dns.form.submitted") });
+      }
       onSubmitted();
     } catch (err) {
       if (err instanceof DnsApiError && Object.keys(err.fields).length > 0) {
