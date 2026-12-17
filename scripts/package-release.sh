@@ -28,7 +28,9 @@ for target in linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64 wi
   fi
 
   mkdir -p "$package_dir"
-  GOOS="$os" GOARCH="$arch" CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o "$package_dir/qingyu-certdns$extension" .
+  GOOS="$os" GOARCH="$arch" CGO_ENABLED=0 go build -trimpath \
+    -ldflags="-s -w -X qingyu-certdns/internal/app.AppVersion=${version}" \
+    -o "$package_dir/qingyu-certdns$extension" .
   cp LICENSE README.md README_zh.md "$package_dir"
 
   if [[ "$os" == "windows" ]]; then
