@@ -3,6 +3,7 @@ package dns
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -157,5 +158,64 @@ func TestCloudflareErrorMapping(t *testing.T) {
 	}
 	if strings.Contains(toAPIError(err).Message, "Authentication error") && pe.HTTPStatus != 422 {
 		t.Fatal("unexpected mapping")
+	}
+}
+
+func TestCloudflareListRecordsPaginationCapErrors(t *testing.T) {
+	calls := 0
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls++
+		w.Header().Set("Content-Type", "application/json")
+		batch := make([]map[string]any, 0, 100)
+		for i := 0; i < 100; i++ {
+			batch = append(batch, map[string]any{
+				"id": fmt.Sprintf("rec-%d", i), "name": fmt.Sprintf("r%d.example.com", i),
+				"type": "A", "content": "1.2.3.4", "ttl": 1,
+			})
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"success": true,
+			"errors":  []any{},
+			"result":  batch,
+			"result_info": map[string]any{
+				"page": 1, "per_page": 100, "total_count": 20100, "total_pages": 201,
+			},
+		})
+	}))
+	defer server.Close()
+	p, err := newCloudflareProvider(map[string]any{"apiToken": "token", "apiBaseUrl": server.URL})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = p.ListRecords(context.Background(), RemoteZoneRef{ExternalID: "zone-1", Name: "example.com"})
+	if err == nil || !strings.Contains(err.Error(), "分页拉取上限") {
+		t.Fatalf("expected pagination cap error, got %v", err)
+	}
+	if calls != 200 {
+		t.Fatalf("expected 200 page requests before failing, got %d", calls)
+	}
+}
+
+func TestCloudflareListRecordsShortPageStops(t *testing.T) {
+	calls := 0
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls++
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"success": true,
+			"errors":  []any{},
+			"result": []map[string]any{
+				{"id": "rec-1", "name": "www.example.com", "type": "A", "content": "1.2.3.4", "ttl": 1},
+			},
+		})
+	}))
+	defer server.Close()
+	p, err := newCloudflareProvider(map[string]any{"apiToken": "token", "apiBaseUrl": server.URL})
+	if err != nil {
+		t.Fatal(err)
+	}
+	records, err := p.ListRecords(context.Background(), RemoteZoneRef{ExternalID: "zone-1", Name: "example.com"})
+	if err != nil || len(records) != 1 || calls != 1 {
+		t.Fatalf("records=%d calls=%d err=%v", len(records), calls, err)
 	}
 }

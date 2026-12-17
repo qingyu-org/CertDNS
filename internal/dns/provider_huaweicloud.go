@@ -54,10 +54,14 @@ func init() {
 }
 
 type huaweiCloudProvider struct {
-	client *hwdns.DnsClient
+	client              *hwdns.DnsClient
+	enterpriseProjectID string
 }
 
-func huaweiRegion() string {
+func huaweiRegion(config map[string]any) string {
+	if v := strings.TrimSpace(stringConfig(config, "region")); v != "" {
+		return v
+	}
 	if v := strings.TrimSpace(os.Getenv("QINGYU_HUAWEICLOUD_REGION")); v != "" {
 		return v
 	}
@@ -77,7 +81,7 @@ func newHuaweiCloudProvider(config map[string]any) (Provider, error) {
 	if err != nil {
 		return nil, newProviderError("DNS_PROVIDER_CREDENTIALS_INVALID", "华为云凭证初始化失败", 422, false)
 	}
-	region, err := hwregion.SafeValueOf(huaweiRegion())
+	region, err := hwregion.SafeValueOf(huaweiRegion(config))
 	if err != nil {
 		return nil, newProviderError("DNS_PROVIDER_UNAVAILABLE", "不支持华为云区域配置", 422, false)
 	}
@@ -90,7 +94,10 @@ func newHuaweiCloudProvider(config map[string]any) (Provider, error) {
 	if err != nil {
 		return nil, newProviderError("DNS_PROVIDER_CREDENTIALS_INVALID", "华为云 DNS 客户端初始化失败", 422, false)
 	}
-	return &huaweiCloudProvider{client: hwdns.NewDnsClient(hc)}, nil
+	return &huaweiCloudProvider{
+		client:              hwdns.NewDnsClient(hc),
+		enterpriseProjectID: strings.TrimSpace(stringConfig(config, "enterpriseProjectId")),
+	}, nil
 }
 
 func huaweiError(err error) error {
@@ -170,6 +177,9 @@ func (p *huaweiCloudProvider) ListZones(ctx context.Context) ([]RemoteZone, erro
 			Offset: &offset,
 			Limit:  &limit,
 		}
+		if p.enterpriseProjectID != "" {
+			req.EnterpriseProjectId = hwStrPtr(p.enterpriseProjectID)
+		}
 		res, err := p.client.ListPublicZones(req)
 		if err != nil {
 			return nil, huaweiError(err)
@@ -198,6 +208,9 @@ func (p *huaweiCloudProvider) ListZones(ctx context.Context) ([]RemoteZone, erro
 		}
 		if count < int(limit) {
 			break
+		}
+		if page >= 199 {
+			return nil, incompletePaginationError("域名")
 		}
 	}
 	return zones, nil
@@ -258,7 +271,7 @@ func (p *huaweiCloudProvider) ListRecords(ctx context.Context, zone RemoteZoneRe
 	var records []RemoteRecord
 	offset := int32(0)
 	limit := int32(100)
-	for page := 0; page < 200; page++ {
+	for page := 0; ; page++ {
 		req := &hwmodel.ListRecordSetsWithLineRequest{
 			ZoneId: hwStrPtr(zone.ExternalID),
 			Offset: &offset,
@@ -329,8 +342,14 @@ func (p *huaweiCloudProvider) ListRecords(ctx context.Context, zone RemoteZoneRe
 		}
 		count := len(batch)
 		offset += int32(count)
+		if res.Metadata != nil && res.Metadata.TotalCount != nil && offset >= *res.Metadata.TotalCount {
+			break
+		}
 		if count < int(limit) {
 			break
+		}
+		if page >= 199 {
+			return nil, incompletePaginationError("解析记录")
 		}
 	}
 	return records, nil
