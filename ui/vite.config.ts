@@ -6,7 +6,7 @@ import reactPlugin from "@vitejs/plugin-react";
 import fs from "fs-extra";
 import { defineConfig } from "vite";
 
-import preserveFilesPlugin from "./scripts/vite/plugins/preserve-files-plugin";
+import preserveFilesPlugin from "./scripts/vite/plugins/preserve-files-plugin.ts";
 
 export default defineConfig(({ command }) => {
   let appVersion = process.env.VITE_APP_VERSION;
@@ -38,33 +38,50 @@ export default defineConfig(({ command }) => {
     build: {
       rolldownOptions: {
         output: {
-          manualChunks(id) {
-            if (id.includes("/src/i18n/")) {
-              return "locales";
-            }
-            if (!id.includes("node_modules")) {
-              return;
-            }
-            if (id.includes("@flowgram.ai")) {
-              return "flowgram";
-            }
-            if (id.includes("@codemirror") || id.includes("@uiw") || id.includes("@lezer")) {
-              return "codemirror";
-            }
-            if (id.includes("@tabler/icons-react")) {
-              return "icons";
-            }
-            if (id.includes("/node_modules/antd/es/")) {
-              const component = id.split("/node_modules/antd/es/")[1].split("/")[0];
-              return `antd-${component}`;
-            }
-            if (id.includes("antd") || id.includes("@ant-design") || id.includes("/rc-") || id.includes("cssinjs")) {
-              return "antd-common";
-            }
-            if (id.includes("react") || id.includes("scheduler")) {
-              return "react";
-            }
-            return "vendor";
+          codeSplitting: {
+            groups: [
+              { name: "locales-shared", test: /\/src\/i18n\/resources\/utils/, priority: 45 },
+              { name: "locales-en", test: /\/src\/i18n\/resources\/en\//, priority: 40 },
+              { name: "locales-zh", test: /\/src\/i18n\/resources\/zh\//, priority: 40 },
+              { name: "i18n", test: (id) => id.includes("/src/i18n/") || id.includes("i18next"), priority: 35 },
+              {
+                name: (id) => {
+                  const pkg = id.split("@flowgram.ai/")[1]?.split("/")[0] ?? "runtime";
+                  if (["core", "fixed-layout-core", "free-layout-core", "renderer", "document"].includes(pkg)) {
+                    return `flowgram-${pkg}`;
+                  }
+                  return "flowgram-plugins";
+                },
+                debugName: "flowgram",
+                test: /@flowgram\.ai\//,
+                priority: 30,
+              },
+              { name: "codemirror", test: /@codemirror|@uiw|@lezer/, priority: 30 },
+              { name: "icons", test: /@tabler\/icons-react/, priority: 30 },
+              { name: "zod", test: /zod/, priority: 30 },
+              {
+                name: (id) => {
+                  const component = id.split("/node_modules/antd/es/")[1]?.split("/")[0] ?? "common";
+                  return `antd-${component}`;
+                },
+                debugName: "antd-es",
+                test: /\/node_modules\/antd\/es\//,
+                priority: 28,
+              },
+              {
+                name: "antd-common",
+                test: /antd|@ant-design|\/rc-|@rc-component|cssinjs/,
+                priority: 25,
+              },
+              { name: "react", test: /react|scheduler/, priority: 20 },
+              { name: "luxon", test: /luxon/, priority: 20 },
+              { name: "x509", test: /@peculiar|asn1js|pkijs/, priority: 20 },
+              { name: "pocketbase", test: /pocketbase/, priority: 20 },
+              { name: "yaml", test: /\/node_modules\/yaml\//, priority: 20 },
+              { name: "immer", test: /immer/, priority: 20 },
+              { name: "cron-parser", test: /cron-parser/, priority: 20 },
+              { name: "vendor", test: /node_modules/, priority: 10 },
+            ],
           },
         },
       },
