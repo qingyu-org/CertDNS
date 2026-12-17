@@ -30,9 +30,9 @@ type DescribeHostCertificatesResponse struct {
 }
 
 type DescribeHostCertificatesResponseParams struct {
-	RequestId        *string            `json:"RequestId,omitnil,omitempty"	name:"RequestId"`
-	TotalCount       *int64             `json:"TotalCount,omitnil,omitempty" 	name:"TotalCount"`
-	HostCertificates []*HostCertificate `json:"HostCertificates,omitnil,omitempty" 	name:"HostCertificates"`
+	RequestId        *string            `json:"RequestId,omitnil,omitempty" name:"RequestId"`
+	TotalCount       *int64             `json:"TotalCount,omitnil,omitempty" name:"TotalCount"`
+	HostCertificates []*HostCertificate `json:"HostCertificates,omitnil,omitempty" name:"HostCertificates"`
 }
 
 type ModifyHostsCertificateRequest = teo.ModifyHostsCertificateRequest

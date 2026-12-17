@@ -175,7 +175,7 @@ func (d *Deployer) getAllDomains(ctx context.Context) ([]*model.DescribeUserDoma
 		}
 
 		describeUserDomainsReq := &model.DescribeUserDomainsRequest{
-			&model.DescribeUserDomainsQuery{
+			DescribeUserDomainsQuery: &model.DescribeUserDomainsQuery{
 				Page:     lo.ToPtr(fmt.Sprintf("%d", describeUserDomainsPage)),
 				PageSize: lo.ToPtr(fmt.Sprintf("%d", describeUserDomainsPageSize)),
 			},
@@ -216,7 +216,7 @@ func (d *Deployer) updateDomainCertificate(ctx context.Context, cloudDomainId in
 	// 查询域名详情
 	// REF: https://ecloud.10086.cn/op-help-center/doc/article/71520
 	describeCdnDomainDetailReq := &model.DescribeCdnDomainDetailRequest{
-		&model.DescribeCdnDomainDetailPath{
+		DescribeCdnDomainDetailPath: &model.DescribeCdnDomainDetailPath{
 			DomainId: lo.ToPtr(fmt.Sprintf("%d", cloudDomainId)),
 		},
 	}
@@ -230,7 +230,7 @@ func (d *Deployer) updateDomainCertificate(ctx context.Context, cloudDomainId in
 	// REF: https://ecloud.10086.cn/op-help-center/doc/article/71524
 	if lo.FromPtr(describeCdnDomainDetailResp.Body.CrtUniqueId) != "" {
 		describeCdnCertificateDetailReq := &model.DescribeCdnCertificateDetailRequest{
-			&model.DescribeCdnCertificateDetailPath{
+			DescribeCdnCertificateDetailPath: &model.DescribeCdnCertificateDetailPath{
 				UniqueId: describeCdnDomainDetailResp.Body.CrtUniqueId,
 			},
 		}
@@ -248,7 +248,7 @@ func (d *Deployer) updateDomainCertificate(ctx context.Context, cloudDomainId in
 
 	// 添加域名证书
 	addDomainServerCertificateReq := &model.AddDomainServerCertificateRequest{
-		&model.AddDomainServerCertificateBody{
+		AddDomainServerCertificateBody: &model.AddDomainServerCertificateBody{
 			DomainId:    lo.ToPtr(cloudDomainId),
 			CrtName:     lo.ToPtr(fmt.Sprintf("certimate-%d", time.Now().UnixMilli())),
 			Certificate: lo.ToPtr(certPEM),
