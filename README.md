@@ -74,7 +74,13 @@ Notes and current limitations:
 - Expiry reminders reuse Certimate notification credentials and are sent from the scheduled maintenance job (or manually
   from reminder settings); configure at least one notification credential to receive them.
 - Domain records are synchronized as a local snapshot reconciled with each provider, so record changes should be made
-  in Qingyu CertDNS while a zone is managed.
+  in Qingyu CertDNS while a zone is managed. If a remote mutation succeeds but refreshing the snapshot fails, the UI
+  reports a warning with the sync error and the zone sync job retries on its schedule.
+- Provider record lists are paged; if a zone exceeds the adapter's pagination safety cap, synchronization aborts with
+  an error instead of writing an incomplete snapshot.
+- Huawei Cloud DNS uses `enterpriseProjectId` (when configured on the authorization) to filter discovered domains and
+  accepts an optional `region` config value or the `QINGYU_HUAWEICLOUD_REGION` environment variable (default
+  `cn-north-4`). Tencent Cloud `projectId` is not used by the DNSPod DNS management API.
 
 ## Development
 
