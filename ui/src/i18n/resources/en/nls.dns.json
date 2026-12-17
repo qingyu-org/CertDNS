@@ -182,7 +182,9 @@
     "ttl_required": "Enter a valid TTL",
     "conflict": "The record was changed elsewhere. The list has been refreshed, please try again.",
     "sync_first": "Zone snapshot refreshed",
-    "action_failed": "Operation failed"
+    "action_failed": "Operation failed",
+    "sync_pending_title": "Remote change applied, snapshot not refreshed",
+    "sync_pending": "The remote change took effect, but refreshing the local snapshot failed ({{message}}). Click \"Sync\" later to refresh the list."
   },
   "form": {
     "create_title": "Add DNS record",

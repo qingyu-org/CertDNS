@@ -114,6 +114,11 @@ export interface DnsZone {
   daysRemaining?: number | null;
 }
 
+export interface DnsSyncWarning {
+  key: string;
+  message: string;
+}
+
 export interface DnsRecord {
   id: string;
   zoneId: string;
@@ -137,6 +142,7 @@ export interface DnsRecord {
   fingerprint: string;
   version: number;
   observedAt: ISO8601String;
+  syncWarning?: DnsSyncWarning | null;
 }
 
 export interface DnsRecordInput {
@@ -167,6 +173,7 @@ export interface DnsRecordBatchResult {
   succeeded: number;
   failed: number;
   items: DnsRecordBatchItemResult[];
+  syncWarning?: DnsSyncWarning | null;
 }
 
 export interface DnsZoneBatchItemResult {

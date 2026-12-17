@@ -13,6 +13,7 @@ import {
   type DnsRelatedCertificate,
   type DnsSettings,
   type DnsSummary,
+  type DnsSyncWarning,
   type DnsZone,
   type DnsZoneBatchResult,
   type DnsZoneCapabilities,
@@ -278,10 +279,18 @@ export const updateRecord = (
   return request<DnsRecord>("PATCH", `/zones/${encodeURIComponent(zoneId)}/records/${encodeURIComponent(recordId)}`, payload);
 };
 
-export const deleteRecord = (zoneId: string, recordId: string, expectedFingerprint?: string): Promise<{ deleted: boolean }> => {
-  return request<{ deleted: boolean }>("DELETE", `/zones/${encodeURIComponent(zoneId)}/records/${encodeURIComponent(recordId)}`, {
-    expectedFingerprint,
-  });
+export const deleteRecord = (
+  zoneId: string,
+  recordId: string,
+  expectedFingerprint?: string
+): Promise<{ deleted: boolean; syncWarning?: DnsSyncWarning | null }> => {
+  return request<{ deleted: boolean; syncWarning?: DnsSyncWarning | null }>(
+    "DELETE",
+    `/zones/${encodeURIComponent(zoneId)}/records/${encodeURIComponent(recordId)}`,
+    {
+      expectedFingerprint,
+    }
+  );
 };
 
 export const setRecordState = (zoneId: string, recordId: string, enabled: boolean, expectedFingerprint?: string): Promise<DnsRecord> => {

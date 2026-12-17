@@ -103,21 +103,25 @@ const DnsZoneRecordsTab = ({ zone, capabilities, capsLoading, capsError, lines, 
   );
 
   const reload = () => {
+    setSelectedRowKeys([]);
     refresh();
     onZoneChanged();
   };
 
   const selectedRecords = useMemo(() => rows.filter((row) => selectedRowKeys.includes(row.id)), [rows, selectedRowKeys]);
+  const selectedEditableRecords = useMemo(() => selectedRecords.filter((row) => !row.readOnly), [selectedRecords]);
 
-  const editableSelectedCount = selectedRecords.filter((r) => !r.readOnly).length;
+  const editableSelectedCount = selectedEditableRecords.length;
 
   const handleSearch = (value: string) => {
     setFilters((prev) => ({ ...prev, keyword: value.trim() }));
+    setSelectedRowKeys([]);
     setPage(1);
   };
 
   const applyFilter = (patch: Partial<RecordFilters>) => {
     setFilters((prev) => ({ ...prev, ...patch }));
+    setSelectedRowKeys([]);
     setPage(1);
   };
 
@@ -126,6 +130,7 @@ const DnsZoneRecordsTab = ({ zone, capabilities, capsLoading, capsError, lines, 
   const resetFilters = () => {
     setSearchInput("");
     setFilters({ keyword: "", type: "", lineId: "", status: "" });
+    setSelectedRowKeys([]);
     setPage(1);
   };
 
@@ -140,6 +145,7 @@ const DnsZoneRecordsTab = ({ zone, capabilities, capsLoading, capsError, lines, 
   };
 
   const notifyBatchResult = (res: DnsRecordBatchResult, successTitle: string) => {
+    const syncNote = res.syncWarning ? t("dns.records.sync_pending", { message: res.syncWarning.message }) : "";
     if (res.failed > 0) {
       const failedItems = res.items.filter((i) => !i.success);
       notification.warning({
@@ -152,8 +158,14 @@ const DnsZoneRecordsTab = ({ zone, capabilities, capsLoading, capsError, lines, 
                 {item.name || item.recordId}: {item.message || item.errorKey}
               </span>
             ))}
+            {syncNote && <span className="text-xs">{syncNote}</span>}
           </div>
         ),
+      });
+    } else if (res.syncWarning) {
+      notification.warning({
+        title: t("dns.records.sync_pending_title"),
+        description: syncNote,
       });
     } else {
       notification.success({ title: successTitle });
@@ -161,12 +173,12 @@ const DnsZoneRecordsTab = ({ zone, capabilities, capsLoading, capsError, lines, 
   };
 
   const executeBatch = async (operation: DnsRecordBatchOperation, ttl?: number | null) => {
-    if (selectedRecords.length === 0 || batchBusy) return;
+    if (selectedEditableRecords.length === 0 || batchBusy) return;
     setBatchBusy(true);
     try {
       const res = await batchRecords(zone.id, {
         operation,
-        targets: selectedRecords.map((r) => ({ recordId: r.id, expectedFingerprint: r.fingerprint })),
+        targets: selectedEditableRecords.map((r) => ({ recordId: r.id, expectedFingerprint: r.fingerprint })),
         ttl: ttl ?? null,
       });
       notifyBatchResult(res, t("dns.records.batch_result", { succeeded: res.succeeded, failed: res.failed }));
@@ -187,9 +199,10 @@ const DnsZoneRecordsTab = ({ zone, capabilities, capsLoading, capsError, lines, 
   };
 
   const confirmBatchDelete = () => {
+    if (editableSelectedCount === 0) return;
     modal.confirm({
       title: t("dns.records.confirm_batch_delete_title"),
-      content: t("dns.records.confirm_batch_delete_content", { num: selectedRecords.length }),
+      content: t("dns.records.confirm_batch_delete_content", { num: editableSelectedCount }),
       okText: t("common.button.confirm"),
       okButtonProps: { danger: true },
       onOk: () => executeBatch("delete"),
@@ -197,6 +210,7 @@ const DnsZoneRecordsTab = ({ zone, capabilities, capsLoading, capsError, lines, 
   };
 
   const confirmDelete = (record: DnsRecord) => {
+    if (record.readOnly) return;
     modal.confirm({
       title: t("dns.records.confirm_delete_title"),
       content: t("dns.records.confirm_delete_content", { name: record.fqdn }),
@@ -204,9 +218,15 @@ const DnsZoneRecordsTab = ({ zone, capabilities, capsLoading, capsError, lines, 
       okButtonProps: { danger: true },
       onOk: async () => {
         try {
-          await deleteRecord(zone.id, record.id, record.fingerprint);
-          notification.success({ title: t("dns.records.delete_succeeded") });
-          setSelectedRowKeys([]);
+          const res = await deleteRecord(zone.id, record.id, record.fingerprint);
+          if (res.syncWarning) {
+            notification.warning({
+              title: t("dns.records.sync_pending_title"),
+              description: t("dns.records.sync_pending", { message: res.syncWarning.message }),
+            });
+          } else {
+            notification.success({ title: t("dns.records.delete_succeeded") });
+          }
           reload();
         } catch (err) {
           if (err instanceof DnsApiError && err.key === "DNS_RECORD_CONFLICT") {
@@ -222,11 +242,18 @@ const DnsZoneRecordsTab = ({ zone, capabilities, capsLoading, capsError, lines, 
   };
 
   const handleToggle = async (record: DnsRecord, enabled: boolean) => {
-    if (togglingId) return;
+    if (togglingId || record.readOnly) return;
     setTogglingId(record.id);
     try {
-      await setRecordState(zone.id, record.id, enabled, record.fingerprint);
-      notification.success({ title: t("common.text.operation_succeeded") });
+      const updated = await setRecordState(zone.id, record.id, enabled, record.fingerprint);
+      if (updated.syncWarning) {
+        notification.warning({
+          title: t("dns.records.sync_pending_title"),
+          description: t("dns.records.sync_pending", { message: updated.syncWarning.message }),
+        });
+      } else {
+        notification.success({ title: t("common.text.operation_succeeded") });
+      }
       reload();
     } catch (err) {
       if (err instanceof DnsApiError && err.key === "DNS_RECORD_CONFLICT") {
@@ -546,7 +573,7 @@ const DnsZoneRecordsTab = ({ zone, capabilities, capsLoading, capsError, lines, 
             <Button disabled={batchBusy || editableSelectedCount === 0} size="small" onClick={openTtlModal}>
               {t("dns.batch.set_ttl")}
             </Button>
-            <Button danger disabled={batchBusy} size="small" onClick={confirmBatchDelete}>
+            <Button danger disabled={batchBusy || editableSelectedCount === 0} size="small" onClick={confirmBatchDelete}>
               {t("dns.batch.delete")}
             </Button>
           </Space>
@@ -604,6 +631,7 @@ const DnsZoneRecordsTab = ({ zone, capabilities, capsLoading, capsError, lines, 
           showSizeChanger: true,
           showTotal: (count) => `${count}`,
           onChange: (nextPage, nextSize) => {
+            setSelectedRowKeys([]);
             setPage(nextPage);
             setPageSize(nextSize);
           },
@@ -631,6 +659,7 @@ const DnsZoneRecordsTab = ({ zone, capabilities, capsLoading, capsError, lines, 
             setSortBy("name");
             setSortOrder("asc");
           }
+          setSelectedRowKeys([]);
           setPage(1);
         }}
       />
