@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { IconCirclePlus, IconCopy, IconDots, IconEdit, IconFingerprint, IconPlus, IconReload, IconTrash } from "@tabler/icons-react";
+import { IconCirclePlus, IconCopy, IconDots, IconEdit, IconFingerprint, IconPlus, IconReload, IconTrash, IconWorld } from "@tabler/icons-react";
 import { useMount, useRequest } from "ahooks";
 import { App, Avatar, Button, Dropdown, Input, Skeleton, Table, type TableProps, Tabs, Typography, theme } from "antd";
 import dayjs from "dayjs";
@@ -13,6 +13,7 @@ import CopyableText from "@/components/CopyableText";
 import Empty from "@/components/Empty";
 import Show from "@/components/Show";
 import { type AccessModel } from "@/domain/access";
+import { isDnsManagedAccessProvider } from "@/domain/dns";
 import { ACCESS_USAGES, accessProvidersMap } from "@/domain/provider";
 import { useAppSettings, useZustandShallowSelector } from "@/hooks";
 import { get as getAccess } from "@/repository/access";
@@ -104,6 +105,22 @@ const AccessList = () => {
         <Dropdown
           menu={{
             items: [
+              ...(!record.reserve && isDnsManagedAccessProvider(record.provider)
+                ? [
+                    {
+                      key: "manage_dns",
+                      label: t("access.action.manage_dns.menu"),
+                      icon: (
+                        <span className="anticon scale-125">
+                          <IconWorld size="1em" />
+                        </span>
+                      ),
+                      onClick: () => {
+                        navigate(`/dns?pick=${encodeURIComponent(record.id)}`);
+                      },
+                    },
+                  ]
+                : []),
               {
                 key: "edit",
                 label: t("access.action.modify.menu"),

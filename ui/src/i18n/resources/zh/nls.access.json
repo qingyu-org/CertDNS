@@ -1,17 +1,14 @@
 {
   "$ns": "access",
-
   "text": {
     "nodata": "暂无授权",
     "nodata_description": "当前未找到授权信息。请先创建。",
     "nodata_button": "新建授权"
   },
-
   "page": {
     "heading": "授权凭据",
     "subheading": "授权凭据中存储有用于访问特定第三方应用程序或服务的身份验证信息（如账号密码、接口密钥、API 令牌等）。"
   },
-
   "action": {
     "search.input": {
       "placeholder": "按授权名称搜索……"
@@ -37,9 +34,11 @@
       "title": "删除授权",
       "content": "确定要删除这 {{count}} 个被选中的授权吗？<br>注意此操作不可撤销，请谨慎操作。"
     },
-    "test_notify.button": "测试通知"
+    "test_notify.button": "测试通知",
+    "manage_dns": {
+      "menu": "管理域名"
+    }
   },
-
   "props": {
     "name": "名称",
     "provider": {
@@ -59,12 +58,10 @@
     "created_at": "创建时间",
     "updated_at": "更新时间"
   },
-
   "new": {
     "heading": "新建授权",
     "subheading": "使用此授权访问特定的第三方应用程序或服务。"
   },
-
   "form": {
     "name": {
       "label": "名称",
@@ -78,7 +75,6 @@
         "placeholder": "搜索提供商……"
       }
     },
-
     "shared_acme_eab_kid": {
       "label": "ACME EAB KID",
       "placeholder": "请输入 ACME EAB KID"
@@ -96,7 +92,6 @@
     "shared_ca_access_optional": {
       "help": "留空时，将使用上方填写的证书联系邮箱自动向 {{provider}} 获取 EAB 凭据（该邮箱会被发送给 {{provider}}）；也可以选择已有的授权，使用手动 EAB 凭据。"
     },
-
     "1panel_server_url": {
       "label": "1Panel 服务地址",
       "placeholder": "请输入 1Panel 服务地址",
@@ -1776,6 +1771,11 @@
     },
     "zerossl_eab_auto_access": {
       "guide": "两项均留空时，选用此授权的工作流将以其证书联系邮箱自动向 ZeroSSL 获取 EAB 凭据，该邮箱会被发送给 ZeroSSL。也可以两项都填写，使用你手动获取的 EAB 凭据。"
+    },
+    "dns_management": {
+      "label": "纳管 DNS 解析",
+      "help": "开启后，保存授权将立即拉取该账号下的域名列表，可选择部分或全部域名纳管到「域名解析」中统一管理解析记录与到期提醒。",
+      "supported_hint": "当前服务商支持纳管 DNS 解析"
     }
   }
 }
