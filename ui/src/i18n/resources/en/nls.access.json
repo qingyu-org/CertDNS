@@ -1,17 +1,14 @@
 {
   "$ns": "access",
-
   "text": {
     "nodata": "No credentials",
     "nodata_description": "It looks like you don't have any credentials. Get started by adding one.",
     "nodata_button": "Create credential"
   },
-
   "page": {
     "heading": "Credentials",
     "subheading": "Credentials store authentication information (username and password, API key, tokens, etc.) to connect with specific third-party apps and services."
   },
-
   "action": {
     "search.input": {
       "placeholder": "Search by credential name ..."
@@ -37,9 +34,11 @@
       "title": "Delete credentials",
       "content": "Are you sure want to delete these {{count}} selected credentials? <br>This action cannot be undone."
     },
-    "test_notify.button": "Test notify"
+    "test_notify.button": "Test notify",
+    "manage_dns": {
+      "menu": "Manage domains"
+    }
   },
-
   "props": {
     "name": "Name",
     "provider": {
@@ -59,12 +58,10 @@
     "created_at": "Created at",
     "updated_at": "Updated at"
   },
-
   "new": {
     "heading": "Create Credential",
     "subheading": "Use this credential to connect with specific third-party apps and services."
   },
-
   "form": {
     "name": {
       "label": "Name",
@@ -78,7 +75,6 @@
         "placeholder": "Search provider ..."
       }
     },
-
     "shared_acme_eab_kid": {
       "label": "ACME EAB KID",
       "placeholder": "Please enter ACME EAB KID"
@@ -96,7 +92,6 @@
     "shared_ca_access_optional": {
       "help": "Leave it empty to automatically obtain the EAB credentials from {{provider}} with the certificate contact email above. Note: the contact email will be sent to {{provider}}. You can still select an existing credential to use manual EAB credentials."
     },
-
     "1panel_server_url": {
       "label": "1Panel server URL",
       "placeholder": "Please enter 1Panel server URL",
@@ -1772,6 +1767,11 @@
     },
     "zerossl_eab_auto_access": {
       "guide": "Leave both fields empty and each workflow using this authorization will automatically obtain the EAB credentials from ZeroSSL with its certificate contact email. Note: the contact email will be sent to ZeroSSL. You can also fill in both fields to use your own EAB credentials."
+    },
+    "dns_management": {
+      "label": "Manage DNS records",
+      "help": "When enabled, saving the credential fetches the domains under this account so you can pick some or all of them to manage in DNS.",
+      "supported_hint": "This provider supports DNS management"
     }
   }
 }

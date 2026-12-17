@@ -47,9 +47,13 @@ const AccessNew = () => {
     let formValues: AccessModel;
 
     setFormPending(true);
+    let manageDns = false;
     try {
       applyTrimmedFormValues(formInst);
-      formValues = await formInst.validateFields();
+      const rawValues = (await formInst.validateFields()) as AccessModel & { manageDns?: boolean };
+      manageDns = !!rawValues.manageDns;
+      const { manageDns: _manageDns, ...rest } = rawValues;
+      formValues = rest as AccessModel;
       formValues.reserve = providerUsage === "ca" ? "ca" : providerUsage === "notification" ? "notif" : void 0;
     } catch {
       setFormPending(false);
@@ -57,9 +61,12 @@ const AccessNew = () => {
     }
 
     try {
-      await createAccess(formValues);
-
-      navigate(`/accesses?usage=${providerUsage}`, { replace: true });
+      const created = await createAccess(formValues);
+      if (manageDns && created?.id) {
+        navigate(`/dns?pick=${encodeURIComponent(created.id)}`, { replace: true });
+      } else {
+        navigate(`/accesses?usage=${providerUsage}`, { replace: true });
+      }
     } catch (err) {
       notification.error({ title: t("common.text.request_error"), description: unwrapErrMsg(err) });
 
