@@ -1,0 +1,81 @@
+import dayjs from "dayjs";
+
+import { DNS_EXPIRY_STATES, type DnsRegistrationInfo } from "@/domain/dns";
+
+export const expiryStateColor = (state?: string | null): string => {
+  switch (state) {
+    case DNS_EXPIRY_STATES.EXPIRED:
+      return "error";
+    case DNS_EXPIRY_STATES.WITHIN_7D:
+      return "warning";
+    case DNS_EXPIRY_STATES.WITHIN_30D:
+      return "gold";
+    case DNS_EXPIRY_STATES.OK:
+      return "success";
+    default:
+      return "default";
+  }
+};
+
+export const expiryStateLabelKey = (state?: string | null): string => {
+  switch (state) {
+    case DNS_EXPIRY_STATES.EXPIRED:
+      return "dns.expiry.expired";
+    case DNS_EXPIRY_STATES.WITHIN_7D:
+      return "dns.expiry.within_7d";
+    case DNS_EXPIRY_STATES.WITHIN_30D:
+      return "dns.expiry.within_30d";
+    case DNS_EXPIRY_STATES.OK:
+      return "dns.expiry.ok";
+    default:
+      return "dns.expiry.unknown";
+  }
+};
+
+export const expiryStateDotClass = (state?: string | null): string => {
+  switch (state) {
+    case DNS_EXPIRY_STATES.EXPIRED:
+      return "bg-error";
+    case DNS_EXPIRY_STATES.WITHIN_7D:
+    case DNS_EXPIRY_STATES.WITHIN_30D:
+      return "bg-warning";
+    case DNS_EXPIRY_STATES.OK:
+      return "bg-success";
+    default:
+      return "bg-gray-400";
+  }
+};
+
+export const formatDateTime = (value?: string | null): string => {
+  if (!value) return "—";
+  const d = dayjs(value);
+  return d.isValid() ? d.format("YYYY-MM-DD HH:mm:ss") : "—";
+};
+
+export const formatDate = (value?: string | null): string => {
+  if (!value) return "—";
+  const d = dayjs(value);
+  return d.isValid() ? d.format("YYYY-MM-DD") : "—";
+};
+
+export const daysRemainingText = (
+  t: (key: string, options?: Record<string, unknown>) => string,
+  registration: DnsRegistrationInfo,
+  expiryState?: string | null
+): string => {
+  if (!registration.expiresAt) {
+    return t("dns.expiry.no_expiry");
+  }
+  if (expiryState === DNS_EXPIRY_STATES.EXPIRED) {
+    const expiredDays = dayjs().startOf("day").diff(dayjs(registration.expiresAt).startOf("day"), "day");
+    if (expiredDays <= 0) {
+      return t("dns.expiry.expired_today");
+    }
+    return t("dns.expiry.expired_days", { num: expiredDays });
+  }
+  const leftDays = dayjs(registration.expiresAt).startOf("day").diff(dayjs().startOf("day"), "day");
+  if (leftDays <= 0) {
+    return t("dns.expiry.today");
+  }
+  return t("dns.expiry.left_days", { num: leftDays });
+};

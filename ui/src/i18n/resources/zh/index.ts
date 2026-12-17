@@ -1,7 +1,8 @@
-﻿import nlsAccess from "./nls.access.json";
+import nlsAccess from "./nls.access.json";
 import nlsCertificate from "./nls.certificate.json";
 import nlsCommon from "./nls.common.json";
 import nlsDashboard from "./nls.dashboard.json";
+import nlsDns from "./nls.dns.json";
 import nlsLogin from "./nls.login.json";
 import nlsPreset from "./nls.preset.json";
 import nlsProvider from "./nls.provider.json";
@@ -16,6 +17,7 @@ export default Object.freeze(
     nlsCommon,
     nlsLogin,
     nlsDashboard,
+    nlsDns,
     nlsSettings,
     nlsProvider,
     nlsAccess,

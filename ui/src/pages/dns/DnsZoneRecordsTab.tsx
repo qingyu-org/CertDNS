@@ -1,0 +1,691 @@
+import { useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { IconDots, IconEdit, IconPlus, IconRefresh, IconReload, IconTrash } from "@tabler/icons-react";
+import { useRequest } from "ahooks";
+import {
+  Alert,
+  App,
+  Button,
+  Dropdown,
+  Flex,
+  Input,
+  InputNumber,
+  Modal,
+  Select,
+  Skeleton,
+  Space,
+  Switch,
+  Table,
+  type TableProps,
+  Tag,
+  Tooltip,
+  Typography,
+} from "antd";
+import { ClientResponseError } from "pocketbase";
+
+import {
+  DnsApiError,
+  type DnsRecordBatchOperation,
+  type ListRecordsParams,
+  batchRecords,
+  deleteRecord,
+  getDnsErrorMessage,
+  listRecords,
+  setRecordState,
+} from "@/api/dns";
+import RecordFormModal from "@/components/dns/RecordFormModal";
+import Empty from "@/components/Empty";
+import { type DnsLine, type DnsProviderCapabilities, type DnsRecord, type DnsRecordBatchResult, type DnsZone } from "@/domain/dns";
+
+export interface DnsZoneRecordsTabProps {
+  zone: DnsZone;
+  capabilities: DnsProviderCapabilities | null;
+  capsLoading: boolean;
+  capsError?: string;
+  lines: DnsLine[];
+  onReloadCaps: () => void;
+  onZoneChanged: () => void;
+}
+
+interface RecordFilters {
+  keyword: string;
+  type: string;
+  lineId: string;
+  status: string;
+}
+
+const DnsZoneRecordsTab = ({ zone, capabilities, capsLoading, capsError, lines, onReloadCaps, onZoneChanged }: DnsZoneRecordsTabProps) => {
+  const { t } = useTranslation();
+  const { modal, notification } = App.useApp();
+
+  const [filters, setFilters] = useState<RecordFilters>({ keyword: "", type: "", lineId: "", status: "" });
+  const [searchInput, setSearchInput] = useState("");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
+  const [sortBy, setSortBy] = useState<ListRecordsParams["sortBy"]>("name");
+  const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc");
+  const [rows, setRows] = useState<DnsRecord[]>([]);
+  const [total, setTotal] = useState(0);
+  const [selectedRowKeys, setSelectedRowKeys] = useState<string[]>([]);
+  const [formOpen, setFormOpen] = useState(false);
+  const [editingRecord, setEditingRecord] = useState<DnsRecord | null>(null);
+  const [togglingId, setTogglingId] = useState<string>("");
+  const [batchBusy, setBatchBusy] = useState(false);
+  const [ttlModalOpen, setTtlModalOpen] = useState(false);
+  const [ttlValue, setTtlValue] = useState<number | null>(null);
+
+  const {
+    loading,
+    error,
+    run: refresh,
+  } = useRequest(
+    async () => {
+      const res = await listRecords(zone.id, {
+        keyword: filters.keyword || undefined,
+        type: filters.type || undefined,
+        lineId: filters.lineId || undefined,
+        status: filters.status || undefined,
+        page,
+        perPage: pageSize,
+        sortBy,
+        sortOrder,
+      });
+      setRows(res.items ?? []);
+      setTotal(res.totalItems ?? 0);
+      return res;
+    },
+    {
+      refreshDeps: [zone.id, filters, page, pageSize, sortBy, sortOrder],
+      onError: (err) => {
+        if (err instanceof ClientResponseError && err.isAbort) return;
+      },
+    }
+  );
+
+  const reload = () => {
+    refresh();
+    onZoneChanged();
+  };
+
+  const selectedRecords = useMemo(() => rows.filter((row) => selectedRowKeys.includes(row.id)), [rows, selectedRowKeys]);
+
+  const editableSelectedCount = selectedRecords.filter((r) => !r.readOnly).length;
+
+  const handleSearch = (value: string) => {
+    setFilters((prev) => ({ ...prev, keyword: value.trim() }));
+    setPage(1);
+  };
+
+  const applyFilter = (patch: Partial<RecordFilters>) => {
+    setFilters((prev) => ({ ...prev, ...patch }));
+    setPage(1);
+  };
+
+  const hasActiveFilters = !!(filters.keyword || filters.type || filters.lineId || filters.status);
+
+  const resetFilters = () => {
+    setSearchInput("");
+    setFilters({ keyword: "", type: "", lineId: "", status: "" });
+    setPage(1);
+  };
+
+  const openCreateModal = () => {
+    setEditingRecord(null);
+    setFormOpen(true);
+  };
+
+  const openEditModal = (record: DnsRecord) => {
+    setEditingRecord(record);
+    setFormOpen(true);
+  };
+
+  const notifyBatchResult = (res: DnsRecordBatchResult, successTitle: string) => {
+    if (res.failed > 0) {
+      const failedItems = res.items.filter((i) => !i.success);
+      notification.warning({
+        title: t("common.text.operation_failed"),
+        description: (
+          <div className="flex flex-col gap-1">
+            <span>{t("dns.records.batch_result", { succeeded: res.succeeded, failed: res.failed })}</span>
+            {failedItems.slice(0, 3).map((item, idx) => (
+              <span key={`${item.recordId}-${idx}`} className="text-xs">
+                {item.name || item.recordId}: {item.message || item.errorKey}
+              </span>
+            ))}
+          </div>
+        ),
+      });
+    } else {
+      notification.success({ title: successTitle });
+    }
+  };
+
+  const executeBatch = async (operation: DnsRecordBatchOperation, ttl?: number | null) => {
+    if (selectedRecords.length === 0 || batchBusy) return;
+    setBatchBusy(true);
+    try {
+      const res = await batchRecords(zone.id, {
+        operation,
+        targets: selectedRecords.map((r) => ({ recordId: r.id, expectedFingerprint: r.fingerprint })),
+        ttl: ttl ?? null,
+      });
+      notifyBatchResult(res, t("dns.records.batch_result", { succeeded: res.succeeded, failed: res.failed }));
+      setSelectedRowKeys([]);
+      setTtlModalOpen(false);
+      reload();
+    } catch (err) {
+      if (err instanceof DnsApiError && err.key === "DNS_RECORD_CONFLICT") {
+        notification.warning({ title: t("dns.records.action_failed"), description: t("dns.records.conflict") });
+        setSelectedRowKeys([]);
+        reload();
+      } else {
+        notification.error({ title: t("dns.records.action_failed"), description: getDnsErrorMessage(err) });
+      }
+    } finally {
+      setBatchBusy(false);
+    }
+  };
+
+  const confirmBatchDelete = () => {
+    modal.confirm({
+      title: t("dns.records.confirm_batch_delete_title"),
+      content: t("dns.records.confirm_batch_delete_content", { num: selectedRecords.length }),
+      okText: t("common.button.confirm"),
+      okButtonProps: { danger: true },
+      onOk: () => executeBatch("delete"),
+    });
+  };
+
+  const confirmDelete = (record: DnsRecord) => {
+    modal.confirm({
+      title: t("dns.records.confirm_delete_title"),
+      content: t("dns.records.confirm_delete_content", { name: record.fqdn }),
+      okText: t("common.button.confirm"),
+      okButtonProps: { danger: true },
+      onOk: async () => {
+        try {
+          await deleteRecord(zone.id, record.id, record.fingerprint);
+          notification.success({ title: t("dns.records.delete_succeeded") });
+          setSelectedRowKeys([]);
+          reload();
+        } catch (err) {
+          if (err instanceof DnsApiError && err.key === "DNS_RECORD_CONFLICT") {
+            notification.warning({ title: t("dns.records.action_failed"), description: t("dns.records.conflict") });
+            reload();
+            return;
+          }
+          notification.error({ title: t("dns.records.action_failed"), description: getDnsErrorMessage(err) });
+          throw err;
+        }
+      },
+    });
+  };
+
+  const handleToggle = async (record: DnsRecord, enabled: boolean) => {
+    if (togglingId) return;
+    setTogglingId(record.id);
+    try {
+      await setRecordState(zone.id, record.id, enabled, record.fingerprint);
+      notification.success({ title: t("common.text.operation_succeeded") });
+      reload();
+    } catch (err) {
+      if (err instanceof DnsApiError && err.key === "DNS_RECORD_CONFLICT") {
+        notification.warning({ title: t("dns.records.action_failed"), description: t("dns.records.conflict") });
+        reload();
+      } else {
+        notification.error({ title: t("dns.records.action_failed"), description: getDnsErrorMessage(err) });
+      }
+    } finally {
+      setTogglingId("");
+    }
+  };
+
+  const openTtlModal = () => {
+    setTtlValue(recordsDefaultTtl(capabilities));
+    setTtlModalOpen(true);
+  };
+
+  const submitTtl = async () => {
+    if (ttlValue === null || ttlValue === undefined || !Number.isInteger(Number(ttlValue)) || Number(ttlValue) <= 0) {
+      notification.warning({ title: t("dns.records.ttl_required") });
+      return;
+    }
+    await executeBatch("set_ttl", Number(ttlValue));
+  };
+
+  const renderValue = (record: DnsRecord): string => {
+    if (record.type === "MX") {
+      return `${record.priority ?? 10} ${record.value}`;
+    }
+    if (record.type === "SRV") {
+      return `${record.priority ?? 0} ${record.weight ?? 0} ${record.port ?? 0} ${record.value}`;
+    }
+    return record.value;
+  };
+
+  const showLine = !!capabilities?.supportsLine;
+  const showRemark = !!capabilities?.supportsRemark;
+  const canNativeToggle = !!capabilities?.supportsNativeToggle;
+
+  const columns: TableProps<DnsRecord>["columns"] = [
+    {
+      key: "name",
+      title: t("dns.table.name"),
+      sorter: true,
+      sortOrder: sortBy === "name" ? (sortOrder === "asc" ? "ascend" : "descend") : undefined,
+      width: 210,
+      render: (_, record) => (
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <Flex align="center" gap={6} wrap>
+            <Typography.Text className="font-mono font-medium">{record.name || "@"}</Typography.Text>
+            {record.readOnly && (
+              <Tooltip title={record.readOnlyReason || t("dns.records.readonly_reason_default")}>
+                <Tag bordered={false} color="default" className="m-0">
+                  {t("dns.table.readonly")}
+                </Tag>
+              </Tooltip>
+            )}
+          </Flex>
+          <Typography.Text className="text-xs" ellipsis type="secondary">
+            {record.fqdn}
+          </Typography.Text>
+        </div>
+      ),
+    },
+    {
+      key: "type",
+      title: t("dns.table.type"),
+      sorter: true,
+      sortOrder: sortBy === "type" ? (sortOrder === "asc" ? "ascend" : "descend") : undefined,
+      width: 96,
+      render: (_, record) => (
+        <Space orientation="vertical" size={2}>
+          <Tag className="m-0 font-mono" color="processing">
+            {record.type}
+          </Tag>
+          {capabilities?.supportsProxied && record.proxiable && (
+            <Tag bordered={false} className="m-0" color={record.proxied ? "orange" : "default"}>
+              {record.proxied ? t("dns.records.proxied") : t("dns.records.dns_only")}
+            </Tag>
+          )}
+        </Space>
+      ),
+    },
+    {
+      key: "value",
+      title: t("dns.table.value"),
+      sorter: true,
+      sortOrder: sortBy === "value" ? (sortOrder === "asc" ? "ascend" : "descend") : undefined,
+      render: (_, record) => {
+        const displayValue = renderValue(record);
+        return (
+          <Typography.Text
+            className="max-w-full font-mono text-xs"
+            copyable={{ text: displayValue }}
+            ellipsis={{ tooltip: { title: <span className="break-all whitespace-pre-wrap">{displayValue}</span> } }}
+          >
+            {displayValue}
+          </Typography.Text>
+        );
+      },
+    },
+  ];
+
+  if (showLine) {
+    columns.push({
+      key: "line",
+      title: t("dns.table.line"),
+      width: 120,
+      render: (_, record) => (
+        <Tooltip title={record.lineId}>
+          <Typography.Text ellipsis>{record.lineName || record.lineId || "—"}</Typography.Text>
+        </Tooltip>
+      ),
+    });
+  }
+
+  columns.push(
+    {
+      key: "ttl",
+      title: t("dns.table.ttl"),
+      sorter: true,
+      sortOrder: sortBy === "ttl" ? (sortOrder === "asc" ? "ascend" : "descend") : undefined,
+      width: 96,
+      align: "right",
+      render: (_, record) =>
+        record.ttl === 1 && capabilities?.supportsAutoTtl ? (
+          <Tooltip title={t("dns.records.ttl_auto_hint")}>
+            <Tag bordered={false}>{t("dns.table.autottl")}</Tag>
+          </Tooltip>
+        ) : (
+          <Typography.Text>{record.ttl}</Typography.Text>
+        ),
+    },
+    {
+      key: "status",
+      title: t("dns.table.status"),
+      width: 120,
+      render: (_, record) => {
+        if (record.readOnly) {
+          return (
+            <Tooltip title={record.readOnlyReason || t("dns.records.readonly_reason_default")}>
+              <Tag bordered={false}>{t("dns.table.readonly")}</Tag>
+            </Tooltip>
+          );
+        }
+        if (canNativeToggle) {
+          return (
+            <Switch
+              checked={record.enabled}
+              checkedChildren={t("dns.table.enabled")}
+              loading={togglingId === record.id}
+              size="small"
+              unCheckedChildren={t("dns.table.disabled")}
+              onChange={(checked) => handleToggle(record, checked)}
+            />
+          );
+        }
+        return (
+          <Tag bordered={false} color={record.enabled ? "success" : "default"}>
+            {record.enabled ? t("dns.table.enabled") : t("dns.table.disabled")}
+          </Tag>
+        );
+      },
+    }
+  );
+
+  if (showRemark) {
+    columns.push({
+      key: "remark",
+      title: t("dns.table.remark"),
+      width: 150,
+      render: (_, record) =>
+        record.remark ? (
+          <Typography.Text ellipsis={{ tooltip: record.remark }}>{record.remark}</Typography.Text>
+        ) : (
+          <Typography.Text type="secondary">—</Typography.Text>
+        ),
+    });
+  }
+
+  columns.push({
+    key: "$action",
+    title: t("dns.table.actions"),
+    align: "end",
+    fixed: "right",
+    width: 64,
+    render: (_, record) =>
+      record.readOnly ? (
+        <Tooltip title={t("dns.records.readonly_tip")}>
+          <Button disabled icon={<IconEdit size="1.1em" />} type="text" />
+        </Tooltip>
+      ) : (
+        <Dropdown
+          menu={{
+            items: [
+              {
+                key: "edit",
+                icon: <IconEdit size="1em" />,
+                label: t("common.button.edit"),
+                onClick: () => openEditModal(record),
+              },
+              {
+                key: "delete",
+                danger: true,
+                icon: <IconTrash size="1em" />,
+                label: t("common.button.delete"),
+                onClick: () => confirmDelete(record),
+              },
+            ],
+          }}
+          trigger={["click"]}
+        >
+          <Button icon={<IconDots size="1.25em" />} type="text" />
+        </Dropdown>
+      ),
+    onCell: () => ({
+      onClick: (e) => e.stopPropagation(),
+    }),
+  });
+
+  if (capsLoading) {
+    return <Skeleton active paragraph={{ rows: 6 }} />;
+  }
+  if (capsError || !capabilities) {
+    return (
+      <Alert
+        showIcon
+        description={capsError || t("dns.records.load_caps_failed")}
+        title={t("dns.records.load_caps_failed")}
+        type="error"
+        action={
+          <Button icon={<IconReload size="1em" />} size="small" onClick={onReloadCaps}>
+            {t("common.button.reload")}
+          </Button>
+        }
+      />
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-3">
+      <Flex align="center" gap={8} justify="space-between" wrap>
+        <Flex align="center" gap={8} wrap className="min-w-0 flex-1">
+          <Input.Search
+            allowClear
+            className="w-full shrink-0 sm:w-64"
+            placeholder={t("dns.records.search_placeholder")}
+            value={searchInput}
+            onChange={(e) => {
+              setSearchInput(e.target.value);
+              if (e.target.value === "") applyFilter({ keyword: "" });
+            }}
+            onSearch={handleSearch}
+          />
+          <Select
+            allowClear
+            className="w-32"
+            options={(capabilities.recordTypes ?? []).map((v) => ({ value: v, label: v }))}
+            placeholder={t("dns.records.all_types")}
+            value={filters.type || undefined}
+            onChange={(value) => applyFilter({ type: value ?? "" })}
+          />
+          {showLine && (
+            <Select
+              allowClear
+              className="w-36"
+              options={lines.map((line) => ({ value: line.id, label: line.name }))}
+              placeholder={t("dns.records.all_lines")}
+              showSearch
+              optionFilterProp="label"
+              value={filters.lineId || undefined}
+              onChange={(value) => applyFilter({ lineId: value ?? "" })}
+            />
+          )}
+          <Select
+            allowClear
+            className="w-32"
+            options={[
+              { value: "enabled", label: t("dns.table.enabled") },
+              { value: "disabled", label: t("dns.table.disabled") },
+            ]}
+            placeholder={t("dns.records.all_status")}
+            value={filters.status || undefined}
+            onChange={(value) => applyFilter({ status: value ?? "" })}
+          />
+          {hasActiveFilters && (
+            <Button icon={<IconReload size="1em" />} onClick={resetFilters}>
+              {t("dns.filter.reset")}
+            </Button>
+          )}
+        </Flex>
+        <Space wrap>
+          <Button icon={<IconRefresh size="1em" />} loading={loading} onClick={reload}>
+            {t("dns.action.refresh")}
+          </Button>
+          <Button icon={<IconPlus size="1em" />} type="primary" onClick={openCreateModal}>
+            {t("dns.action.add_record")}
+          </Button>
+        </Space>
+      </Flex>
+
+      {selectedRowKeys.length > 0 && (
+        <Flex align="center" className="rounded-md px-3 py-2" gap={8} justify="space-between" style={{ backgroundColor: "var(--color-fill-quaternary)" }} wrap>
+          <Typography.Text strong>{t("dns.batch.selected", { num: selectedRowKeys.length })}</Typography.Text>
+          <Space wrap>
+            {canNativeToggle && (
+              <>
+                <Button disabled={batchBusy || editableSelectedCount === 0} loading={batchBusy} size="small" onClick={() => executeBatch("enable")}>
+                  {t("dns.batch.enable")}
+                </Button>
+                <Button disabled={batchBusy || editableSelectedCount === 0} loading={batchBusy} size="small" onClick={() => executeBatch("disable")}>
+                  {t("dns.batch.disable")}
+                </Button>
+              </>
+            )}
+            <Button disabled={batchBusy || editableSelectedCount === 0} size="small" onClick={openTtlModal}>
+              {t("dns.batch.set_ttl")}
+            </Button>
+            <Button danger disabled={batchBusy} size="small" onClick={confirmBatchDelete}>
+              {t("dns.batch.delete")}
+            </Button>
+          </Space>
+        </Flex>
+      )}
+
+      {!canNativeToggle && !recordHasReadOnlyOnly(rows) && (
+        <Typography.Text type="secondary" className="text-xs">
+          {t("dns.records.native_toggle_unsupported")}
+        </Typography.Text>
+      )}
+
+      <Table<DnsRecord>
+        columns={columns}
+        dataSource={rows}
+        loading={loading}
+        locale={{
+          emptyText: loading ? (
+            <Skeleton active />
+          ) : error ? (
+            <Empty
+              description={getDnsErrorMessage(error)}
+              icon={<IconReload size={24} />}
+              title={t("common.text.nodata_failed")}
+              extra={
+                <Button icon={<IconReload size="1em" />} onClick={() => refresh()}>
+                  {t("common.button.reload")}
+                </Button>
+              }
+            />
+          ) : hasActiveFilters ? (
+            <Empty
+              icon={<IconReload size={24} />}
+              title={t("common.text.nodata")}
+              description={t("common.text.nodata")}
+              extra={<Button onClick={resetFilters}>{t("dns.filter.reset")}</Button>}
+            />
+          ) : (
+            <Empty
+              icon={<IconPlus size={24} />}
+              title={t("dns.records.empty_title")}
+              description={t("dns.records.empty_description")}
+              extra={
+                <Button icon={<IconPlus size="1em" />} type="primary" onClick={openCreateModal}>
+                  {t("dns.action.add_record")}
+                </Button>
+              }
+            />
+          ),
+        }}
+        pagination={{
+          current: page,
+          pageSize,
+          total,
+          showSizeChanger: true,
+          showTotal: (count) => `${count}`,
+          onChange: (nextPage, nextSize) => {
+            setPage(nextPage);
+            setPageSize(nextSize);
+          },
+        }}
+        rowKey={(record) => record.id}
+        rowSelection={{
+          selectedRowKeys,
+          onChange: (keys) => setSelectedRowKeys(keys as string[]),
+          getCheckboxProps: (record) => ({ disabled: record.readOnly }),
+        }}
+        scroll={{ x: "max(100%, 900px)" }}
+        size="middle"
+        onChange={(_, __, sorter) => {
+          const s = Array.isArray(sorter) ? sorter[0] : sorter;
+          const map: Record<string, NonNullable<ListRecordsParams["sortBy"]>> = {
+            name: "name",
+            type: "type",
+            value: "value",
+            ttl: "ttl",
+          };
+          if (s && s.columnKey && map[String(s.columnKey)]) {
+            setSortBy(s.order ? map[String(s.columnKey)] : "name");
+            setSortOrder(s.order === "descend" ? "desc" : "asc");
+          } else {
+            setSortBy("name");
+            setSortOrder("asc");
+          }
+          setPage(1);
+        }}
+      />
+
+      <RecordFormModal
+        capabilities={capabilities}
+        lines={lines}
+        open={formOpen}
+        record={editingRecord}
+        zone={zone}
+        onOpenChange={(next) => {
+          setFormOpen(next);
+          if (!next) setEditingRecord(null);
+        }}
+        onSubmitted={() => {
+          setSelectedRowKeys([]);
+          reload();
+        }}
+      />
+
+      <Modal
+        destroyOnHidden
+        okButtonProps={{ loading: batchBusy }}
+        okText={t("common.button.ok")}
+        open={ttlModalOpen}
+        title={t("dns.records.ttl_title")}
+        onCancel={() => {
+          if (!batchBusy) setTtlModalOpen(false);
+        }}
+        onOk={submitTtl}
+      >
+        <div className="flex flex-col gap-3 py-2">
+          <Typography.Text>{t("dns.records.ttl_hint", { num: editableSelectedCount })}</Typography.Text>
+          <InputNumber
+            className="w-full"
+            max={capabilities.maxTtl || 86400}
+            min={capabilities.supportsAutoTtl ? 1 : Math.max(1, capabilities.minTtl || 1)}
+            precision={0}
+            value={ttlValue}
+            onChange={(value) => setTtlValue(value as number | null)}
+          />
+          {capabilities.supportsAutoTtl && <Typography.Text type="secondary">{t("dns.records.ttl_auto_hint")}</Typography.Text>}
+        </div>
+      </Modal>
+    </div>
+  );
+};
+
+const recordsDefaultTtl = (caps: DnsProviderCapabilities | null): number => {
+  if (!caps) return 600;
+  const min = caps.supportsAutoTtl ? 1 : Math.max(1, caps.minTtl || 1);
+  const max = Math.max(min, caps.maxTtl || 86400);
+  return Math.min(Math.max(caps.defaultTtl || 600, min), max);
+};
+
+const recordHasReadOnlyOnly = (rows: DnsRecord[]): boolean => rows.length > 0 && rows.every((r) => r.readOnly);
+
+export default DnsZoneRecordsTab;
