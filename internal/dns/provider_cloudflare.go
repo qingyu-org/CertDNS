@@ -243,14 +243,15 @@ func (p *cloudflareProvider) ListZones(ctx context.Context) ([]RemoteZone, error
 			}
 			zones = append(zones, rz)
 		}
-		totalPages := 1
+		done := len(batch) < 50
 		if env.ResultInfo != nil && env.ResultInfo.TotalPages > 0 {
-			totalPages = env.ResultInfo.TotalPages
-		} else if len(batch) == 0 {
+			done = page >= env.ResultInfo.TotalPages
+		}
+		if done {
 			break
 		}
-		if page >= totalPages || page >= 200 {
-			break
+		if page >= 200 {
+			return nil, incompletePaginationError("域名")
 		}
 		page++
 	}
@@ -276,14 +277,15 @@ func (p *cloudflareProvider) ListRecords(ctx context.Context, zone RemoteZoneRef
 		for _, rec := range batch {
 			records = append(records, cfRecordToRemote(zoneName, rec))
 		}
-		totalPages := 1
+		done := len(batch) < 100
 		if env.ResultInfo != nil && env.ResultInfo.TotalPages > 0 {
-			totalPages = env.ResultInfo.TotalPages
-		} else if len(batch) == 0 {
+			done = page >= env.ResultInfo.TotalPages
+		}
+		if done {
 			break
 		}
-		if page >= totalPages || page >= 200 {
-			break
+		if page >= 200 {
+			return nil, incompletePaginationError("解析记录")
 		}
 		page++
 	}
