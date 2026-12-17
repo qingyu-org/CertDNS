@@ -264,12 +264,17 @@ const SiderMenu = memo(({ collapsed, onSelect }: { collapsed?: boolean; onSelect
   const [openKeys, setOpenKeys] = useState<string[]>(() => (location.pathname === "/dns" || location.pathname.startsWith("/dns/") ? [MENU_KEY_DNS_GROUP] : []));
 
   const getActiveMenuItemKey = (pathname: string): string | undefined => {
-    if (pathname === MENU_KEY_DNS || pathname.startsWith("/dns/")) {
+    if (pathname === MENU_KEY_DNS) {
+      return MENU_KEY_DNS;
+    }
+    if (pathname.startsWith("/dns/")) {
       const child = (dnsChildren ?? []).find((item) => item && "key" in item && item.key === pathname);
       if (child && "key" in child) {
         return String(child.key);
       }
-      return MENU_KEY_DNS;
+      // Deep links to zones outside the top entries must remain valid instead
+      // of collapsing to the overview key and redirecting away.
+      return pathname;
     }
     const topItems = menuItems.filter((item) => item && "key" in item && item.key !== MENU_KEY_DNS_GROUP);
     const exact = topItems.find((item) => item && "key" in item && item.key === pathname);
