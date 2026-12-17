@@ -137,6 +137,7 @@ jobs:
           fi
           docker buildx build \
             --platform linux/amd64,linux/arm64 \
+            --build-arg VERSION="$VERSION" \
             --cache-from type=gha,scope=qingyu-certdns-release \
             --cache-to type=gha,mode=max,scope=qingyu-certdns-release \
             --push \
