@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 
 	"qingyu-certdns/internal/app"
@@ -29,6 +30,7 @@ type DnsService struct {
 	sendNotify       func(ctx context.Context, req *notify.SendNotificationRequest) error
 	findAccesses     func(ctx context.Context) ([]*domain.Access, error)
 	zoneSyncAudit    bool
+	syncLocks        sync.Map // zoneId -> *sync.Mutex
 }
 
 // NewDnsService creates a DNS management service backed by SQLite.
@@ -488,8 +490,48 @@ func (s *DnsService) SyncZones(ctx context.Context, actor Actor, zoneIDs []strin
 	return result, nil
 }
 
-// syncZoneInternal fetches remote records and atomically stores a fresh snapshot.
+// syncZoneInternal serializes snapshot refreshes per zone, reloads the latest
+// zone state under the lock, then fetches remote records and atomically stores
+// a fresh snapshot.
 func (s *DnsService) syncZoneInternal(ctx context.Context, actor Actor, zone *DnsZone, source string) (*DnsZone, error) {
+	if zone == nil {
+		return nil, NotFound("纳管域名不存在")
+	}
+	mu := s.zoneSyncMutex(zone.ID)
+	mu.Lock()
+	defer mu.Unlock()
+	fresh, err := s.repo.GetZone(ctx, zone.ID)
+	if err != nil {
+		return nil, err
+	}
+	return s.syncZoneLocked(ctx, actor, fresh, source)
+}
+
+func (s *DnsService) zoneSyncMutex(zoneID string) *sync.Mutex {
+	value, _ := s.syncLocks.LoadOrStore(zoneID, &sync.Mutex{})
+	mu, ok := value.(*sync.Mutex)
+	if !ok {
+		mu = &sync.Mutex{}
+		s.syncLocks.Store(zoneID, mu)
+	}
+	return mu
+}
+
+// syncAfterMutation refreshes the snapshot after a remote write succeeded.
+// Failures are reported as a warning instead of failing the request because
+// the remote change is already effective.
+func (s *DnsService) syncAfterMutation(ctx context.Context, actor Actor, zone *DnsZone, source string) *SyncWarning {
+	if _, err := s.syncZoneInternal(ctx, actor, zone, source); err != nil {
+		apiErr := toAPIError(err)
+		if apiErr == nil {
+			apiErr = &APIError{Key: "DNS_INTERNAL_ERROR", Message: "服务器内部错误"}
+		}
+		return &SyncWarning{Key: apiErr.Key, Message: apiErr.Message}
+	}
+	return nil
+}
+
+func (s *DnsService) syncZoneLocked(ctx context.Context, actor Actor, zone *DnsZone, source string) (*DnsZone, error) {
 	if zone == nil {
 		return nil, NotFound("纳管域名不存在")
 	}
