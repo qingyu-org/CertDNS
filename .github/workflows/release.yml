@@ -85,7 +85,7 @@ jobs:
         run: go test ./...
       - name: Scan for known vulnerabilities
         run: |
-          go install golang.org/x/vuln/cmd/govulncheck@v1.8.0
+          go install golang.org/x/vuln/cmd/govulncheck@v1.7.0
           "$(go env GOPATH)/bin/govulncheck" ./...
       - name: Install frontend dependencies
         working-directory: ui
