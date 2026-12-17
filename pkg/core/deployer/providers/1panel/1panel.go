@@ -9,13 +9,13 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/certimate-go/certimate/pkg/core"
-	cmgrimpl "github.com/certimate-go/certimate/pkg/core/certmgr/providers/1panel"
-	onepanelsdk "github.com/certimate-go/certimate/pkg/sdk3rd/1panel"
-	onepanelsdk2 "github.com/certimate-go/certimate/pkg/sdk3rd/1panel/v2"
-	xcerthostname "github.com/certimate-go/certimate/pkg/utils/cert/hostname"
-	xloop "github.com/certimate-go/certimate/pkg/utils/loop"
-	xwait "github.com/certimate-go/certimate/pkg/utils/wait"
+	"qingyu-certdns/pkg/core"
+	cmgrimpl "qingyu-certdns/pkg/core/certmgr/providers/1panel"
+	onepanelsdk "qingyu-certdns/pkg/sdk3rd/1panel"
+	onepanelsdk2 "qingyu-certdns/pkg/sdk3rd/1panel/v2"
+	xcerthostname "qingyu-certdns/pkg/utils/cert/hostname"
+	xloop "qingyu-certdns/pkg/utils/loop"
+	xwait "qingyu-certdns/pkg/utils/wait"
 )
 
 type (

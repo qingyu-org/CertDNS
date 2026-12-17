@@ -1,7 +1,7 @@
 package awsiam
 
 import (
-	cmgrimpl "github.com/certimate-go/certimate/pkg/core/certmgr/providers/aws-iam"
+	cmgrimpl "qingyu-certdns/pkg/core/certmgr/providers/aws-iam"
 )
 
 const (

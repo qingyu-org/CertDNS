@@ -12,12 +12,12 @@ import (
 	"github.com/alibabacloud-go/tea/tea"
 	"github.com/samber/lo"
 
-	alifc "github.com/certimate-go/certimate/pkg/sdk3rd-trimmed/github.com/alibabacloud-go/fc-20230330/v4/client"
-	alifcopen "github.com/certimate-go/certimate/pkg/sdk3rd-trimmed/github.com/alibabacloud-go/fc-open-20210406/v2/client"
+	alifc "qingyu-certdns/pkg/sdk3rd-trimmed/github.com/alibabacloud-go/fc-20230330/v4/client"
+	alifcopen "qingyu-certdns/pkg/sdk3rd-trimmed/github.com/alibabacloud-go/fc-open-20210406/v2/client"
 
-	"github.com/certimate-go/certimate/pkg/core"
-	xcerthostname "github.com/certimate-go/certimate/pkg/utils/cert/hostname"
-	xloop "github.com/certimate-go/certimate/pkg/utils/loop"
+	"qingyu-certdns/pkg/core"
+	xcerthostname "qingyu-certdns/pkg/utils/cert/hostname"
+	xloop "qingyu-certdns/pkg/utils/loop"
 )
 
 type (

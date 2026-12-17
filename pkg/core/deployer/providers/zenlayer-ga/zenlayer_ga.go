@@ -8,10 +8,10 @@ import (
 
 	zcommon "github.com/zenlayer/zenlayercloud-sdk-go/zenlayercloud/common"
 
-	"github.com/certimate-go/certimate/pkg/core"
-	cmgrimpl "github.com/certimate-go/certimate/pkg/core/certmgr/providers/zenlayer-ga"
-	zgasdk "github.com/certimate-go/certimate/pkg/sdk3rd/zenlayer/zga"
-	xwait "github.com/certimate-go/certimate/pkg/utils/wait"
+	"qingyu-certdns/pkg/core"
+	cmgrimpl "qingyu-certdns/pkg/core/certmgr/providers/zenlayer-ga"
+	zgasdk "qingyu-certdns/pkg/sdk3rd/zenlayer/zga"
+	xwait "qingyu-certdns/pkg/utils/wait"
 )
 
 type (

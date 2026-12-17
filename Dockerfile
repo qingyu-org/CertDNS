@@ -14,11 +14,11 @@ COPY ../. /app/
 RUN rm -rf /app/ui/dist
 COPY --from=webui-builder /app/ui/dist /app/ui/dist
 ENV CGO_ENABLED=0
-RUN go build -trimpath -ldflags="-s -w" -o certimate
+RUN go build -trimpath -ldflags="-s -w" -o qingyu-certdns
 
 
 
 FROM alpine:latest
 WORKDIR /app
-COPY --from=server-builder /app/certimate .
-ENTRYPOINT ["./certimate", "serve", "--http", "0.0.0.0:8090"]
+COPY --from=server-builder /app/qingyu-certdns .
+ENTRYPOINT ["./qingyu-certdns", "serve", "--http", "0.0.0.0:8090"]

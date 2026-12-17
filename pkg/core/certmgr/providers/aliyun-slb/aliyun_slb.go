@@ -16,10 +16,10 @@ import (
 	"github.com/alibabacloud-go/tea/tea"
 	"github.com/samber/lo"
 
-	alislb "github.com/certimate-go/certimate/pkg/sdk3rd-trimmed/github.com/alibabacloud-go/slb-20140515/v4/client"
+	alislb "qingyu-certdns/pkg/sdk3rd-trimmed/github.com/alibabacloud-go/slb-20140515/v4/client"
 
-	"github.com/certimate-go/certimate/pkg/core"
-	xcert "github.com/certimate-go/certimate/pkg/utils/cert"
+	"qingyu-certdns/pkg/core"
+	xcert "qingyu-certdns/pkg/utils/cert"
 )
 
 type (
@@ -127,7 +127,7 @@ func (c *Certmgr) Upload(ctx context.Context, certPEM, privkeyPEM string) (*Uplo
 	certName := fmt.Sprintf("certimate_%d", time.Now().UnixMilli())
 
 	// 去除证书和私钥内容中的空白行，以符合阿里云 API 要求
-	// REF: https://github.com/certimate-go/certimate/issues/326
+	// REF: https://qingyu-certdns/issues/326
 	re := regexp.MustCompile(`(?m)^\s*$\n?`)
 	certPEM = strings.TrimSpace(re.ReplaceAllString(certPEM, ""))
 	privkeyPEM = strings.TrimSpace(re.ReplaceAllString(privkeyPEM, ""))

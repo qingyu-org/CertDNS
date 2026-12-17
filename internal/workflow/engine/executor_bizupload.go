@@ -17,9 +17,9 @@ import (
 
 	"github.com/go-resty/resty/v2"
 
-	"github.com/certimate-go/certimate/internal/domain"
-	"github.com/certimate-go/certimate/internal/repository"
-	xcert "github.com/certimate-go/certimate/pkg/utils/cert"
+	"qingyu-certdns/internal/domain"
+	"qingyu-certdns/internal/repository"
+	xcert "qingyu-certdns/pkg/utils/cert"
 )
 
 /**

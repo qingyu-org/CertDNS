@@ -11,10 +11,10 @@ import (
 
 	"github.com/samber/lo"
 
-	"github.com/certimate-go/certimate/internal/app"
-	"github.com/certimate-go/certimate/internal/domain"
-	"github.com/certimate-go/certimate/internal/repository"
-	"github.com/certimate-go/certimate/pkg/logging"
+	"qingyu-certdns/internal/app"
+	"qingyu-certdns/internal/domain"
+	"qingyu-certdns/internal/repository"
+	"qingyu-certdns/pkg/logging"
 )
 
 type WorkflowExecution struct {

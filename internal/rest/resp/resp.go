@@ -5,7 +5,7 @@ import (
 
 	"github.com/pocketbase/pocketbase/core"
 
-	"github.com/certimate-go/certimate/internal/domain"
+	"qingyu-certdns/internal/domain"
 )
 
 type Response struct {

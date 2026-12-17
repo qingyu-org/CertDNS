@@ -1,7 +1,7 @@
 package awsacm
 
 import (
-	iam "github.com/certimate-go/certimate/pkg/core/certmgr/providers/aws-iam"
+	iam "qingyu-certdns/pkg/core/certmgr/providers/aws-iam"
 )
 
 const (

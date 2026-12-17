@@ -5,7 +5,7 @@ import (
 
 	"github.com/go-acme/lego/v5/acme"
 
-	xcert "github.com/certimate-go/certimate/pkg/utils/cert"
+	xcert "qingyu-certdns/pkg/utils/cert"
 )
 
 const CollectionNameACMEAccount = "acme_accounts"

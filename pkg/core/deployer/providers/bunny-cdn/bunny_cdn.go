@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"log/slog"
 
-	"github.com/certimate-go/certimate/pkg/core"
-	bunnysdk "github.com/certimate-go/certimate/pkg/sdk3rd/bunny"
+	"qingyu-certdns/pkg/core"
+	bunnysdk "qingyu-certdns/pkg/sdk3rd/bunny"
 )
 
 type (

@@ -7,7 +7,7 @@ import (
 
 	"github.com/go-acme/lego/v5/lego"
 
-	"github.com/certimate-go/certimate/internal/app"
+	"qingyu-certdns/internal/app"
 )
 
 type ACMEClient struct {

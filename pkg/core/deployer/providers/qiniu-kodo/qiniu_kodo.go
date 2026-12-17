@@ -7,9 +7,9 @@ import (
 
 	"github.com/qiniu/go-sdk/v7/auth"
 
-	"github.com/certimate-go/certimate/pkg/core"
-	cmgrimpl "github.com/certimate-go/certimate/pkg/core/certmgr/providers/qiniu-sslcert"
-	qiniusdk "github.com/certimate-go/certimate/pkg/sdk3rd/qiniu"
+	"qingyu-certdns/pkg/core"
+	cmgrimpl "qingyu-certdns/pkg/core/certmgr/providers/qiniu-sslcert"
+	qiniusdk "qingyu-certdns/pkg/sdk3rd/qiniu"
 )
 
 type (

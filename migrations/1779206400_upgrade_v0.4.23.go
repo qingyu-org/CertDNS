@@ -6,7 +6,7 @@ import (
 	"github.com/pocketbase/pocketbase/core"
 	m "github.com/pocketbase/pocketbase/migrations"
 
-	snaps "github.com/certimate-go/certimate/migrations/snaps/v0.4"
+	snaps "qingyu-certdns/migrations/snaps/v0.4"
 )
 
 func init() {

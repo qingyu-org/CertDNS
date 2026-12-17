@@ -9,10 +9,10 @@ import (
 	"github.com/samber/lo"
 	qcconfig "github.com/yunify/qingcloud-sdk-go/config"
 
-	"github.com/certimate-go/certimate/pkg/core"
-	cmgrimpl "github.com/certimate-go/certimate/pkg/core/certmgr/providers/qingcloud-lb"
-	qclbsdk "github.com/certimate-go/certimate/pkg/sdk3rd/qingcloud/lb"
-	xloop "github.com/certimate-go/certimate/pkg/utils/loop"
+	"qingyu-certdns/pkg/core"
+	cmgrimpl "qingyu-certdns/pkg/core/certmgr/providers/qingcloud-lb"
+	qclbsdk "qingyu-certdns/pkg/sdk3rd/qingcloud/lb"
+	xloop "qingyu-certdns/pkg/utils/loop"
 )
 
 type (

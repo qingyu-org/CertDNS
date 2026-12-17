@@ -15,10 +15,10 @@ import (
 	"golang.org/x/sys/windows/svc/eventlog"
 	"golang.org/x/sys/windows/svc/mgr"
 
-	"github.com/certimate-go/certimate/internal/app"
+	"qingyu-certdns/internal/app"
 )
 
-const winscName = "certimate"
+const winscName = "qingyu-certdns"
 
 func NewWinscCommand(app core.App) *cobra.Command {
 	command := &cobra.Command{
@@ -56,7 +56,7 @@ func winscInstallCommand(_ core.App) *cobra.Command {
 
 			config := mgr.Config{
 				DisplayName: app.AppName,
-				Description: "https://github.com/certimate-go/certimate",
+				Description: "https://github.com/qingyu-org/CertDNS",
 				StartType:   mgr.StartAutomatic,
 			}
 			service, err := manager.CreateService(winscName, srvPath, config, srvArgs...)

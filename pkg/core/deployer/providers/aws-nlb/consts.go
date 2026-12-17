@@ -1,7 +1,7 @@
 package awsnlb
 
 import (
-	cmgrimplacm "github.com/certimate-go/certimate/pkg/core/certmgr/providers/aws-acm"
+	cmgrimplacm "qingyu-certdns/pkg/core/certmgr/providers/aws-acm"
 )
 
 const (

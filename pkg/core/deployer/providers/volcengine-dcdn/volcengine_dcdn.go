@@ -10,11 +10,11 @@ import (
 	ve "github.com/volcengine/volcengine-go-sdk/volcengine"
 	vesession "github.com/volcengine/volcengine-go-sdk/volcengine/session"
 
-	vedcdn "github.com/certimate-go/certimate/pkg/sdk3rd-trimmed/github.com/volcengine/volcengine-go-sdk/service/dcdn"
+	vedcdn "qingyu-certdns/pkg/sdk3rd-trimmed/github.com/volcengine/volcengine-go-sdk/service/dcdn"
 
-	"github.com/certimate-go/certimate/pkg/core"
-	cmgrimpl "github.com/certimate-go/certimate/pkg/core/certmgr/providers/volcengine-certcenter"
-	xcerthostname "github.com/certimate-go/certimate/pkg/utils/cert/hostname"
+	"qingyu-certdns/pkg/core"
+	cmgrimpl "qingyu-certdns/pkg/core/certmgr/providers/volcengine-certcenter"
+	xcerthostname "qingyu-certdns/pkg/utils/cert/hostname"
 )
 
 type (

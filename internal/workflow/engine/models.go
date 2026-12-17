@@ -1,7 +1,7 @@
 package engine
 
 import (
-	"github.com/certimate-go/certimate/internal/domain"
+	"qingyu-certdns/internal/domain"
 )
 
 type Node = domain.WorkflowNode

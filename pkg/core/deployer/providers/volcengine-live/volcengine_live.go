@@ -10,10 +10,10 @@ import (
 	velive "github.com/volcengine/volc-sdk-golang/service/live/v20230101"
 	ve "github.com/volcengine/volcengine-go-sdk/volcengine"
 
-	"github.com/certimate-go/certimate/pkg/core"
-	cmgrimpl "github.com/certimate-go/certimate/pkg/core/certmgr/providers/volcengine-live"
-	xcerthostname "github.com/certimate-go/certimate/pkg/utils/cert/hostname"
-	xloop "github.com/certimate-go/certimate/pkg/utils/loop"
+	"qingyu-certdns/pkg/core"
+	cmgrimpl "qingyu-certdns/pkg/core/certmgr/providers/volcengine-live"
+	xcerthostname "qingyu-certdns/pkg/utils/cert/hostname"
+	xloop "qingyu-certdns/pkg/utils/loop"
 )
 
 type (

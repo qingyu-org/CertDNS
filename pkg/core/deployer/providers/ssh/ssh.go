@@ -6,11 +6,11 @@ import (
 	"log/slog"
 	"strings"
 
-	"github.com/certimate-go/certimate/internal/tools/ssh"
-	"github.com/certimate-go/certimate/pkg/core"
-	xcert "github.com/certimate-go/certimate/pkg/utils/cert"
-	xcertpfx "github.com/certimate-go/certimate/pkg/utils/cert/pfx"
-	xssh "github.com/certimate-go/certimate/pkg/utils/ssh"
+	"qingyu-certdns/internal/tools/ssh"
+	"qingyu-certdns/pkg/core"
+	xcert "qingyu-certdns/pkg/utils/cert"
+	xcertpfx "qingyu-certdns/pkg/utils/cert/pfx"
+	xssh "qingyu-certdns/pkg/utils/ssh"
 )
 
 type (

@@ -8,7 +8,7 @@ import (
 
 	"github.com/go-acme/lego/v5/providers/dns/dnsupdate"
 
-	"github.com/certimate-go/certimate/pkg/core"
+	"qingyu-certdns/pkg/core"
 )
 
 const TSIG_ALGORITHM_GSS = "gss-tsig."

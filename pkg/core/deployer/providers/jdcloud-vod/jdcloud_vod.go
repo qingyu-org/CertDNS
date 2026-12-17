@@ -11,11 +11,11 @@ import (
 	jdvodapis "github.com/jdcloud-api/jdcloud-sdk-go/services/vod/apis"
 	"github.com/samber/lo"
 
-	jdvod "github.com/certimate-go/certimate/pkg/sdk3rd-trimmed/github.com/jdcloud-api/jdcloud-sdk-go/services/vod/client"
+	jdvod "qingyu-certdns/pkg/sdk3rd-trimmed/github.com/jdcloud-api/jdcloud-sdk-go/services/vod/client"
 
-	"github.com/certimate-go/certimate/pkg/core"
-	xcerthostname "github.com/certimate-go/certimate/pkg/utils/cert/hostname"
-	xloop "github.com/certimate-go/certimate/pkg/utils/loop"
+	"qingyu-certdns/pkg/core"
+	xcerthostname "qingyu-certdns/pkg/utils/cert/hostname"
+	xloop "qingyu-certdns/pkg/utils/loop"
 )
 
 type (

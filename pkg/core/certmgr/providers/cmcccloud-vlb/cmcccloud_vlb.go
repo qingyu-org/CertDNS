@@ -13,10 +13,10 @@ import (
 	"gitlab.ecloud.com/ecloud/ecloudsdkcore/config"
 	"gitlab.ecloud.com/ecloud/ecloudsdkvlb/model"
 
-	"github.com/certimate-go/certimate/pkg/sdk3rd-trimmed/gitlab.ecloud.com/ecloud/ecloudsdkvlb"
+	"qingyu-certdns/pkg/sdk3rd-trimmed/gitlab.ecloud.com/ecloud/ecloudsdkvlb"
 
-	"github.com/certimate-go/certimate/pkg/core"
-	xcert "github.com/certimate-go/certimate/pkg/utils/cert"
+	"qingyu-certdns/pkg/core"
+	xcert "qingyu-certdns/pkg/utils/cert"
 )
 
 type (

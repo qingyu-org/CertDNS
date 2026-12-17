@@ -7,9 +7,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/certimate-go/certimate/internal/domain"
-	"github.com/certimate-go/certimate/internal/notify"
-	"github.com/certimate-go/certimate/internal/repository"
+	"qingyu-certdns/internal/domain"
+	"qingyu-certdns/internal/notify"
+	"qingyu-certdns/internal/repository"
 )
 
 type bizNotifyNodeExecutor struct {

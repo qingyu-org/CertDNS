@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/certimate-go/certimate/pkg/sdk3rd-patched/github.com/go-acme/lego/v5/providers/dns/anyns"
+	"qingyu-certdns/pkg/sdk3rd-patched/github.com/go-acme/lego/v5/providers/dns/anyns"
 
-	"github.com/certimate-go/certimate/pkg/core"
+	"qingyu-certdns/pkg/core"
 )
 
 type ChallengerConfig struct {

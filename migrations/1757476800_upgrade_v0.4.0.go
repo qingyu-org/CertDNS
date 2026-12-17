@@ -13,8 +13,8 @@ import (
 	m "github.com/pocketbase/pocketbase/migrations"
 	"github.com/samber/lo"
 
-	snapsv03 "github.com/certimate-go/certimate/migrations/snaps/v0.3"
-	snapsv04 "github.com/certimate-go/certimate/migrations/snaps/v0.4"
+	snapsv03 "qingyu-certdns/migrations/snaps/v0.3"
+	snapsv04 "qingyu-certdns/migrations/snaps/v0.4"
 )
 
 func init() {

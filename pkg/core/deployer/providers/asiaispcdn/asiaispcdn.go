@@ -10,12 +10,12 @@ import (
 
 	"github.com/samber/lo"
 
-	"github.com/certimate-go/certimate/pkg/core"
-	cmgrimpl "github.com/certimate-go/certimate/pkg/core/certmgr/providers/asiaispcdn"
-	asiaispcdnsdk "github.com/certimate-go/certimate/pkg/sdk3rd/asiaispcdn"
-	xcerthostname "github.com/certimate-go/certimate/pkg/utils/cert/hostname"
-	xloop "github.com/certimate-go/certimate/pkg/utils/loop"
-	xwait "github.com/certimate-go/certimate/pkg/utils/wait"
+	"qingyu-certdns/pkg/core"
+	cmgrimpl "qingyu-certdns/pkg/core/certmgr/providers/asiaispcdn"
+	asiaispcdnsdk "qingyu-certdns/pkg/sdk3rd/asiaispcdn"
+	xcerthostname "qingyu-certdns/pkg/utils/cert/hostname"
+	xloop "qingyu-certdns/pkg/utils/loop"
+	xwait "qingyu-certdns/pkg/utils/wait"
 )
 
 type (

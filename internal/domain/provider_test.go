@@ -6,7 +6,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/certimate-go/certimate/internal/domain"
+	"qingyu-certdns/internal/domain"
 )
 
 func TestACMEChallengeProviderTypeString(t *testing.T) {

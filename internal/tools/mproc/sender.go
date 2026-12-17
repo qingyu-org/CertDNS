@@ -11,8 +11,8 @@ import (
 
 	"github.com/go-cmd/cmd"
 
-	"github.com/certimate-go/certimate/internal/app"
-	xcrypto "github.com/certimate-go/certimate/pkg/utils/crypto"
+	"qingyu-certdns/internal/app"
+	xcrypto "qingyu-certdns/pkg/utils/crypto"
 )
 
 type Sender[TIn any, TOut any] interface {

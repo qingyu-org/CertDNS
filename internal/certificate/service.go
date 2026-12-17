@@ -10,13 +10,13 @@ import (
 
 	"github.com/pocketbase/dbx"
 
-	"github.com/certimate-go/certimate/internal/app"
-	"github.com/certimate-go/certimate/internal/certacme"
-	"github.com/certimate-go/certimate/internal/domain"
-	"github.com/certimate-go/certimate/internal/domain/dtos"
-	"github.com/certimate-go/certimate/internal/settings"
-	xcert "github.com/certimate-go/certimate/pkg/utils/cert"
-	xcertpfx "github.com/certimate-go/certimate/pkg/utils/cert/pfx"
+	"qingyu-certdns/internal/app"
+	"qingyu-certdns/internal/certacme"
+	"qingyu-certdns/internal/domain"
+	"qingyu-certdns/internal/domain/dtos"
+	"qingyu-certdns/internal/settings"
+	xcert "qingyu-certdns/pkg/utils/cert"
+	xcertpfx "qingyu-certdns/pkg/utils/cert/pfx"
 )
 
 type CertificateService struct {
@@ -223,7 +223,7 @@ func (s *CertificateService) RevokeCertificate(ctx context.Context, req *dtos.Ce
 	}
 
 	if certificate.ACMEAccountUrl == "" || certificate.ACMECertificateUrl == "" {
-		return nil, fmt.Errorf("could not revoke a certificate which is not issued in Certimate")
+		return nil, fmt.Errorf("could not revoke a certificate which is not issued in Qingyu CertDNS")
 	}
 	if certificate.IsRevoked {
 		return nil, fmt.Errorf("could not revoke a certificate which is already revoked")

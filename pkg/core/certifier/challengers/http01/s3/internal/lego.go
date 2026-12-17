@@ -10,7 +10,7 @@ import (
 	"github.com/go-acme/lego/v5/challenge/http01"
 	"github.com/go-acme/lego/v5/log"
 
-	"github.com/certimate-go/certimate/internal/tools/s3"
+	"qingyu-certdns/internal/tools/s3"
 )
 
 var _ challenge.Provider = (*HTTPProvider)(nil)

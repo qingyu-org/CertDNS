@@ -1,7 +1,7 @@
 package kcm
 
 import (
-	common "github.com/certimate-go/certimate/pkg/sdk3rd/ksyun/zz-shared-common"
+	common "qingyu-certdns/pkg/sdk3rd/ksyun/zz-shared-common"
 )
 
 func WithAkSk(ak, sk string) common.OptionsFunc {

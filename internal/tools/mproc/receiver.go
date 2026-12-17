@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"os"
 
-	xcrypto "github.com/certimate-go/certimate/pkg/utils/crypto"
+	xcrypto "qingyu-certdns/pkg/utils/crypto"
 )
 
 type Receiver[TIn any, TOut any] interface {

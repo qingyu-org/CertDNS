@@ -7,8 +7,8 @@ import (
 
 	"github.com/samber/lo"
 
-	"github.com/certimate-go/certimate/pkg/core"
-	cacheflysdk "github.com/certimate-go/certimate/pkg/sdk3rd/cachefly"
+	"qingyu-certdns/pkg/core"
+	cacheflysdk "qingyu-certdns/pkg/sdk3rd/cachefly"
 )
 
 type (

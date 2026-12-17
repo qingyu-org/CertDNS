@@ -10,7 +10,7 @@ import (
 	"github.com/povsister/scp"
 	"golang.org/x/crypto/ssh"
 
-	xfilepath "github.com/certimate-go/certimate/pkg/utils/filepath"
+	xfilepath "qingyu-certdns/pkg/utils/filepath"
 )
 
 // 将数据写入指定远程路径的文件。

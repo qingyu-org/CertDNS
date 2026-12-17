@@ -10,8 +10,8 @@ import (
 
 	"github.com/samber/lo"
 
-	"github.com/certimate-go/certimate/pkg/core"
-	baishansdk "github.com/certimate-go/certimate/pkg/sdk3rd/baishan"
+	"qingyu-certdns/pkg/core"
+	baishansdk "qingyu-certdns/pkg/sdk3rd/baishan"
 )
 
 type (

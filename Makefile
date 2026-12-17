@@ -1,5 +1,5 @@
 # 定义变量
-BINARY_NAME=certimate
+BINARY_NAME=qingyu-certdns
 BUILD_DIR=dist
 
 # 支持的操作系统和架构列表

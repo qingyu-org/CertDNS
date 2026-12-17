@@ -9,9 +9,9 @@ import (
 	"github.com/go-acme/lego/v5/challenge/http01"
 	"github.com/go-acme/lego/v5/log"
 
-	"github.com/certimate-go/certimate/internal/tools/ssh"
-	xfilepath "github.com/certimate-go/certimate/pkg/utils/filepath"
-	xssh "github.com/certimate-go/certimate/pkg/utils/ssh"
+	"qingyu-certdns/internal/tools/ssh"
+	xfilepath "qingyu-certdns/pkg/utils/filepath"
+	xssh "qingyu-certdns/pkg/utils/ssh"
 )
 
 var _ challenge.Provider = (*HTTPProvider)(nil)

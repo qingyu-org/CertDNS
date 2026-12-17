@@ -10,10 +10,10 @@ import (
 	"github.com/pquerna/otp/totp"
 	"github.com/samber/lo"
 
-	"github.com/certimate-go/certimate/pkg/core"
-	dsmsdk "github.com/certimate-go/certimate/pkg/sdk3rd/synologydsm"
-	xcert "github.com/certimate-go/certimate/pkg/utils/cert"
-	xwait "github.com/certimate-go/certimate/pkg/utils/wait"
+	"qingyu-certdns/pkg/core"
+	dsmsdk "qingyu-certdns/pkg/sdk3rd/synologydsm"
+	xcert "qingyu-certdns/pkg/utils/cert"
+	xwait "qingyu-certdns/pkg/utils/wait"
 )
 
 type (

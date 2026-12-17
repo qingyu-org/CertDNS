@@ -11,11 +11,11 @@ import (
 	"github.com/alibabacloud-go/tea/tea"
 	"github.com/samber/lo"
 
-	aliesa "github.com/certimate-go/certimate/pkg/sdk3rd-trimmed/github.com/alibabacloud-go/esa-20240910/v3/client"
+	aliesa "qingyu-certdns/pkg/sdk3rd-trimmed/github.com/alibabacloud-go/esa-20240910/v3/client"
 
-	"github.com/certimate-go/certimate/pkg/core"
-	cmgrimpl "github.com/certimate-go/certimate/pkg/core/certmgr/providers/aliyun-cas"
-	xalibabacloud "github.com/certimate-go/certimate/pkg/utils/third-party/alibabacloud"
+	"qingyu-certdns/pkg/core"
+	cmgrimpl "qingyu-certdns/pkg/core/certmgr/providers/aliyun-cas"
+	xalibabacloud "qingyu-certdns/pkg/utils/third-party/alibabacloud"
 )
 
 type (

@@ -1,7 +1,7 @@
 package nginxproxymanager
 
 import (
-	cmgrimpl "github.com/certimate-go/certimate/pkg/core/certmgr/providers/nginxproxymanager"
+	cmgrimpl "qingyu-certdns/pkg/core/certmgr/providers/nginxproxymanager"
 )
 
 const (

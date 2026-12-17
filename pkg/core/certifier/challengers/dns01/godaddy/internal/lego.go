@@ -11,7 +11,7 @@ import (
 	"github.com/go-acme/lego/v5/platform/env"
 	"github.com/samber/lo"
 
-	godaddysdk3 "github.com/certimate-go/certimate/pkg/sdk3rd/godaddy/v3"
+	godaddysdk3 "qingyu-certdns/pkg/sdk3rd/godaddy/v3"
 )
 
 const (

@@ -12,11 +12,11 @@ import (
 	"gitlab.ecloud.com/ecloud/ecloudsdkcore/config"
 	"gitlab.ecloud.com/ecloud/ecloudsdkvlb/model"
 
-	"github.com/certimate-go/certimate/pkg/sdk3rd-trimmed/gitlab.ecloud.com/ecloud/ecloudsdkvlb"
+	"qingyu-certdns/pkg/sdk3rd-trimmed/gitlab.ecloud.com/ecloud/ecloudsdkvlb"
 
-	"github.com/certimate-go/certimate/pkg/core"
-	cmgrimpl "github.com/certimate-go/certimate/pkg/core/certmgr/providers/cmcccloud-vlb"
-	xloop "github.com/certimate-go/certimate/pkg/utils/loop"
+	"qingyu-certdns/pkg/core"
+	cmgrimpl "qingyu-certdns/pkg/core/certmgr/providers/cmcccloud-vlb"
+	xloop "qingyu-certdns/pkg/utils/loop"
 )
 
 type (

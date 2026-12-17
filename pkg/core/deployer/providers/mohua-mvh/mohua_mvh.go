@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"log/slog"
 
-	"github.com/certimate-go/certimate/pkg/core"
-	mohuasdk "github.com/certimate-go/certimate/pkg/sdk3rd/mohua"
+	"qingyu-certdns/pkg/core"
+	mohuasdk "qingyu-certdns/pkg/sdk3rd/mohua"
 )
 
 type (

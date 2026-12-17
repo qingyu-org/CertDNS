@@ -5,7 +5,7 @@ import (
 	"net"
 	"strings"
 
-	xcert "github.com/certimate-go/certimate/pkg/utils/cert"
+	xcert "qingyu-certdns/pkg/utils/cert"
 )
 
 // 检查目标主机名是否匹配待匹配主机名。

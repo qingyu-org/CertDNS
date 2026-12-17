@@ -13,12 +13,12 @@ import (
 
 	"github.com/samber/lo"
 
-	"github.com/certimate-go/certimate/internal/app"
-	"github.com/certimate-go/certimate/internal/domain"
-	"github.com/certimate-go/certimate/internal/repository"
-	"github.com/certimate-go/certimate/internal/workflow/engine"
-	"github.com/certimate-go/certimate/pkg/logging"
-	xenv "github.com/certimate-go/certimate/pkg/utils/env"
+	"qingyu-certdns/internal/app"
+	"qingyu-certdns/internal/domain"
+	"qingyu-certdns/internal/repository"
+	"qingyu-certdns/internal/workflow/engine"
+	"qingyu-certdns/pkg/logging"
+	xenv "qingyu-certdns/pkg/utils/env"
 )
 
 var envMaxWorkers = 1

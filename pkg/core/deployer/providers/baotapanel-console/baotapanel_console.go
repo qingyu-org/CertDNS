@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"log/slog"
 
-	"github.com/certimate-go/certimate/pkg/core"
-	btpanelsdk "github.com/certimate-go/certimate/pkg/sdk3rd/btpanel"
+	"qingyu-certdns/pkg/core"
+	btpanelsdk "qingyu-certdns/pkg/sdk3rd/btpanel"
 )
 
 type (

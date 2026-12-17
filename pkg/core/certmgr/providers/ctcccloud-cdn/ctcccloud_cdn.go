@@ -10,9 +10,9 @@ import (
 
 	"github.com/samber/lo"
 
-	"github.com/certimate-go/certimate/pkg/core"
-	ctyuncdn "github.com/certimate-go/certimate/pkg/sdk3rd/ctyun/cdn"
-	xcert "github.com/certimate-go/certimate/pkg/utils/cert"
+	"qingyu-certdns/pkg/core"
+	ctyuncdn "qingyu-certdns/pkg/sdk3rd/ctyun/cdn"
+	xcert "qingyu-certdns/pkg/utils/cert"
 )
 
 type (

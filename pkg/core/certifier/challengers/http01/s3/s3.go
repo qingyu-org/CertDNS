@@ -3,8 +3,8 @@ package s3
 import (
 	"fmt"
 
-	"github.com/certimate-go/certimate/pkg/core"
-	"github.com/certimate-go/certimate/pkg/core/certifier/challengers/http01/s3/internal"
+	"qingyu-certdns/pkg/core"
+	"qingyu-certdns/pkg/core/certifier/challengers/http01/s3/internal"
 )
 
 type ChallengerConfig struct {

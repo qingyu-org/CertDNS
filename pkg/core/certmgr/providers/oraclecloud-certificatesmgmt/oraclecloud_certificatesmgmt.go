@@ -14,8 +14,8 @@ import (
 	"github.com/nrdcg/oci-go-sdk/common/v1065/auth"
 	"github.com/samber/lo"
 
-	"github.com/certimate-go/certimate/pkg/core"
-	xcert "github.com/certimate-go/certimate/pkg/utils/cert"
+	"qingyu-certdns/pkg/core"
+	xcert "qingyu-certdns/pkg/utils/cert"
 )
 
 type (

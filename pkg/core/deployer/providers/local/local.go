@@ -9,10 +9,10 @@ import (
 	"runtime"
 	"strings"
 
-	"github.com/certimate-go/certimate/pkg/core"
-	xcert "github.com/certimate-go/certimate/pkg/utils/cert"
-	xcertpfx "github.com/certimate-go/certimate/pkg/utils/cert/pfx"
-	xfile "github.com/certimate-go/certimate/pkg/utils/file"
+	"qingyu-certdns/pkg/core"
+	xcert "qingyu-certdns/pkg/utils/cert"
+	xcertpfx "qingyu-certdns/pkg/utils/cert/pfx"
+	xfile "qingyu-certdns/pkg/utils/file"
 )
 
 type (

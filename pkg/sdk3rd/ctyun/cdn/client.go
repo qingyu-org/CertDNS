@@ -8,7 +8,7 @@ import (
 
 	"github.com/go-resty/resty/v2"
 
-	common "github.com/certimate-go/certimate/pkg/sdk3rd/ctyun/zz-shared-common"
+	common "qingyu-certdns/pkg/sdk3rd/ctyun/zz-shared-common"
 )
 
 const endpoint = "https://ctcdn-global.ctapi.ctyun.cn"

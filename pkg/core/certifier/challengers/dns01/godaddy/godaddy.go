@@ -6,8 +6,8 @@ import (
 
 	"github.com/go-acme/lego/v5/providers/dns/godaddy"
 
-	"github.com/certimate-go/certimate/pkg/core"
-	"github.com/certimate-go/certimate/pkg/core/certifier/challengers/dns01/godaddy/internal"
+	"qingyu-certdns/pkg/core"
+	"qingyu-certdns/pkg/core/certifier/challengers/dns01/godaddy/internal"
 )
 
 type ChallengerConfig struct {

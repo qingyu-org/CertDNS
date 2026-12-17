@@ -12,7 +12,7 @@ import (
 	"github.com/samber/lo"
 	"github.com/stretchr/testify/require"
 
-	"github.com/certimate-go/certimate/pkg/core/notifier"
+	"qingyu-certdns/pkg/core/notifier"
 )
 
 const (

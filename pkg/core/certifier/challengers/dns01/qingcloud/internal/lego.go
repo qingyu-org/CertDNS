@@ -11,7 +11,7 @@ import (
 	"github.com/go-acme/lego/v5/platform/env"
 	"github.com/samber/lo"
 
-	qingcloudsdk "github.com/certimate-go/certimate/pkg/sdk3rd/qingcloud/dns"
+	qingcloudsdk "qingyu-certdns/pkg/sdk3rd/qingcloud/dns"
 )
 
 const (

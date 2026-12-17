@@ -7,9 +7,9 @@ import (
 
 	"github.com/samber/lo"
 
-	"github.com/certimate-go/certimate/pkg/core"
-	cmgrimpl "github.com/certimate-go/certimate/pkg/core/certmgr/providers/upyun-ssl"
-	upyunsdk "github.com/certimate-go/certimate/pkg/sdk3rd/upyun/console"
+	"qingyu-certdns/pkg/core"
+	cmgrimpl "qingyu-certdns/pkg/core/certmgr/providers/upyun-ssl"
+	upyunsdk "qingyu-certdns/pkg/sdk3rd/upyun/console"
 )
 
 type (

@@ -14,10 +14,10 @@ import (
 	"github.com/go-acme/lego/v5/registration"
 	"golang.org/x/sync/singleflight"
 
-	"github.com/certimate-go/certimate/internal/app"
-	"github.com/certimate-go/certimate/internal/domain"
-	"github.com/certimate-go/certimate/internal/repository"
-	xcert "github.com/certimate-go/certimate/pkg/utils/cert"
+	"qingyu-certdns/internal/app"
+	"qingyu-certdns/internal/domain"
+	"qingyu-certdns/internal/repository"
+	xcert "qingyu-certdns/pkg/utils/cert"
 )
 
 var registrationSg singleflight.Group

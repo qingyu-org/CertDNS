@@ -11,7 +11,7 @@ import (
 	"github.com/go-acme/lego/v5/platform/env"
 	"github.com/samber/lo"
 
-	conohavpssdk "github.com/certimate-go/certimate/pkg/sdk3rd/conoha/vps/v3"
+	conohavpssdk "qingyu-certdns/pkg/sdk3rd/conoha/vps/v3"
 )
 
 const (

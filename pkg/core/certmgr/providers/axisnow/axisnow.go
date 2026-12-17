@@ -8,9 +8,9 @@ import (
 
 	"github.com/samber/lo"
 
-	"github.com/certimate-go/certimate/pkg/core"
-	axisnowsdk "github.com/certimate-go/certimate/pkg/sdk3rd/axisnow"
-	xcert "github.com/certimate-go/certimate/pkg/utils/cert"
+	"qingyu-certdns/pkg/core"
+	axisnowsdk "qingyu-certdns/pkg/sdk3rd/axisnow"
+	xcert "qingyu-certdns/pkg/utils/cert"
 )
 
 type (

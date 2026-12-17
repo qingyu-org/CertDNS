@@ -13,21 +13,21 @@ import (
 	"github.com/pocketbase/pocketbase/plugins/migratecmd"
 	"github.com/pocketbase/pocketbase/tools/hook"
 
-	"github.com/certimate-go/certimate/cmd"
-	"github.com/certimate-go/certimate/internal/app"
-	"github.com/certimate-go/certimate/internal/rest/routes"
-	"github.com/certimate-go/certimate/internal/scheduler"
-	"github.com/certimate-go/certimate/internal/settings"
-	"github.com/certimate-go/certimate/internal/workflow"
-	"github.com/certimate-go/certimate/ui"
+	"qingyu-certdns/cmd"
+	"qingyu-certdns/internal/app"
+	"qingyu-certdns/internal/rest/routes"
+	"qingyu-certdns/internal/scheduler"
+	"qingyu-certdns/internal/settings"
+	"qingyu-certdns/internal/workflow"
+	"qingyu-certdns/ui"
 
-	_ "github.com/certimate-go/certimate/migrations"
+	_ "qingyu-certdns/migrations"
 )
 
 func main() {
 	pb := app.GetApp().(*pocketbase.PocketBase)
 	if len(os.Args) < 2 {
-		slog.Error("[CERTIMATE] missing exec args, maybe you forgot the 'serve' command?")
+		slog.Error("[QINGYU-CERTDNS] missing exec args, maybe you forgot the 'serve' command?")
 		os.Exit(1)
 		return
 	}
@@ -72,7 +72,7 @@ func main() {
 				return err
 			}
 
-			slog.Info("[CERTIMATE] Serving on " + e.Server.Addr)
+			slog.Info("[QINGYU-CERTDNS] Serving on " + e.Server.Addr)
 			return nil
 		})
 
@@ -87,9 +87,9 @@ func main() {
 
 	if err := cmd.Serve(pb); err != nil {
 		if isServeCmd {
-			slog.Error("[CERTIMATE] Serve failed.", slog.Any("error", err))
+			slog.Error("[QINGYU-CERTDNS] Serve failed.", slog.Any("error", err))
 		} else {
-			slog.Error("[CERTIMATE] Start failed.", slog.Any("error", err))
+			slog.Error("[QINGYU-CERTDNS] Start failed.", slog.Any("error", err))
 		}
 	}
 }

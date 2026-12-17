@@ -12,11 +12,11 @@ import (
 	"github.com/alibabacloud-go/tea/tea"
 	"github.com/samber/lo"
 
-	aliwaf "github.com/certimate-go/certimate/pkg/sdk3rd-trimmed/github.com/alibabacloud-go/waf-openapi-20211001/v7/client"
+	aliwaf "qingyu-certdns/pkg/sdk3rd-trimmed/github.com/alibabacloud-go/waf-openapi-20211001/v7/client"
 
-	"github.com/certimate-go/certimate/pkg/core"
-	cmgrimpl "github.com/certimate-go/certimate/pkg/core/certmgr/providers/aliyun-cas"
-	xalibabacloud "github.com/certimate-go/certimate/pkg/utils/third-party/alibabacloud"
+	"qingyu-certdns/pkg/core"
+	cmgrimpl "qingyu-certdns/pkg/core/certmgr/providers/aliyun-cas"
+	xalibabacloud "qingyu-certdns/pkg/utils/third-party/alibabacloud"
 )
 
 type (
@@ -163,7 +163,7 @@ func (d *Deployer) deployToWAF3WithCloudResource(ctx context.Context, cloudCertI
 	// REF: https://www.alibabacloud.com/help/zh/waf/web-application-firewall-3-0/developer-reference/api-waf-openapi-2021-10-01-describeresourceinstancecerts
 	//
 	// 注意，虽然文档中描述为分页查询，但实际调用不支持分页
-	// https://github.com/certimate-go/certimate/issues/1122
+	// https://qingyu-certdns/issues/1122
 	var wafResourceInstanceCertificates []*aliwaf.DescribeResourceInstanceCertsResponseBodyCerts
 	describeResourceInstanceCertsReq := &aliwaf.DescribeResourceInstanceCertsRequest{
 		RegionId:                       tea.String(d.config.Region),

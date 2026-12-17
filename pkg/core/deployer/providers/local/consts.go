@@ -1,8 +1,8 @@
 package local
 
 import (
-	"github.com/certimate-go/certimate/internal/domain"
-	xcertpfx "github.com/certimate-go/certimate/pkg/utils/cert/pfx"
+	"qingyu-certdns/internal/domain"
+	xcertpfx "qingyu-certdns/pkg/utils/cert/pfx"
 )
 
 const (

@@ -19,9 +19,9 @@ import (
 	"github.com/ucloud/ucloud-sdk-go/ucloud"
 	"github.com/ucloud/ucloud-sdk-go/ucloud/auth"
 
-	"github.com/certimate-go/certimate/pkg/core"
-	ucloudsdk "github.com/certimate-go/certimate/pkg/sdk3rd/ucloud/ussl"
-	xcert "github.com/certimate-go/certimate/pkg/utils/cert"
+	"qingyu-certdns/pkg/core"
+	ucloudsdk "qingyu-certdns/pkg/sdk3rd/ucloud/ussl"
+	xcert "qingyu-certdns/pkg/utils/cert"
 )
 
 type (

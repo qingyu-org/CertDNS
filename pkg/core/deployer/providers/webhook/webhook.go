@@ -14,10 +14,10 @@ import (
 
 	"github.com/go-resty/resty/v2"
 
-	"github.com/certimate-go/certimate/pkg/core"
-	xcert "github.com/certimate-go/certimate/pkg/utils/cert"
-	xcertx509 "github.com/certimate-go/certimate/pkg/utils/cert/x509"
-	xmaps "github.com/certimate-go/certimate/pkg/utils/maps"
+	"qingyu-certdns/pkg/core"
+	xcert "qingyu-certdns/pkg/utils/cert"
+	xcertx509 "qingyu-certdns/pkg/utils/cert/x509"
+	xmaps "qingyu-certdns/pkg/utils/maps"
 )
 
 type (

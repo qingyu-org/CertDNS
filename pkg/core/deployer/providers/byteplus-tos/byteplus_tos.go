@@ -6,9 +6,9 @@ import (
 	"log/slog"
 	"net/url"
 
-	"github.com/certimate-go/certimate/pkg/core"
-	cmgrimpl "github.com/certimate-go/certimate/pkg/core/certmgr/providers/byteplus-certcenter"
-	tossdk "github.com/certimate-go/certimate/pkg/sdk3rd/volcengine/tos"
+	"qingyu-certdns/pkg/core"
+	cmgrimpl "qingyu-certdns/pkg/core/certmgr/providers/byteplus-certcenter"
+	tossdk "qingyu-certdns/pkg/sdk3rd/volcengine/tos"
 )
 
 type (

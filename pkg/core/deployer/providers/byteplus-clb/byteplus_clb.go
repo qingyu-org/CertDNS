@@ -8,11 +8,11 @@ import (
 	bp "github.com/byteplus-sdk/byteplus-go-sdk-v2/byteplus"
 	bpsession "github.com/byteplus-sdk/byteplus-go-sdk-v2/byteplus/session"
 
-	bpclb "github.com/certimate-go/certimate/pkg/sdk3rd-trimmed/github.com/byteplus-sdk/byteplus-go-sdk-v2/service/clb"
+	bpclb "qingyu-certdns/pkg/sdk3rd-trimmed/github.com/byteplus-sdk/byteplus-go-sdk-v2/service/clb"
 
-	"github.com/certimate-go/certimate/pkg/core"
-	cmgrimpl "github.com/certimate-go/certimate/pkg/core/certmgr/providers/byteplus-certcenter"
-	xloop "github.com/certimate-go/certimate/pkg/utils/loop"
+	"qingyu-certdns/pkg/core"
+	cmgrimpl "qingyu-certdns/pkg/core/certmgr/providers/byteplus-certcenter"
+	xloop "qingyu-certdns/pkg/utils/loop"
 )
 
 type (

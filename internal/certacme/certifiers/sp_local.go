@@ -1,10 +1,10 @@
 package certifiers
 
 import (
-	"github.com/certimate-go/certimate/internal/domain"
-	"github.com/certimate-go/certimate/pkg/core"
-	chlgimpl "github.com/certimate-go/certimate/pkg/core/certifier/challengers/http01/local"
-	xmaps "github.com/certimate-go/certimate/pkg/utils/maps"
+	"qingyu-certdns/internal/domain"
+	"qingyu-certdns/pkg/core"
+	chlgimpl "qingyu-certdns/pkg/core/certifier/challengers/http01/local"
+	xmaps "qingyu-certdns/pkg/utils/maps"
 )
 
 func init() {

@@ -18,9 +18,9 @@ import (
 
 	"github.com/samber/lo"
 
-	"github.com/certimate-go/certimate/pkg/core"
-	wangsucdnpro "github.com/certimate-go/certimate/pkg/sdk3rd/wangsu/cdnpro"
-	xwait "github.com/certimate-go/certimate/pkg/utils/wait"
+	"qingyu-certdns/pkg/core"
+	wangsucdnpro "qingyu-certdns/pkg/sdk3rd/wangsu/cdnpro"
+	xwait "qingyu-certdns/pkg/utils/wait"
 )
 
 type (

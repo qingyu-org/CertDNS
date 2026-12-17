@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"log/slog"
 
-	"github.com/certimate-go/certimate/pkg/core"
-	pvesdk "github.com/certimate-go/certimate/pkg/sdk3rd/proxmoxve"
+	"qingyu-certdns/pkg/core"
+	pvesdk "qingyu-certdns/pkg/sdk3rd/proxmoxve"
 )
 
 type (

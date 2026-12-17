@@ -10,9 +10,9 @@ import (
 	gcpcm "google.golang.org/api/certificatemanager/v1"
 	gcpoption "google.golang.org/api/option"
 
-	"github.com/certimate-go/certimate/pkg/core"
-	xcert "github.com/certimate-go/certimate/pkg/utils/cert"
-	xgcp "github.com/certimate-go/certimate/pkg/utils/third-party/gcp"
+	"qingyu-certdns/pkg/core"
+	xcert "qingyu-certdns/pkg/utils/cert"
+	xgcp "qingyu-certdns/pkg/utils/third-party/gcp"
 )
 
 type (
