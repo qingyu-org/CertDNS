@@ -64,7 +64,8 @@ jobs:
           path: ui/dist
       - name: Check formatting
         run: |
-          unformatted="$(gofmt -l ./cmd ./internal ./migrations main.go)"
+          # pkg/sdk3rd-forked is vendored upstream SDK code kept verbatim.
+          unformatted="$(gofmt -l ./cmd ./internal ./migrations ./pkg/core ./pkg/logging ./pkg/sdk3rd ./pkg/sdk3rd-patched ./pkg/sdk3rd-trimmed ./pkg/utils main.go)"
           if [[ -n "$unformatted" ]]; then
             echo "these files are not gofmt-formatted:" >&2
             echo "$unformatted" >&2
