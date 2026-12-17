@@ -62,12 +62,23 @@ docker compose up -d
 3. Open a zone to manage records: search, filter by type/line/status, add, edit, delete, enable/disable, batch sync, and
    inspect the change log.
 
-Supported DNS management providers are listed in the provider picker; providers without management support remain
-available for certificate issuance.
+Supported DNS management providers: **Cloudflare**, **Aliyun DNS**, **Huawei Cloud DNS** and **Tencent Cloud DNSPod**.
+Other providers remain available for certificate issuance.
+
+Notes and current limitations:
+
+- Expiry dates are refreshed automatically through RDAP when the TLD supports it; you can also maintain dates manually
+  and lock them against automatic updates. RDAP coverage varies by registry and TLD.
+- Per-record enable/disable is shown only where the provider exposes a native toggle (for example, Cloudflare does not).
+  Batch operations, record types, TTL ranges, lines, proxying and remarks also follow each provider's capabilities.
+- Expiry reminders reuse Certimate notification credentials and are sent from the scheduled maintenance job (or manually
+  from reminder settings); configure at least one notification credential to receive them.
+- Domain records are synchronized as a local snapshot reconciled with each provider, so record changes should be made
+  in Qingyu CertDNS while a zone is managed.
 
 ## Development
 
-Requirements: Go 1.25+ (CI uses 1.27.5), Node.js 24+ and npm 11+.
+Requirements: Go 1.25.14 (pinned in CI, Docker and `go.mod`), Node.js 24+ and npm 11+.
 
 ```bash
 # 1. Build the web UI
@@ -83,7 +94,7 @@ Useful checks:
 gofmt -l ./cmd ./internal ./pkg
 go vet ./...
 go test ./...
-cd ui && npm run lint && npm run build
+cd ui && npm run lint && npm run lint:strict && npm run build
 ```
 
 ### Upstream synchronization
