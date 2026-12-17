@@ -1,0 +1,92 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frontend:
+    name: Frontend
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
+      - name: Install dependencies
+        working-directory: ui
+        run: npm ci
+      - name: Lint
+        working-directory: ui
+        run: npm run lint
+      - name: Build
+        working-directory: ui
+        run: npm run build
+      - name: Upload web UI
+        uses: actions/upload-artifact@v4
+        with:
+          name: webui-dist
+          path: ui/dist
+          retention-days: 1
+
+  go:
+    name: Go
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          submodules: recursive
+      - uses: actions/setup-go@v6
+        with:
+          # Pin to the patch that fixes the standard-library advisories
+          # govulncheck fails the job on (same pin as Auth CI).
+          go-version: "1.27.5"
+          cache: true
+      - name: Download web UI
+        uses: actions/download-artifact@v4
+        with:
+          name: webui-dist
+          path: ui/dist
+      - name: Check formatting
+        run: |
+          unformatted="$(gofmt -l ./cmd ./internal ./migrations main.go)"
+          if [[ -n "$unformatted" ]]; then
+            echo "these files are not gofmt-formatted:" >&2
+            echo "$unformatted" >&2
+            exit 1
+          fi
+      - name: Vet
+        run: go vet ./...
+      - name: Lint repository conventions
+        run: |
+          go test -mod=readonly ./.github/scripts/golint
+          go run -mod=readonly ./.github/scripts/golint
+      - name: Test with the race detector
+        run: go test -race ./...
+      - name: Scan for known vulnerabilities
+        run: |
+          go install golang.org/x/vuln/cmd/govulncheck@v1.8.0
+          "$(go env GOPATH)/bin/govulncheck" ./...
+
+  release-scripts:
+    name: Release scripts
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - name: Test release version validation
+        run: bash scripts/validate-release-version.test.sh
+      - name: Test bilingual release notes validation
+        run: bash scripts/check-release-notes.test.sh

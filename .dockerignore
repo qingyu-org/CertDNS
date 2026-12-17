@@ -4,10 +4,13 @@
 .idea
 
 vendor
-node_modules
+ui/node_modules
+ui/dist
 
 build
 pb_data
+_local
+dist
 
 .tmp*
 *.tmp
