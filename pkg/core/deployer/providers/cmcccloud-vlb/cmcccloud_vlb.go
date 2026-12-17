@@ -265,7 +265,7 @@ func (d *Deployer) updateListenerDefaultCertificate(ctx context.Context, cloudLi
 	// 修改 HTTPS 监听器
 	// REF: https://ecloud.10086.cn/op-help-center/doc/article/97024
 	updateListenerReq := &model.UpdateListenerRequest{
-		&model.UpdateListenerBody{
+		UpdateListenerBody: &model.UpdateListenerBody{
 			Id:                    cloudListenerInfo.Id,
 			DefaultTlsContainerId: lo.ToPtr(cloudCertId),
 		},
@@ -283,7 +283,7 @@ func (d *Deployer) updateListenerSniCertificate(ctx context.Context, cloudListen
 	// 修改 HTTPS 监听器
 	// REF: https://ecloud.10086.cn/op-help-center/doc/article/97024
 	updateListenerReq := &model.UpdateListenerRequest{
-		&model.UpdateListenerBody{
+		UpdateListenerBody: &model.UpdateListenerBody{
 			Id:              cloudListenerInfo.Id,
 			SniUp:           lo.ToPtr(true),
 			SniContainerIds: append(cloudListenerInfo.SniContainerIdList, cloudCertId),

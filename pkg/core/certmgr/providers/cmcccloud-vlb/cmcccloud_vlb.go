@@ -95,7 +95,7 @@ func (c *Certmgr) Upload(ctx context.Context, certPEM, privkeyPEM string) (*Uplo
 
 				// 对比证书内容
 				getLoadbalanceCertificationDetailReq := &model.GetLoadbalanceCertificationDetailRespRequest{
-					&model.GetLoadbalanceCertificationDetailRespPath{
+					GetLoadbalanceCertificationDetailRespPath: &model.GetLoadbalanceCertificationDetailRespPath{
 						ContainerUuid: certItem.Id,
 					},
 				}
@@ -125,7 +125,7 @@ func (c *Certmgr) Upload(ctx context.Context, certPEM, privkeyPEM string) (*Uplo
 	// 创建弹性负载均衡证书
 	// REF: https://ecloud.10086.cn/op-help-center/doc/article/97397
 	createLoadbalanceCertificationReq := &model.CreateLoadbalanceCertificationRequest{
-		&model.CreateLoadbalanceCertificationBody{
+		CreateLoadbalanceCertificationBody: &model.CreateLoadbalanceCertificationBody{
 			Name:        lo.ToPtr(certName),
 			Type:        lo.ToPtr(lo.Ternary(c.config.IsDefault, model.CreateLoadbalanceCertificationBodyTypeEnumServer, model.CreateLoadbalanceCertificationBodyTypeEnumSni)),
 			Description: lo.ToPtr("upload from Certimate"),
