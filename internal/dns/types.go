@@ -158,28 +158,36 @@ type DnsZone struct {
 
 // DnsRecord is a cached record snapshot entry.
 type DnsRecord struct {
-	ID             string    `json:"id"`
-	ZoneID         string    `json:"zoneId"`
-	ExternalID     string    `json:"externalId"`
-	Name           string    `json:"name"`
-	FQDN           string    `json:"fqdn"`
-	Type           string    `json:"type"`
-	Value          string    `json:"value"`
-	TTL            int       `json:"ttl"`
-	Priority       *int      `json:"priority"`
-	Weight         *int      `json:"weight"`
-	Port           *int      `json:"port"`
-	LineID         string    `json:"lineId"`
-	LineName       string    `json:"lineName"`
-	Enabled        bool      `json:"enabled"`
-	Proxied        *bool     `json:"proxied"`
-	Proxiable      bool      `json:"proxiable"`
-	Remark         string    `json:"remark"`
-	ReadOnly       bool      `json:"readOnly"`
-	ReadOnlyReason string    `json:"readOnlyReason"`
-	Fingerprint    string    `json:"fingerprint"`
-	Version        int       `json:"version"`
-	ObservedAt     time.Time `json:"observedAt"`
+	ID             string       `json:"id"`
+	ZoneID         string       `json:"zoneId"`
+	ExternalID     string       `json:"externalId"`
+	Name           string       `json:"name"`
+	FQDN           string       `json:"fqdn"`
+	Type           string       `json:"type"`
+	Value          string       `json:"value"`
+	TTL            int          `json:"ttl"`
+	Priority       *int         `json:"priority"`
+	Weight         *int         `json:"weight"`
+	Port           *int         `json:"port"`
+	LineID         string       `json:"lineId"`
+	LineName       string       `json:"lineName"`
+	Enabled        bool         `json:"enabled"`
+	Proxied        *bool        `json:"proxied"`
+	Proxiable      bool         `json:"proxiable"`
+	Remark         string       `json:"remark"`
+	ReadOnly       bool         `json:"readOnly"`
+	ReadOnlyReason string       `json:"readOnlyReason"`
+	Fingerprint    string       `json:"fingerprint"`
+	Version        int          `json:"version"`
+	ObservedAt     time.Time    `json:"observedAt"`
+	SyncWarning    *SyncWarning `json:"syncWarning,omitempty"`
+}
+
+// SyncWarning reports that a remote mutation succeeded but the local snapshot
+// could not be refreshed afterwards.
+type SyncWarning struct {
+	Key     string `json:"key"`
+	Message string `json:"message"`
 }
 
 // DnsAuditLog is an append-only operation log entry.
@@ -247,10 +255,11 @@ type RecordBatchItemResult struct {
 
 // RecordBatchResult is the result of a synchronous batch operation.
 type RecordBatchResult struct {
-	Operation string                  `json:"operation"`
-	Succeeded int                     `json:"succeeded"`
-	Failed    int                     `json:"failed"`
-	Items     []RecordBatchItemResult `json:"items"`
+	Operation   string                  `json:"operation"`
+	Succeeded   int                     `json:"succeeded"`
+	Failed      int                     `json:"failed"`
+	Items       []RecordBatchItemResult `json:"items"`
+	SyncWarning *SyncWarning            `json:"syncWarning,omitempty"`
 }
 
 // DiscoveryResult is returned by remote zone discovery.

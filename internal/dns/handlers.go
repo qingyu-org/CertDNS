@@ -434,10 +434,14 @@ func (h *DnsHandler) deleteRecord(e *core.RequestEvent) error {
 	if req.ExpectedFingerprint == "" {
 		req.ExpectedFingerprint = strings.TrimSpace(queryValues(e).Get("expectedFingerprint"))
 	}
-	if err := h.service.DeleteRecord(e.Request.Context(), actorFromRequest(e), e.Request.PathValue("zoneId"), e.Request.PathValue("recordId"), req.ExpectedFingerprint, reqID); err != nil {
+	warning, err := h.service.DeleteRecord(e.Request.Context(), actorFromRequest(e), e.Request.PathValue("zoneId"), e.Request.PathValue("recordId"), req.ExpectedFingerprint, reqID)
+	if err != nil {
 		return respondError(e, err, reqID)
 	}
-	return respondOK(e, map[string]any{"deleted": true})
+	return respondOK(e, struct {
+		Deleted     bool         `json:"deleted"`
+		SyncWarning *SyncWarning `json:"syncWarning,omitempty"`
+	}{Deleted: true, SyncWarning: warning})
 }
 
 func (h *DnsHandler) setRecordState(e *core.RequestEvent) error {

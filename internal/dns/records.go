@@ -335,12 +335,17 @@ func (s *DnsService) CreateRecord(ctx context.Context, actor Actor, zoneID strin
 		return nil, err
 	}
 	s.auditRecordSuccess(ctx, actor, "record.create", zone, &DnsRecord{FQDN: RecordFQDN(zone.Name, normalized.Name), Type: normalized.Type}, normalized.Value, "新增解析记录 "+describeInput(normalized), "web")
-	_, _ = s.syncZoneInternal(ctx, actor, zone, "web")
+	warning := s.syncAfterMutation(ctx, actor, zone, "web")
 	extID := ""
 	if created != nil {
 		extID = created.ExternalID
 	}
 	rec := s.findCachedRecord(ctx, zone, extID, &normalized, created)
+	if rec != nil {
+		rec.SyncWarning = warning
+	} else if warning != nil {
+		rec = &DnsRecord{ZoneID: zone.ID, Type: normalized.Type, Value: normalized.Value, SyncWarning: warning}
+	}
 	return rec, nil
 }
 
@@ -396,40 +401,41 @@ func (s *DnsService) UpdateRecord(ctx context.Context, actor Actor, zoneID, reco
 		return nil, err
 	}
 	s.auditRecordSuccess(ctx, actor, "record.update", zone, existing, normalized.Value, "修改解析记录："+before+" ⇒ "+describeInput(normalized), "web")
-	_, _ = s.syncZoneInternal(ctx, actor, zone, "web")
+	warning := s.syncAfterMutation(ctx, actor, zone, "web")
 	rec := s.findCachedRecord(ctx, zone, existing.ExternalID, &normalized, nil)
 	if rec == nil {
 		rec = existing
 	}
+	rec.SyncWarning = warning
 	return rec, nil
 }
 
-// DeleteRecord deletes a remote record after conflict checks.
-func (s *DnsService) DeleteRecord(ctx context.Context, actor Actor, zoneID, recordID, expectedFingerprint, requestID string) error {
+// DeleteRecord deletes a remote record after conflict checks. A non-nil
+// SyncWarning means the remote deletion succeeded but the snapshot refresh did not.
+func (s *DnsService) DeleteRecord(ctx context.Context, actor Actor, zoneID, recordID, expectedFingerprint, requestID string) (*SyncWarning, error) {
 	zone, _, provider, _, err := s.zoneProvider(ctx, zoneID)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	existing, err := s.repo.GetRecord(ctx, zoneID, recordID)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if err := s.checkRecordMutable(existing, expectedFingerprint, nil); err != nil {
 		s.auditRecordFailure(ctx, actor, "record.delete", zone, existing, existing.Value, "web", err)
-		return err
+		return nil, err
 	}
 	ref := RemoteZoneRef{ExternalID: zone.ExternalID, Name: zone.Name}
 	if err := provider.DeleteRecord(ctx, ref, remoteFromCached(existing)); err != nil {
 		s.auditRecordFailure(ctx, actor, "record.delete", zone, existing, existing.Value, "web", err)
-		return err
+		return nil, err
 	}
 	logDetail := "删除解析记录：" + describeInput(inputFromRecord(existing, nil))
 	if requestID != "" {
 		logDetail += "（请求 " + requestID + "）"
 	}
 	s.auditRecordSuccess(ctx, actor, "record.delete", zone, existing, existing.Value, logDetail, "web")
-	_, _ = s.syncZoneInternal(ctx, actor, zone, "web")
-	return nil
+	return s.syncAfterMutation(ctx, actor, zone, "web"), nil
 }
 
 // SetRecordEnabled enables or disables a remote record using native provider toggles.
@@ -456,11 +462,12 @@ func (s *DnsService) SetRecordEnabled(ctx context.Context, actor Actor, zoneID, 
 	}
 	detail := boolLabel(enabled, "启用解析记录", "停用解析记录")
 	s.auditRecordSuccess(ctx, actor, boolAction(enabled), zone, existing, existing.Value, detail, "web")
-	_, _ = s.syncZoneInternal(ctx, actor, zone, "web")
+	warning := s.syncAfterMutation(ctx, actor, zone, "web")
 	rec := s.findCachedRecord(ctx, zone, existing.ExternalID, nil, nil)
 	if rec == nil {
 		rec = existing
 	}
+	rec.SyncWarning = warning
 	return rec, nil
 }
 
@@ -566,7 +573,7 @@ func (s *DnsService) BatchRecords(ctx context.Context, actor Actor, zoneID strin
 		s.auditRecordSuccess(ctx, actor, action, zone, rec, rec.Value, detail, "batch")
 	}
 	if mutated {
-		_, _ = s.syncZoneInternal(ctx, actor, zone, "web")
+		result.SyncWarning = s.syncAfterMutation(ctx, actor, zone, "web")
 	}
 	return result, nil
 }
