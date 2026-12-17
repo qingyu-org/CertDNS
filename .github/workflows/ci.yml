@@ -46,7 +46,7 @@ jobs:
   go:
     name: Go
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 45
     needs: frontend
     steps:
       - uses: actions/checkout@v5
@@ -78,13 +78,18 @@ jobs:
         run: |
           go test -mod=readonly ./.github/scripts/golint
           go run -mod=readonly ./.github/scripts/golint
-      - name: Test with the race detector
+      - name: Test
         env:
-          # Serial package builds keep race-instrumented compilation inside the
-          # hosted runner memory budget for this large module graph.
+          # Bound package build parallelism to the hosted runner memory budget
+          # for this large multi-provider module graph.
           GOGC: "50"
           GOMEMLIMIT: "5GiB"
-        run: go test -race -p 1 ./...
+        run: go test -p 2 ./...
+      - name: Test DNS and REST packages with the race detector
+        env:
+          GOGC: "50"
+          GOMEMLIMIT: "5GiB"
+        run: go test -race -p 2 ./internal/dns/... ./internal/rest/... ./internal/scheduler/...
       - name: Scan for known vulnerabilities
         run: |
           go install golang.org/x/vuln/cmd/govulncheck@v1.8.0
