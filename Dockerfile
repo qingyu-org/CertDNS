@@ -5,7 +5,7 @@ RUN cd ui && npm ci
 COPY ui ./ui
 RUN cd ui && npm run build
 
-FROM golang:1.27-alpine AS server-builder
+FROM golang:1.25.14-alpine AS server-builder
 WORKDIR /app
 RUN apk add --no-cache ca-certificates tzdata
 COPY . /app/
