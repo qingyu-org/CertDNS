@@ -173,8 +173,21 @@ func (p *aliyunProvider) ListZones(ctx context.Context) ([]RemoteZone, error) {
 			zones = append(zones, rz)
 		}
 		total := dara.Int64Value(body.GetTotalCount())
-		if int64(len(zones)) >= total || len(list) == 0 {
+		if len(list) == 0 {
+			if total > 0 && int64(len(zones)) < total {
+				return nil, incompletePaginationError("域名")
+			}
 			break
+		}
+		if total > 0 {
+			if int64(len(zones)) >= total {
+				break
+			}
+		} else if len(list) < 100 {
+			break
+		}
+		if page >= 200 {
+			return nil, incompletePaginationError("域名")
 		}
 	}
 	return zones, nil
@@ -274,8 +287,21 @@ func (p *aliyunProvider) ListRecords(ctx context.Context, zone RemoteZoneRef) ([
 			records = append(records, aliyunRecordToRemote(zoneName, lineNames, rec))
 		}
 		total := dara.Int64Value(body.GetTotalCount())
-		if int64(len(records)) >= total || len(list) == 0 {
+		if len(list) == 0 {
+			if total > 0 && int64(len(records)) < total {
+				return nil, incompletePaginationError("解析记录")
+			}
 			break
+		}
+		if total > 0 {
+			if int64(len(records)) >= total {
+				break
+			}
+		} else if len(list) < 100 {
+			break
+		}
+		if page >= 200 {
+			return nil, incompletePaginationError("解析记录")
 		}
 	}
 	return records, nil

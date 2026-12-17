@@ -184,6 +184,9 @@ func (p *tencentCloudProvider) ListZones(ctx context.Context) ([]RemoteZone, err
 		if count < int(limit) {
 			break
 		}
+		if page >= 199 {
+			return nil, incompletePaginationError("域名")
+		}
 	}
 	return zones, nil
 }
@@ -296,7 +299,7 @@ func (p *tencentCloudProvider) ListRecords(ctx context.Context, zone RemoteZoneR
 	var records []RemoteRecord
 	offset := uint64(0)
 	limit := uint64(3000)
-	for page := 0; page < 100; page++ {
+	for page := 0; ; page++ {
 		req := &dnspod.DescribeRecordListRequest{
 			Domain:   tdStrPtr(zoneName),
 			DomainId: domainID,
@@ -319,11 +322,15 @@ func (p *tencentCloudProvider) ListRecords(ctx context.Context, zone RemoteZoneR
 		}
 		count := len(batch)
 		offset += uint64(count)
+		done := count < int(limit)
 		if res.Response.RecordCountInfo != nil && res.Response.RecordCountInfo.TotalCount != nil && offset >= *res.Response.RecordCountInfo.TotalCount {
+			done = true
+		}
+		if done {
 			break
 		}
-		if count < int(limit) {
-			break
+		if page >= 99 {
+			return nil, incompletePaginationError("解析记录")
 		}
 	}
 	return records, nil

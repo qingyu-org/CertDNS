@@ -84,6 +84,13 @@ func newProviderError(key, message string, status int, retryable bool) *Provider
 	return &ProviderError{Key: key, Message: message, HTTPStatus: status, Retryable: retryable}
 }
 
+// incompletePaginationError is returned when a provider keeps paging past the
+// adapter's safety cap. Callers must fail rather than return a truncated list,
+// because a truncated record list would make zone sync remove unseen records.
+func incompletePaginationError(resource string) error {
+	return newProviderError("DNS_PROVIDER_UNAVAILABLE", "服务商返回的"+resource+"超过单次分页拉取上限，已中止以避免结果不完整", 502, false)
+}
+
 func asProviderError(err error) (*ProviderError, bool) {
 	if err == nil {
 		return nil, false
