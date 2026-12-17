@@ -91,7 +91,7 @@ go run . serve --http 127.0.0.1:8090
 Useful checks:
 
 ```bash
-gofmt -l ./cmd ./internal ./pkg
+gofmt -l ./cmd ./internal ./migrations ./pkg/core ./pkg/logging ./pkg/sdk3rd ./pkg/sdk3rd-patched ./pkg/sdk3rd-trimmed ./pkg/utils main.go
 go vet ./...
 go test ./...
 cd ui && npm run lint && npm run lint:strict && npm run build
