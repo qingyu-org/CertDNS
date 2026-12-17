@@ -12,8 +12,8 @@ import (
 	"github.com/minio/minio-go/v7/pkg/credentials"
 	"github.com/samber/lo"
 
-	xhttp "github.com/certimate-go/certimate/pkg/utils/http"
-	xtls "github.com/certimate-go/certimate/pkg/utils/tls"
+	xhttp "qingyu-certdns/pkg/utils/http"
+	xtls "qingyu-certdns/pkg/utils/tls"
 )
 
 type Client struct {

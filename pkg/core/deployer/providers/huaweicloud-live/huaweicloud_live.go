@@ -14,12 +14,12 @@ import (
 	hwliveregion "github.com/huaweicloud/huaweicloud-sdk-go-v3/services/live/v1/region"
 	"github.com/samber/lo"
 
-	hwlive "github.com/certimate-go/certimate/pkg/sdk3rd-trimmed/github.com/huaweicloud/huaweicloud-sdk-go-v3/services/live/v1"
+	hwlive "qingyu-certdns/pkg/sdk3rd-trimmed/github.com/huaweicloud/huaweicloud-sdk-go-v3/services/live/v1"
 
-	"github.com/certimate-go/certimate/pkg/core"
-	cmgrimpl "github.com/certimate-go/certimate/pkg/core/certmgr/providers/huaweicloud-scm"
-	xcerthostname "github.com/certimate-go/certimate/pkg/utils/cert/hostname"
-	xloop "github.com/certimate-go/certimate/pkg/utils/loop"
+	"qingyu-certdns/pkg/core"
+	cmgrimpl "qingyu-certdns/pkg/core/certmgr/providers/huaweicloud-scm"
+	xcerthostname "qingyu-certdns/pkg/utils/cert/hostname"
+	xloop "qingyu-certdns/pkg/utils/loop"
 )
 
 type (

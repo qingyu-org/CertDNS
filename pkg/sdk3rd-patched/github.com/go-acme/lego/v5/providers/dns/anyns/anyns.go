@@ -12,7 +12,7 @@ import (
 	"github.com/go-acme/lego/v5/challenge/dns01"
 	"github.com/go-acme/lego/v5/platform/env"
 
-	"github.com/certimate-go/certimate/pkg/sdk3rd-patched/github.com/go-acme/lego/v5/providers/dns/anyns/internal"
+	"qingyu-certdns/pkg/sdk3rd-patched/github.com/go-acme/lego/v5/providers/dns/anyns/internal"
 )
 
 // Environment variables names.

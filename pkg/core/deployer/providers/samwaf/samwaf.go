@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"log/slog"
 
-	"github.com/certimate-go/certimate/pkg/core"
-	samwafsdk "github.com/certimate-go/certimate/pkg/sdk3rd/samwaf"
+	"qingyu-certdns/pkg/core"
+	samwafsdk "qingyu-certdns/pkg/sdk3rd/samwaf"
 )
 
 type (

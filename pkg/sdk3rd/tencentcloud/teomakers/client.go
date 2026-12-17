@@ -11,7 +11,7 @@ import (
 
 	"github.com/go-resty/resty/v2"
 
-	"github.com/certimate-go/certimate/internal/app"
+	"qingyu-certdns/internal/app"
 )
 
 type Client struct {

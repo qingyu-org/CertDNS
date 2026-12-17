@@ -11,11 +11,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/certimate-go/certimate/internal/app"
-	"github.com/certimate-go/certimate/internal/repository"
-	xcertx509 "github.com/certimate-go/certimate/pkg/utils/cert/x509"
-	xhttp "github.com/certimate-go/certimate/pkg/utils/http"
-	xtls "github.com/certimate-go/certimate/pkg/utils/tls"
+	"qingyu-certdns/internal/app"
+	"qingyu-certdns/internal/repository"
+	xcertx509 "qingyu-certdns/pkg/utils/cert/x509"
+	xhttp "qingyu-certdns/pkg/utils/http"
+	xtls "qingyu-certdns/pkg/utils/tls"
 )
 
 /**

@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"log/slog"
 
-	"github.com/certimate-go/certimate/pkg/core"
-	ratpanelsdk "github.com/certimate-go/certimate/pkg/sdk3rd/ratpanel"
+	"qingyu-certdns/pkg/core"
+	ratpanelsdk "qingyu-certdns/pkg/sdk3rd/ratpanel"
 )
 
 type (

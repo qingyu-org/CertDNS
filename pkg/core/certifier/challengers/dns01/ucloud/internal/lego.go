@@ -14,7 +14,7 @@ import (
 	"github.com/ucloud/ucloud-sdk-go/ucloud"
 	"github.com/ucloud/ucloud-sdk-go/ucloud/auth"
 
-	ucloudsdk "github.com/certimate-go/certimate/pkg/sdk3rd/ucloud/udnr"
+	ucloudsdk "qingyu-certdns/pkg/sdk3rd/ucloud/udnr"
 )
 
 const (

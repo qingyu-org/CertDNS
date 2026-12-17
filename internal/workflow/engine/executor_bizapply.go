@@ -15,14 +15,14 @@ import (
 	"github.com/samber/lo"
 	"github.com/xhit/go-str2duration/v2"
 
-	"github.com/certimate-go/certimate/internal/certacme"
-	"github.com/certimate-go/certimate/internal/domain"
-	"github.com/certimate-go/certimate/internal/repository"
-	"github.com/certimate-go/certimate/internal/settings"
-	"github.com/certimate-go/certimate/internal/tools/mproc"
-	xcert "github.com/certimate-go/certimate/pkg/utils/cert"
-	xcertkey "github.com/certimate-go/certimate/pkg/utils/cert/key"
-	xenv "github.com/certimate-go/certimate/pkg/utils/env"
+	"qingyu-certdns/internal/certacme"
+	"qingyu-certdns/internal/domain"
+	"qingyu-certdns/internal/repository"
+	"qingyu-certdns/internal/settings"
+	"qingyu-certdns/internal/tools/mproc"
+	xcert "qingyu-certdns/pkg/utils/cert"
+	xcertkey "qingyu-certdns/pkg/utils/cert/key"
+	xenv "qingyu-certdns/pkg/utils/env"
 )
 
 var envMultiProc = true

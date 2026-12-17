@@ -9,9 +9,9 @@ import (
 
 	"github.com/baidubce/bce-sdk-go/bce"
 
-	"github.com/certimate-go/certimate/pkg/core"
-	baiducert "github.com/certimate-go/certimate/pkg/sdk3rd/baiducloud/cert"
-	xcert "github.com/certimate-go/certimate/pkg/utils/cert"
+	"qingyu-certdns/pkg/core"
+	baiducert "qingyu-certdns/pkg/sdk3rd/baiducloud/cert"
+	xcert "qingyu-certdns/pkg/utils/cert"
 )
 
 type (

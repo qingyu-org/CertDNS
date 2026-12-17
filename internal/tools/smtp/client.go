@@ -8,7 +8,7 @@ import (
 
 	"github.com/wneessen/go-mail"
 
-	xtls "github.com/certimate-go/certimate/pkg/utils/tls"
+	xtls "qingyu-certdns/pkg/utils/tls"
 )
 
 type Client struct {

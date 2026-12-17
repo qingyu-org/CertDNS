@@ -7,9 +7,9 @@ import (
 	"github.com/pocketbase/pocketbase/core"
 	"github.com/pocketbase/pocketbase/tools/router"
 
-	"github.com/certimate-go/certimate/internal/domain"
-	"github.com/certimate-go/certimate/internal/domain/dtos"
-	"github.com/certimate-go/certimate/internal/rest/resp"
+	"qingyu-certdns/internal/domain"
+	"qingyu-certdns/internal/domain/dtos"
+	"qingyu-certdns/internal/rest/resp"
 )
 
 type workflowService interface {

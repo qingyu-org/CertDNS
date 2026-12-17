@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"log/slog"
 
-	"github.com/certimate-go/certimate/pkg/core"
-	cmgrimpl "github.com/certimate-go/certimate/pkg/core/certmgr/providers/wangsu-certificate"
-	wangsucertificate "github.com/certimate-go/certimate/pkg/sdk3rd/wangsu/certificate"
+	"qingyu-certdns/pkg/core"
+	cmgrimpl "qingyu-certdns/pkg/core/certmgr/providers/wangsu-certificate"
+	wangsucertificate "qingyu-certdns/pkg/sdk3rd/wangsu/certificate"
 )
 
 type (

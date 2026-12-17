@@ -8,7 +8,7 @@ import (
 	"github.com/pkg/sftp"
 	"golang.org/x/crypto/ssh"
 
-	"github.com/certimate-go/certimate/pkg/utils/remotepath"
+	"qingyu-certdns/pkg/utils/remotepath"
 )
 
 // 将数据写入指定远程路径的文件。

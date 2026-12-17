@@ -8,8 +8,8 @@ import (
 
 	"github.com/samber/lo"
 
-	"github.com/certimate-go/certimate/pkg/core"
-	btpanelgosdk "github.com/certimate-go/certimate/pkg/sdk3rd/btpanelgo"
+	"qingyu-certdns/pkg/core"
+	btpanelgosdk "qingyu-certdns/pkg/sdk3rd/btpanelgo"
 )
 
 type (

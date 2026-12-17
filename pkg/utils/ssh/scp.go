@@ -11,7 +11,7 @@ import (
 	"github.com/povsister/scp"
 	"golang.org/x/crypto/ssh"
 
-	"github.com/certimate-go/certimate/pkg/utils/remotepath"
+	"qingyu-certdns/pkg/utils/remotepath"
 )
 
 func writeRemoteWithSCP(sshCli *ssh.Client, path string, data []byte) error {

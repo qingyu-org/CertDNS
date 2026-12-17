@@ -5,7 +5,7 @@ import (
 
 	"github.com/go-acme/lego/v5/providers/http/webroot"
 
-	"github.com/certimate-go/certimate/pkg/core"
+	"qingyu-certdns/pkg/core"
 )
 
 type ChallengerConfig struct {

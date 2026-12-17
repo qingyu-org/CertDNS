@@ -10,13 +10,13 @@ import (
 	"github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/common"
 	"github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/common/profile"
 
-	tcclb "github.com/certimate-go/certimate/pkg/sdk3rd-trimmed/github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/clb/v20180317"
+	tcclb "qingyu-certdns/pkg/sdk3rd-trimmed/github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/clb/v20180317"
 
-	"github.com/certimate-go/certimate/pkg/core"
-	cmgrimpl "github.com/certimate-go/certimate/pkg/core/certmgr/providers/tencentcloud-ssl"
-	xloop "github.com/certimate-go/certimate/pkg/utils/loop"
-	xtencentcloud "github.com/certimate-go/certimate/pkg/utils/third-party/tencentcloud"
-	xwait "github.com/certimate-go/certimate/pkg/utils/wait"
+	"qingyu-certdns/pkg/core"
+	cmgrimpl "qingyu-certdns/pkg/core/certmgr/providers/tencentcloud-ssl"
+	xloop "qingyu-certdns/pkg/utils/loop"
+	xtencentcloud "qingyu-certdns/pkg/utils/third-party/tencentcloud"
+	xwait "qingyu-certdns/pkg/utils/wait"
 )
 
 type (

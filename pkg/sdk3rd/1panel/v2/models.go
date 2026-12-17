@@ -1,7 +1,7 @@
 package v2
 
 import (
-	v1 "github.com/certimate-go/certimate/pkg/sdk3rd/1panel"
+	v1 "qingyu-certdns/pkg/sdk3rd/1panel"
 )
 
 type Website v1.Website

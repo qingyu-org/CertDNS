@@ -8,11 +8,11 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/certimate-go/certimate/pkg/core"
-	lecdnclientsdkv3 "github.com/certimate-go/certimate/pkg/sdk3rd/lecdn/client/v3"
-	lecdnclientsdkv4 "github.com/certimate-go/certimate/pkg/sdk3rd/lecdn/client/v4"
-	lecdnmastersdkv3 "github.com/certimate-go/certimate/pkg/sdk3rd/lecdn/master/v3"
-	lecdnmastersdkv4 "github.com/certimate-go/certimate/pkg/sdk3rd/lecdn/master/v4"
+	"qingyu-certdns/pkg/core"
+	lecdnclientsdkv3 "qingyu-certdns/pkg/sdk3rd/lecdn/client/v3"
+	lecdnclientsdkv4 "qingyu-certdns/pkg/sdk3rd/lecdn/client/v4"
+	lecdnmastersdkv3 "qingyu-certdns/pkg/sdk3rd/lecdn/master/v3"
+	lecdnmastersdkv4 "qingyu-certdns/pkg/sdk3rd/lecdn/master/v4"
 )
 
 type (

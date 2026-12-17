@@ -8,8 +8,8 @@ import (
 	"github.com/aws/aws-sdk-go-v2/credentials"
 	"github.com/aws/aws-sdk-go-v2/credentials/ec2rolecreds"
 
-	"github.com/certimate-go/certimate/pkg/core"
-	"github.com/certimate-go/certimate/pkg/core/certifier/challengers/dns01/aws-lightsail/internal"
+	"qingyu-certdns/pkg/core"
+	"qingyu-certdns/pkg/core/certifier/challengers/dns01/aws-lightsail/internal"
 )
 
 type ChallengerConfig struct {

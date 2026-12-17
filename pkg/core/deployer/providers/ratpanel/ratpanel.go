@@ -7,11 +7,11 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/certimate-go/certimate/pkg/core"
-	ratpanelsdk "github.com/certimate-go/certimate/pkg/sdk3rd/ratpanel"
-	xcert "github.com/certimate-go/certimate/pkg/utils/cert"
-	xloop "github.com/certimate-go/certimate/pkg/utils/loop"
-	xwait "github.com/certimate-go/certimate/pkg/utils/wait"
+	"qingyu-certdns/pkg/core"
+	ratpanelsdk "qingyu-certdns/pkg/sdk3rd/ratpanel"
+	xcert "qingyu-certdns/pkg/utils/cert"
+	xloop "qingyu-certdns/pkg/utils/loop"
+	xwait "qingyu-certdns/pkg/utils/wait"
 )
 
 type (

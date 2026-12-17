@@ -9,10 +9,10 @@ import (
 	jdwafapis "github.com/jdcloud-api/jdcloud-sdk-go/services/waf/apis"
 	jdwafmodels "github.com/jdcloud-api/jdcloud-sdk-go/services/waf/models"
 
-	jdwaf "github.com/certimate-go/certimate/pkg/sdk3rd-trimmed/github.com/jdcloud-api/jdcloud-sdk-go/services/waf/client"
+	jdwaf "qingyu-certdns/pkg/sdk3rd-trimmed/github.com/jdcloud-api/jdcloud-sdk-go/services/waf/client"
 
-	"github.com/certimate-go/certimate/pkg/core"
-	cmgrimpl "github.com/certimate-go/certimate/pkg/core/certmgr/providers/jdcloud-ssl"
+	"qingyu-certdns/pkg/core"
+	cmgrimpl "qingyu-certdns/pkg/core/certmgr/providers/jdcloud-ssl"
 )
 
 type (

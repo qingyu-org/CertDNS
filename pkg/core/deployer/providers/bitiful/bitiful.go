@@ -8,8 +8,8 @@ import (
 
 	"github.com/samber/lo"
 
-	"github.com/certimate-go/certimate/pkg/core"
-	bitifulsdk "github.com/certimate-go/certimate/pkg/sdk3rd/bitiful"
+	"qingyu-certdns/pkg/core"
+	bitifulsdk "qingyu-certdns/pkg/sdk3rd/bitiful"
 )
 
 type (

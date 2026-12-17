@@ -5,7 +5,7 @@ import (
 	"log/slog"
 	"time"
 
-	xwait "github.com/certimate-go/certimate/pkg/utils/wait"
+	xwait "qingyu-certdns/pkg/utils/wait"
 )
 
 type delayNodeExecutor struct {

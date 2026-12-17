@@ -5,7 +5,7 @@ import (
 	"github.com/byteplus-sdk/byteplus-go-sdk-v2/byteplus/byteplusutil"
 	"github.com/byteplus-sdk/byteplus-go-sdk-v2/byteplus/request"
 
-	"github.com/certimate-go/certimate/pkg/sdk3rd-patched/github.com/byteplus-sdk/byteplus-go-sdk-v2/byteplus/response"
+	"qingyu-certdns/pkg/sdk3rd-patched/github.com/byteplus-sdk/byteplus-go-sdk-v2/byteplus/response"
 )
 
 const opImportCertificate = "ImportCertificate"

@@ -1,7 +1,7 @@
 package app
 
 const (
-	AppName      = "Certimate"
-	AppVersion   = "0.4.42"
-	AppUserAgent = AppName + "/" + AppVersion
+	AppName      = "Qingyu CertDNS"
+	AppVersion   = "1.0.0"
+	AppUserAgent = "QingyuCertDNS/" + AppVersion
 )

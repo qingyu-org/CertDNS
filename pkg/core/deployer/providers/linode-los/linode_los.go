@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"log/slog"
 
-	"github.com/certimate-go/certimate/pkg/core"
-	linodesdk "github.com/certimate-go/certimate/pkg/sdk3rd/linode"
+	"qingyu-certdns/pkg/core"
+	linodesdk "qingyu-certdns/pkg/sdk3rd/linode"
 )
 
 type (

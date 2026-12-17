@@ -1,151 +1,98 @@
-<h1 align="center">🔒 Certimate</h1>
+# 清羽 CertDNS（Qingyu CertDNS）
 
-<div align="center">
+[![CI](https://github.com/qingyu-org/CertDNS/actions/workflows/ci.yml/badge.svg)](https://github.com/qingyu-org/CertDNS/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/qingyu-org/CertDNS?sort=semver)](https://github.com/qingyu-org/CertDNS/releases)
+[![License](https://img.shields.io/github/license/qingyu-org/CertDNS)](LICENSE)
 
-[![Stars](https://img.shields.io/github/stars/certimate-go/certimate?style=flat)](https://github.com/certimate-go/certimate)
-[![Forks](https://img.shields.io/github/forks/certimate-go/certimate?style=flat)](https://github.com/certimate-go/certimate)
-[![Docker Pulls](https://img.shields.io/docker/pulls/certimate/certimate?style=flat)](https://hub.docker.com/r/certimate/certimate)
-[![Release](https://img.shields.io/github/v/release/certimate-go/certimate?style=flat&sort=semver)](https://github.com/certimate-go/certimate/releases)
-[![License](https://img.shields.io/github/license/certimate-go/certimate?style=flat)](https://mit-license.org/)
+[English](README.md) | 简体中文
 
-</div>
+清羽 CertDNS 是一个自托管的 SSL 证书自动化与域名 DNS 管理平台。项目基于 [Certimate](https://github.com/certimate-go/certimate)（MIT）
+二次开发，保留其工作流引擎、ACME 证书申请、部署与自动续签能力，并新增完整的域名解析管理功能。
 
-<div align="center">
+## 功能特性
 
-[![Ask DeepWiki](https://deepwiki.com/badge.svg?style=flat)](https://deepwiki.com/certimate-go/certimate)
-[![Ask Zread](https://img.shields.io/badge/Ask_Zread-_.svg?style=flat&color=00b0aa&labelColor=000000&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB3aWR0aD0iMTYiIGhlaWdodD0iMTYiIHZpZXdCb3g9IjAgMCAxNiAxNiIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHBhdGggZD0iTTQuOTYxNTYgMS42MDAxSDIuMjQxNTZDMS44ODgxIDEuNjAwMSAxLjYwMTU2IDEuODg2NjQgMS42MDE1NiAyLjI0MDFWNC45NjAxQzEuNjAxNTYgNS4zMTM1NiAxLjg4ODEgNS42MDAxIDIuMjQxNTYgNS42MDAxSDQuOTYxNTZDNS4zMTUwMiA1LjYwMDEgNS42MDE1NiA1LjMxMzU2IDUuNjAxNTYgNC45NjAxVjIuMjQwMUM1LjYwMTU2IDEuODg2NjQgNS4zMTUwMiAxLjYwMDEgNC45NjE1NiAxLjYwMDFaIiBmaWxsPSIjZmZmIi8%2BCjxwYXRoIGQ9Ik00Ljk2MTU2IDEwLjM5OTlIMi4yNDE1NkMxLjg4ODEgMTAuMzk5OSAxLjYwMTU2IDEwLjY4NjQgMS42MDE1NiAxMS4wMzk5VjEzLjc1OTlDMS42MDE1NiAxNC4xMTM0IDEuODg4MSAxNC4zOTk5IDIuMjQxNTYgMTQuMzk5OUg0Ljk2MTU2QzUuMzE1MDIgMTQuMzk5OSA1LjYwMTU2IDE0LjExMzQgNS42MDE1NiAxMy43NTk5VjExLjAzOTlDNS42MDE1NiAxMC42ODY0IDUuMzE1MDIgMTAuMzk5OSA0Ljk2MTU2IDEwLjM5OTlaIiBmaWxsPSIjZmZmIi8%2BCjxwYXRoIGQ9Ik0xMy43NTg0IDEuNjAwMUgxMS4wMzg0QzEwLjY4NSAxLjYwMDEgMTAuMzk4NCAxLjg4NjY0IDEwLjM5ODQgMi4yNDAxVjQuOTYwMUMxMC4zOTg0IDUuMzEzNTYgMTAuNjg1IDUuNjAwMSAxMS4wMzg0IDUuNjAwMUgxMy43NTg0QzE0LjExMTkgNS42MDAxIDE0LjM5ODQgNS4zMTM1NiAxNC4zOTg0IDQuOTYwMVYyLjI0MDFDMTQuMzk4NCAxLjg4NjY0IDE0LjExMTkgMS42MDAxIDEzLjc1ODQgMS42MDAxWiIgZmlsbD0iI2ZmZiIvPgo8cGF0aCBkPSJNNCAxMkwxMiA0TDQgMTJaIiBmaWxsPSIjZmZmIi8%2BCjxwYXRoIGQ9Ik00IDEyTDEyIDQiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSIxLjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgo8L3N2Zz4K&logoColor=ffffff)](https://zread.ai/certimate-go/certimate)
+- **证书自动化**：支持 ACME 证书申请（单域名、多域名、泛域名、IP 证书）、DNS-01 与 HTTP-01 验证、多 CA、可视化工作流、
+  定时续签与证书监控。
+- **160+ 部署目标**：Kubernetes、CDN、WAF、负载均衡、面板、SSH、本地文件、S3 等。
+- **域名解析管理（新增）**：
+  - 按授权纳管 DNS 域名，支持选择一个或多个域名进行部分纳管。
+  - 域名列表展示解析记录数、纳管时间、到期时间、到期状态与最近同步时间，并支持到期提醒。
+  - 解析记录支持关键词、类型、线路、状态筛选，新增、编辑、删除、启用/停用、批量操作与变更日志。
+- **消息通知**：邮件、Discord、Slack、Telegram、钉钉、飞书、企业微信、Webhook 等。
+- **单二进制部署**：内嵌 PocketBase（SQLite），无外部依赖，资源占用低。
+- **响应式界面**：基于 Ant Design，与 Certimate 设计语言一致，支持浅色/暗色主题与移动端。
 
-</div>
+## 快速开始
 
-<div align="center">
+### 二进制
 
-<a href="https://trendshift.io/repositories/23513?utm_source=trendshift-badge&amp;utm_medium=badge&amp;utm_campaign=badge-trendshift-23513" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/trendshift/repositories/23513/daily" alt="certimate-go%2Fcertimate | Trendshift" width="250" height="55"/></a>
-<a href="https://trendshift.io/repositories/23513?utm_source=trendshift-badge&amp;utm_medium=badge&amp;utm_campaign=badge-trendshift-23513" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/trendshift/repositories/23513/weekly?language=Go" alt="certimate-go%2Fcertimate | Trendshift" width="250" height="55"/></a>
-<a href="https://trendshift.io/repositories/23513?utm_source=trendshift-badge&amp;utm_medium=badge&amp;utm_campaign=badge-trendshift-23513" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/trendshift/repositories/23513/monthly?language=Go" alt="certimate-go%2Fcertimate | Trendshift" width="250" height="55"/></a>
-
-</div>
-
-<div align="center">
-
-[English](README.md) ｜ 简体中文
-
-</div>
-
----
-
-## 🚩 项目简介
-
-完全开源免费的自托管 SSL 证书 ACME 工具，申请、部署、续期、监控全流程自动化可视化，支持各大主流云厂商。
-
-- **自托管**：私有化安装，所有数据本地化存储，掌控数据的隐私与安全。
-- **跨平台**：Windows/Linux/macOS，全平台多架构可运行。
-- **零依赖**：无需安装数据库、运行时或复杂框架，一键启动，开箱即用。
-- **低占用**：超轻量的资源开销，仅需 ~20 MB 常驻内存。
-- **易操作**：图形化界面，通过简单配置即可完成证书的自动化管理。
-
-## 💡 功能特性
-
-- 灵活的工作流编排方式，证书从申请到部署完全自动化。
-- 支持申请单/多/泛域名证书、IP 地址证书，可选 RSA、ECC 私钥算法。
-- 支持 DNS-01（即基于域名解析验证）、HTTP-01（即基于文件验证）两种质询方式。
-- 支持 PEM、PFX、JKS 等多种格式输出证书。
-- 支持 70+ 域名托管商（如阿里云、腾讯云、AWS、Cloudflare、GoDaddy 等，[点此查看完整清单](https://docs.certimate.me/zh-CN/docs/reference/providers#supported-dns-providers)）。
-- 支持 160+ 部署目标（如 Kubernetes、CDN、WAF、负载均衡等，[点此查看完整清单](https://docs.certimate.me/zh-CN/docs/reference/providers#supported-hosting-providers)）。
-- 支持邮件、钉钉、飞书、企业微信、Discord、Slack、Telegram 等多种通知渠道。
-- 支持 Let's Encrypt、Actalis、Google Trust Services、SSL.com、ZeroSSL 等多种 ACME 证书颁发机构。
-- 更多特性等待探索。
-
-## 🚀 快速启动
-
-**1 分钟运行 Certimate！**
-
-<details>
-<summary>👉 二进制安装：</summary>
-
-从 [GitHub Releases](https://github.com/certimate-go/certimate/releases) 页面下载预先编译好的可执行文件压缩包，解压缩后在终端中执行：
+从 [GitHub Releases](https://github.com/qingyu-org/CertDNS/releases) 下载对应平台的压缩包，解压后运行：
 
 ```bash
-./certimate serve
+./qingyu-certdns serve --http 127.0.0.1:8090
 ```
 
-</details>
+访问 `http://127.0.0.1:8090`，首次启动时创建超级管理员账号。
 
-<details>
-<summary>👉 Docker 安装：</summary>
+### Docker
 
 ```bash
 docker run -d \
-  --name certimate \
-  --restart unless-stopped \
+  --name qingyu-certdns \
   -p 8090:8090 \
-  -v /etc/localtime:/etc/localtime:ro \
-  -v /etc/timezone:/etc/timezone:ro \
-  -v $(pwd)/data:/app/pb_data \
-  certimate/certimate:latest
+  -v qingyu-certdns-data:/app/pb_data \
+  ghcr.io/qingyu-org/certdns:latest
 ```
 
-</details>
+或使用 `docker/docker-compose.yml`：
 
-浏览器中访问 `http://127.0.0.1:8090`。
+```bash
+cd docker
+docker compose up -d
+```
 
-初始的管理员账号及密码：
+## 域名解析管理
 
-- 账号：`admin@certimate.fun`
-- 密码：`1234567890`
+1. 在「授权凭据」页面添加服务商授权，并开启「纳管 DNS 解析」。支持域名管理的服务商会立即拉取域名列表，可勾选一个或多个域名进行纳管。
+2. 纳管后的域名会出现在左侧「域名解析」菜单与侧边栏域名列表中。域名列表展示到期时间、记录数、状态与同步时间，支持筛选与批量操作。
+3. 进入域名后管理解析记录：搜索、按类型/线路/状态筛选、新增、编辑、删除、启用/停用、批量同步，并查看变更日志。
 
-即刻使用 Certimate。或者阅读文档中的其他内容以了解更多。
+支持域名管理的服务商会在服务商选择器中标注，不支持的服务商仍可正常用于证书申请。
 
-## 📄 使用手册
+## 开发
 
-请访问文档站 [docs.certimate.me](https://docs.certimate.me/) 以阅读使用手册。
+环境要求：Go 1.25+（CI 使用 1.27.5）、Node.js 24+、npm 11+。
 
-> （由于众所周知的原因，中国大陆用户可能需要 🪄 上网才能访问文档站。）
+```bash
+# 1. 构建前端
+cd ui && npm ci && npm run build && cd ..
 
-相关文章：
+# 2. 本地调试（仅监听回环地址）
+go run . serve --http 127.0.0.1:8090
+```
 
-> - [《升级指南：迁移到 v0.4》](https://docs.certimate.me/zh-CN/docs/migrations/migrate-to-v0.4)
-> - [《使用 CNAME 完成 ACME DNS-01 质询》](https://docs.certimate.me/zh-CN/blog/cname)
-> - [《Why Certimate?》](https://docs.certimate.me/zh-CN/blog/why-certimate)
+常用检查：
 
-## 🖥️ 运行界面
+```bash
+gofmt -l ./cmd ./internal ./pkg
+go vet ./...
+go test ./...
+cd ui && npm run lint && npm run build
+```
 
-[![Screenshot](https://i.imgur.com/tYcRq30.gif)](https://www.bilibili.com/video/BV1qjCQzvEDP)
+### 同步上游
 
-## 🤝 参与贡献
+仓库保留了 [Certimate](https://github.com/certimate-go/certimate) 作为 `upstream` 远端：
 
-Certimate 是一个免费且开源的项目。我们欢迎任何人为 Certimate 做出贡献，以帮助改善 Certimate。包括但不限于：提交代码、反馈缺陷、交流想法，或分享你基于 Certimate 的使用案例。同时，我们也欢迎用户在个人博客或社交媒体上分享 Certimate。
+```bash
+git fetch upstream
+git rebase upstream/main
+# 将上游新增文件中的模块引用改写为本地模块路径，然后解决冲突
+./scripts/rewrite-upstream-imports.sh
+go build ./...
+```
 
-如果你想要贡献代码，请先阅读我们的[贡献指南](./CONTRIBUTING_zh.md)。
+## 开源协议
 
-请在 https://github.com/certimate-go/certimate 提交 [Issues](https://github.com/certimate-go/certimate/issues) 和 [Pull Requests](https://github.com/certimate-go/certimate/pulls)。
-
-#### 感谢以下贡献者对 Certimate 做出的贡献：
-
-[![Contributors](https://contrib.rocks/image?repo=certimate-go/certimate)](https://github.com/certimate-go/certimate/graphs/contributors)
-
-## ⛔ 免责声明
-
-Certimate 遵循 [MIT License](https://opensource.org/licenses/MIT) 开源协议，完全免费提供，旨在“按现状”供用户使用。作者及贡献者不对使用本软件所产生的任何直接或间接后果承担责任，包括但不限于性能下降、数据丢失、服务中断、或任何其他类型的损害。
-
-**无任何保证**：本软件不提供任何明示或暗示的保证，包括但不限于对特定用途的适用性、无侵权性、商用性及可靠性的保证。
-
-**用户责任**：使用本软件即表示您理解并同意承担由此产生的一切风险及责任。
-
-## 🌐 加入社群
-
-- [Telegram](https://t.me/+ZXphsppxUg41YmVl)
-- 微信群聊（因微信自身限制需群主邀请，可先加 [@usual2970](https://github.com/usual2970) 好友）
-
-  <img src="https://i.imgur.com/8xwsLTA.png" width="200"/>
-
-## ⭐ 星标趋势
-
-在 GitHub 上为 Certimate 添加 Star 星标关注，即可第一时间获取新版本发布通知！
-
-<a href="https://www.star-history.com/?repos=certimate-go%2Fcertimate&type=date&legend=bottom-right">
- <picture>
-   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=certimate-go/certimate&type=date&theme=dark&legend=bottom-right&sealed_token=H4DPGE1XAt_F9BtU6OvSVvl5JuCYxptPOWaNf2PJ-jnenuG4X9BoFD21CJyriYWd-2kUWZabZ3yzUivF-6Q0gxFQythEiGTEvMQZuyz2lwn3ZEsMkdra35MkGHqr7dPjtgEJI6bD_-y_rZkm0r5POO6ChejyCg78P3sT_BmCt6HIbu_Jy8FqRB8IRl39" />
-   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=certimate-go/certimate&type=date&legend=bottom-right&sealed_token=H4DPGE1XAt_F9BtU6OvSVvl5JuCYxptPOWaNf2PJ-jnenuG4X9BoFD21CJyriYWd-2kUWZabZ3yzUivF-6Q0gxFQythEiGTEvMQZuyz2lwn3ZEsMkdra35MkGHqr7dPjtgEJI6bD_-y_rZkm0r5POO6ChejyCg78P3sT_BmCt6HIbu_Jy8FqRB8IRl39" />
-   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=certimate-go/certimate&type=date&legend=bottom-right&sealed_token=H4DPGE1XAt_F9BtU6OvSVvl5JuCYxptPOWaNf2PJ-jnenuG4X9BoFD21CJyriYWd-2kUWZabZ3yzUivF-6Q0gxFQythEiGTEvMQZuyz2lwn3ZEsMkdra35MkGHqr7dPjtgEJI6bD_-y_rZkm0r5POO6ChejyCg78P3sT_BmCt6HIbu_Jy8FqRB8IRl39" />
- </picture>
-</a>
+[MIT](LICENSE)。基于 [Certimate](https://github.com/certimate-go/certimate)，Copyright (c) 2024 Yoan.Liu，
+Copyright (c) 2025 certimate-go。

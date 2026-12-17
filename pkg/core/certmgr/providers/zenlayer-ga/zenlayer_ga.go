@@ -14,9 +14,9 @@ import (
 
 	zcommon "github.com/zenlayer/zenlayercloud-sdk-go/zenlayercloud/common"
 
-	"github.com/certimate-go/certimate/pkg/core"
-	zgasdk "github.com/certimate-go/certimate/pkg/sdk3rd/zenlayer/zga"
-	xcert "github.com/certimate-go/certimate/pkg/utils/cert"
+	"qingyu-certdns/pkg/core"
+	zgasdk "qingyu-certdns/pkg/sdk3rd/zenlayer/zga"
+	xcert "qingyu-certdns/pkg/utils/cert"
 )
 
 type (

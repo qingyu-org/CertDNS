@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"log/slog"
 
-	"github.com/certimate-go/certimate/pkg/core"
-	netlifysdk "github.com/certimate-go/certimate/pkg/sdk3rd/netlify"
-	xcert "github.com/certimate-go/certimate/pkg/utils/cert"
+	"qingyu-certdns/pkg/core"
+	netlifysdk "qingyu-certdns/pkg/sdk3rd/netlify"
+	xcert "qingyu-certdns/pkg/utils/cert"
 )
 
 type (

@@ -10,9 +10,9 @@ import (
 	"github.com/pocketbase/pocketbase/core"
 	m "github.com/pocketbase/pocketbase/migrations"
 
-	snaps "github.com/certimate-go/certimate/migrations/snaps/v0.4"
-	xcert "github.com/certimate-go/certimate/pkg/utils/cert"
-	xcertx509 "github.com/certimate-go/certimate/pkg/utils/cert/x509"
+	snaps "qingyu-certdns/migrations/snaps/v0.4"
+	xcert "qingyu-certdns/pkg/utils/cert"
+	xcertx509 "qingyu-certdns/pkg/utils/cert/x509"
 )
 
 func init() {

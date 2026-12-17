@@ -8,9 +8,9 @@ import (
 
 	"github.com/samber/lo"
 
-	"github.com/certimate-go/certimate/pkg/core"
-	apisixsdk "github.com/certimate-go/certimate/pkg/sdk3rd/apisix"
-	xcert "github.com/certimate-go/certimate/pkg/utils/cert"
+	"qingyu-certdns/pkg/core"
+	apisixsdk "qingyu-certdns/pkg/sdk3rd/apisix"
+	xcert "qingyu-certdns/pkg/utils/cert"
 )
 
 type (

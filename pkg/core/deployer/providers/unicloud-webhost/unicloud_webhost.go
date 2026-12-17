@@ -6,8 +6,8 @@ import (
 	"log/slog"
 	"net/url"
 
-	"github.com/certimate-go/certimate/pkg/core"
-	unicloudsdk "github.com/certimate-go/certimate/pkg/sdk3rd/dcloud/unicloud"
+	"qingyu-certdns/pkg/core"
+	unicloudsdk "qingyu-certdns/pkg/sdk3rd/dcloud/unicloud"
 )
 
 type (

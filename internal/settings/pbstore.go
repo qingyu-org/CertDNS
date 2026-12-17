@@ -6,9 +6,9 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/certimate-go/certimate/internal/app"
-	"github.com/certimate-go/certimate/internal/domain"
-	"github.com/certimate-go/certimate/internal/repository"
+	"qingyu-certdns/internal/app"
+	"qingyu-certdns/internal/domain"
+	"qingyu-certdns/internal/repository"
 )
 
 func GetGlobalSettingsForSSLProvider() domain.SettingsContentForSSLProvider {

@@ -15,7 +15,7 @@ import (
 	"github.com/samber/lo"
 	"golang.org/x/net/publicsuffix"
 
-	"github.com/certimate-go/certimate/pkg/core"
+	"qingyu-certdns/pkg/core"
 )
 
 type ChallengerConfig struct {

@@ -12,8 +12,8 @@ import (
 
 	bpcdn "github.com/byteplus-sdk/byteplus-sdk-golang/service/cdn"
 
-	"github.com/certimate-go/certimate/pkg/core"
-	xcert "github.com/certimate-go/certimate/pkg/utils/cert"
+	"qingyu-certdns/pkg/core"
+	xcert "qingyu-certdns/pkg/utils/cert"
 )
 
 type (

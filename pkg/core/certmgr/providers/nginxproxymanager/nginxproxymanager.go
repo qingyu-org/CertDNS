@@ -8,9 +8,9 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/certimate-go/certimate/pkg/core"
-	npmsdk "github.com/certimate-go/certimate/pkg/sdk3rd/nginxproxymanager"
-	xcert "github.com/certimate-go/certimate/pkg/utils/cert"
+	"qingyu-certdns/pkg/core"
+	npmsdk "qingyu-certdns/pkg/sdk3rd/nginxproxymanager"
+	xcert "qingyu-certdns/pkg/utils/cert"
 )
 
 type (

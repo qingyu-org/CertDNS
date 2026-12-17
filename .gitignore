@@ -21,3 +21,8 @@ dist
 /main
 /docker/data
 /pb_data
+
+# Local build output
+/_local/
+/qingyu-certdns
+/qingyu-certdns.exe

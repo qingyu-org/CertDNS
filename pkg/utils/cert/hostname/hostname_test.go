@@ -5,7 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	xcerthostname "github.com/certimate-go/certimate/pkg/utils/cert/hostname"
+	xcerthostname "qingyu-certdns/pkg/utils/cert/hostname"
 )
 
 func TestUtil(t *testing.T) {

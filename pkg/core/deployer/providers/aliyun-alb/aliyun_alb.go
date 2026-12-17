@@ -13,15 +13,15 @@ import (
 	"github.com/alibabacloud-go/tea/tea"
 	"github.com/samber/lo"
 
-	alialb "github.com/certimate-go/certimate/pkg/sdk3rd-trimmed/github.com/alibabacloud-go/alb-20200616/v2/client"
-	alicas "github.com/certimate-go/certimate/pkg/sdk3rd-trimmed/github.com/alibabacloud-go/cas-20200407/v4/client"
+	alialb "qingyu-certdns/pkg/sdk3rd-trimmed/github.com/alibabacloud-go/alb-20200616/v2/client"
+	alicas "qingyu-certdns/pkg/sdk3rd-trimmed/github.com/alibabacloud-go/cas-20200407/v4/client"
 
-	"github.com/certimate-go/certimate/pkg/core"
-	cmgrimpl "github.com/certimate-go/certimate/pkg/core/certmgr/providers/aliyun-cas"
-	xcert "github.com/certimate-go/certimate/pkg/utils/cert"
-	xloop "github.com/certimate-go/certimate/pkg/utils/loop"
-	xalibabacloud "github.com/certimate-go/certimate/pkg/utils/third-party/alibabacloud"
-	xwait "github.com/certimate-go/certimate/pkg/utils/wait"
+	"qingyu-certdns/pkg/core"
+	cmgrimpl "qingyu-certdns/pkg/core/certmgr/providers/aliyun-cas"
+	xcert "qingyu-certdns/pkg/utils/cert"
+	xloop "qingyu-certdns/pkg/utils/loop"
+	xalibabacloud "qingyu-certdns/pkg/utils/third-party/alibabacloud"
+	xwait "qingyu-certdns/pkg/utils/wait"
 )
 
 type (

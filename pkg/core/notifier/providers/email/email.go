@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"log/slog"
 
-	"github.com/certimate-go/certimate/internal/tools/smtp"
-	"github.com/certimate-go/certimate/pkg/core"
-	xhtml "github.com/certimate-go/certimate/pkg/utils/html"
+	"qingyu-certdns/internal/tools/smtp"
+	"qingyu-certdns/pkg/core"
+	xhtml "qingyu-certdns/pkg/utils/html"
 )
 
 type (

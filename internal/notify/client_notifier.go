@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/certimate-go/certimate/internal/domain"
-	"github.com/certimate-go/certimate/internal/notify/notifiers"
+	"qingyu-certdns/internal/domain"
+	"qingyu-certdns/internal/notify/notifiers"
 )
 
 type SendNotificationRequest struct {

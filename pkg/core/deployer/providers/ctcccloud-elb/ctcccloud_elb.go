@@ -8,10 +8,10 @@ import (
 
 	"github.com/samber/lo"
 
-	"github.com/certimate-go/certimate/pkg/core"
-	cmgrimpl "github.com/certimate-go/certimate/pkg/core/certmgr/providers/ctcccloud-elb"
-	ctyunelb "github.com/certimate-go/certimate/pkg/sdk3rd/ctyun/elb"
-	xloop "github.com/certimate-go/certimate/pkg/utils/loop"
+	"qingyu-certdns/pkg/core"
+	cmgrimpl "qingyu-certdns/pkg/core/certmgr/providers/ctcccloud-elb"
+	ctyunelb "qingyu-certdns/pkg/sdk3rd/ctyun/elb"
+	xloop "qingyu-certdns/pkg/utils/loop"
 )
 
 type (

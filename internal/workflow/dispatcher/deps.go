@@ -3,7 +3,7 @@ package dispatcher
 import (
 	"context"
 
-	"github.com/certimate-go/certimate/internal/domain"
+	"qingyu-certdns/internal/domain"
 )
 
 type workflowRepository interface {

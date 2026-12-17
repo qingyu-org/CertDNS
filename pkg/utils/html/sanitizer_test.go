@@ -5,7 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	xhtml "github.com/certimate-go/certimate/pkg/utils/html"
+	xhtml "qingyu-certdns/pkg/utils/html"
 )
 
 func TestUtil(t *testing.T) {

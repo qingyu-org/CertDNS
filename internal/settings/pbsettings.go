@@ -1,7 +1,7 @@
 package settings
 
 import (
-	"github.com/certimate-go/certimate/internal/app"
+	"qingyu-certdns/internal/app"
 )
 
 func initPbSettings() {

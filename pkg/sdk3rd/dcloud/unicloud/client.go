@@ -24,9 +24,9 @@ import (
 
 	"github.com/go-resty/resty/v2"
 
-	"github.com/certimate-go/certimate/internal/app"
-	xcrypto "github.com/certimate-go/certimate/pkg/utils/crypto"
-	xmaps "github.com/certimate-go/certimate/pkg/utils/maps"
+	"qingyu-certdns/internal/app"
+	xcrypto "qingyu-certdns/pkg/utils/crypto"
+	xmaps "qingyu-certdns/pkg/utils/maps"
 )
 
 type Client struct {

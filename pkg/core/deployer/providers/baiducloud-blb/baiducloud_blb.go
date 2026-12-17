@@ -11,9 +11,9 @@ import (
 	"github.com/pocketbase/pocketbase/tools/security"
 	"github.com/samber/lo"
 
-	"github.com/certimate-go/certimate/pkg/core"
-	cmgrimpl "github.com/certimate-go/certimate/pkg/core/certmgr/providers/baiducloud-cert"
-	xloop "github.com/certimate-go/certimate/pkg/utils/loop"
+	"qingyu-certdns/pkg/core"
+	cmgrimpl "qingyu-certdns/pkg/core/certmgr/providers/baiducloud-cert"
+	xloop "qingyu-certdns/pkg/utils/loop"
 )
 
 type (

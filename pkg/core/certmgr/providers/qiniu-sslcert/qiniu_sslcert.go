@@ -11,9 +11,9 @@ import (
 
 	"github.com/qiniu/go-sdk/v7/auth"
 
-	"github.com/certimate-go/certimate/pkg/core"
-	qiniusdk "github.com/certimate-go/certimate/pkg/sdk3rd/qiniu"
-	xcert "github.com/certimate-go/certimate/pkg/utils/cert"
+	"qingyu-certdns/pkg/core"
+	qiniusdk "qingyu-certdns/pkg/sdk3rd/qiniu"
+	xcert "qingyu-certdns/pkg/utils/cert"
 )
 
 type (

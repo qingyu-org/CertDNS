@@ -12,9 +12,9 @@ import (
 	"github.com/G-Core/gcorelabscdn-go/sslcerts"
 	"github.com/samber/lo"
 
-	"github.com/certimate-go/certimate/pkg/core"
-	cmgrimpl "github.com/certimate-go/certimate/pkg/core/certmgr/providers/gcore-cdn"
-	xgcore "github.com/certimate-go/certimate/pkg/utils/third-party/gcore"
+	"qingyu-certdns/pkg/core"
+	cmgrimpl "qingyu-certdns/pkg/core/certmgr/providers/gcore-cdn"
+	xgcore "qingyu-certdns/pkg/utils/third-party/gcore"
 )
 
 type (

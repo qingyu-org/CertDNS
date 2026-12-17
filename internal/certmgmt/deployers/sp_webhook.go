@@ -4,11 +4,11 @@ import (
 	"fmt"
 	"net/http"
 
-	"github.com/certimate-go/certimate/internal/domain"
-	"github.com/certimate-go/certimate/pkg/core"
-	dplyimpl "github.com/certimate-go/certimate/pkg/core/deployer/providers/webhook"
-	xhttp "github.com/certimate-go/certimate/pkg/utils/http"
-	xmaps "github.com/certimate-go/certimate/pkg/utils/maps"
+	"qingyu-certdns/internal/domain"
+	"qingyu-certdns/pkg/core"
+	dplyimpl "qingyu-certdns/pkg/core/deployer/providers/webhook"
+	xhttp "qingyu-certdns/pkg/utils/http"
+	xmaps "qingyu-certdns/pkg/utils/maps"
 )
 
 func init() {

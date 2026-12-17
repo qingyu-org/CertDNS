@@ -7,8 +7,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	tester "github.com/certimate-go/certimate/pkg/core/certmgr/providers-tester"
-	impl "github.com/certimate-go/certimate/pkg/core/certmgr/providers/huaweicloud-waf"
+	tester "qingyu-certdns/pkg/core/certmgr/providers-tester"
+	impl "qingyu-certdns/pkg/core/certmgr/providers/huaweicloud-waf"
 )
 
 var (

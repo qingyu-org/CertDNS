@@ -12,8 +12,8 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/amplify"
 	"github.com/aws/aws-sdk-go-v2/service/amplify/types"
 
-	"github.com/certimate-go/certimate/pkg/core"
-	cmgrimplacm "github.com/certimate-go/certimate/pkg/core/certmgr/providers/aws-acm"
+	"qingyu-certdns/pkg/core"
+	cmgrimplacm "qingyu-certdns/pkg/core/certmgr/providers/aws-acm"
 )
 
 type (

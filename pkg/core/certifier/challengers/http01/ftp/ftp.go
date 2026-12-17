@@ -3,8 +3,8 @@ package ftp
 import (
 	"fmt"
 
-	"github.com/certimate-go/certimate/pkg/core"
-	"github.com/certimate-go/certimate/pkg/core/certifier/challengers/http01/ftp/internal"
+	"qingyu-certdns/pkg/core"
+	"qingyu-certdns/pkg/core/certifier/challengers/http01/ftp/internal"
 )
 
 type ChallengerConfig struct {

@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"log/slog"
 
-	"github.com/certimate-go/certimate/pkg/core"
-	flyiosdk "github.com/certimate-go/certimate/pkg/sdk3rd/flyio"
+	"qingyu-certdns/pkg/core"
+	flyiosdk "qingyu-certdns/pkg/sdk3rd/flyio"
 )
 
 type (

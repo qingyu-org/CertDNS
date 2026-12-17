@@ -8,9 +8,9 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/certimate-go/certimate/pkg/core"
-	flexcdnsdk "github.com/certimate-go/certimate/pkg/sdk3rd/flexcdn"
-	xcert "github.com/certimate-go/certimate/pkg/utils/cert"
+	"qingyu-certdns/pkg/core"
+	flexcdnsdk "qingyu-certdns/pkg/sdk3rd/flexcdn"
+	xcert "qingyu-certdns/pkg/utils/cert"
 )
 
 type (

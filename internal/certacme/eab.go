@@ -14,8 +14,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/certimate-go/certimate/internal/domain"
-	xhttp "github.com/certimate-go/certimate/pkg/utils/http"
+	"qingyu-certdns/internal/domain"
+	xhttp "qingyu-certdns/pkg/utils/http"
 )
 
 const (

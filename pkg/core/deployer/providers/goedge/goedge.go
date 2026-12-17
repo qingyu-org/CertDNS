@@ -8,9 +8,9 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/certimate-go/certimate/pkg/core"
-	goedgesdk "github.com/certimate-go/certimate/pkg/sdk3rd/goedge"
-	xcert "github.com/certimate-go/certimate/pkg/utils/cert"
+	"qingyu-certdns/pkg/core"
+	goedgesdk "qingyu-certdns/pkg/sdk3rd/goedge"
+	xcert "qingyu-certdns/pkg/utils/cert"
 )
 
 type (

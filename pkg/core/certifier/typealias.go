@@ -1,7 +1,7 @@
 package certifier
 
 import (
-	"github.com/certimate-go/certimate/pkg/core"
+	"qingyu-certdns/pkg/core"
 )
 
 type ACMEChallenger = core.ACMEChallenger

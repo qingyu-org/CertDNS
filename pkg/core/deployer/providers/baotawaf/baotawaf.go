@@ -9,10 +9,10 @@ import (
 
 	"github.com/samber/lo"
 
-	"github.com/certimate-go/certimate/pkg/core"
-	btwafsdk "github.com/certimate-go/certimate/pkg/sdk3rd/btwaf"
-	xloop "github.com/certimate-go/certimate/pkg/utils/loop"
-	xwait "github.com/certimate-go/certimate/pkg/utils/wait"
+	"qingyu-certdns/pkg/core"
+	btwafsdk "qingyu-certdns/pkg/sdk3rd/btwaf"
+	xloop "qingyu-certdns/pkg/utils/loop"
+	xwait "qingyu-certdns/pkg/utils/wait"
 )
 
 type (

@@ -7,8 +7,8 @@ import (
 
 	"github.com/go-acme/lego/v5/providers/dns/technitium"
 
-	"github.com/certimate-go/certimate/pkg/core"
-	xhttp "github.com/certimate-go/certimate/pkg/utils/http"
+	"qingyu-certdns/pkg/core"
+	xhttp "qingyu-certdns/pkg/utils/http"
 )
 
 type ChallengerConfig struct {

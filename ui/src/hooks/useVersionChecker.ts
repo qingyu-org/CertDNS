@@ -57,26 +57,13 @@ const useVersionChecker = () => {
         prerelease: boolean;
       };
 
-      let releases: ReleaseInfo[] = [];
-      try {
-        // try to fetch from GitHub
-        releases = await fetch("https://api.github.com/repos/certimate-go/certimate/releases").then((res) => {
-          if (res.ok) {
-            return res.json().then((res) => Array.from(res) as ReleaseInfo[]);
-          } else {
-            throw new Error("Failed to check update from GitHub");
-          }
-        });
-      } catch {
-        // fallback to fetch from Gitee
-        releases = await fetch("https://gitee.com/api/v5/repos/certimate-go/certimate/releases").then((res) => {
-          if (res.ok) {
-            return res.json().then((res) => Array.from(res) as ReleaseInfo[]);
-          } else {
-            throw new Error("Failed to check update from GitHub");
-          }
-        });
-      }
+      const releases: ReleaseInfo[] = await fetch("https://api.github.com/repos/qingyu-org/CertDNS/releases").then((res) => {
+        if (res.ok) {
+          return res.json().then((res) => Array.from(res) as ReleaseInfo[]);
+        } else {
+          throw new Error("Failed to check update from GitHub");
+        }
+      });
 
       const cIdx = releases.findIndex((e) => e.name === APP_VERSION);
       if (cIdx === 0) {

@@ -9,11 +9,11 @@ import (
 	"github.com/qiniu/go-sdk/v7/auth"
 	"github.com/samber/lo"
 
-	"github.com/certimate-go/certimate/pkg/core"
-	cmgrimpl "github.com/certimate-go/certimate/pkg/core/certmgr/providers/qiniu-sslcert"
-	qiniusdk "github.com/certimate-go/certimate/pkg/sdk3rd/qiniu"
-	xcerthostname "github.com/certimate-go/certimate/pkg/utils/cert/hostname"
-	xloop "github.com/certimate-go/certimate/pkg/utils/loop"
+	"qingyu-certdns/pkg/core"
+	cmgrimpl "qingyu-certdns/pkg/core/certmgr/providers/qiniu-sslcert"
+	qiniusdk "qingyu-certdns/pkg/sdk3rd/qiniu"
+	xcerthostname "qingyu-certdns/pkg/utils/cert/hostname"
+	xloop "qingyu-certdns/pkg/utils/loop"
 )
 
 type (

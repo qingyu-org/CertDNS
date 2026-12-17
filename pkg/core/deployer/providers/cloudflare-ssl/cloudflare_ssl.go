@@ -7,8 +7,8 @@ import (
 
 	"github.com/samber/lo"
 
-	"github.com/certimate-go/certimate/pkg/core"
-	cloudflaresdk "github.com/certimate-go/certimate/pkg/sdk3rd/cloudflare"
+	"qingyu-certdns/pkg/core"
+	cloudflaresdk "qingyu-certdns/pkg/sdk3rd/cloudflare"
 )
 
 type (

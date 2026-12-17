@@ -115,7 +115,7 @@ const WorkflowNew = () => {
 
             notifyOnFailureNode.data.config = {
               ...notifyOnFailureNode.data.config,
-              subject: "[Certimate] Workflow Failure Alert!",
+              subject: "[Qingyu CertDNS] Workflow Failure Alert!",
               message: 'Your workflow "{{ $workflow.name }}" run has failed. Please check the details.',
             } as WorkflowNodeConfigForBizNotify;
 
@@ -141,21 +141,21 @@ const WorkflowNew = () => {
 
             notifyOnExpiringSoonNode.data.config = {
               ...notifyOnExpiringSoonNode.data.config,
-              subject: "[Certimate] Certificate Expiry Alert!",
+              subject: "[Qingyu CertDNS] Certificate Expiry Alert!",
               message:
                 "The certificate which you are monitoring will be expiring soon. Please pay attention to your website. \r\nDomains: {{ $certificate.subjectAltNames }} \r\nExpiration: {{ $certificate.notAfter }}({{ $certificate.daysLeft }} days left)",
             } as WorkflowNodeConfigForBizNotify;
 
             notifyOnExpiredNode.data.config = {
               ...notifyOnExpiredNode.data.config,
-              subject: "[Certimate] Certificate Expiry Alert!",
+              subject: "[Qingyu CertDNS] Certificate Expiry Alert!",
               message:
                 "The certificate which you are monitoring has already expired. Please pay attention to your website. \r\nDomains: {{ $certificate.subjectAltNames }} \r\nExpiration: {{ $certificate.notAfter }}",
             } as WorkflowNodeConfigForBizNotify;
 
             notifyOnFailureNode.data.config = {
               ...notifyOnFailureNode.data.config,
-              subject: "[Certimate] Workflow Failure Alert!",
+              subject: "[Qingyu CertDNS] Workflow Failure Alert!",
               message: 'Your workflow "{{ $workflow.name }}" run has failed. Please check the details.',
             } as WorkflowNodeConfigForBizNotify;
 

@@ -230,12 +230,14 @@ const SiderMenu = memo(({ collapsed, onSelect }: { collapsed?: boolean; onSelect
 
   return (
     <>
-      <div className="h-[64px] w-full overflow-hidden px-4 py-2 max-md:py-0">
-        <div className="flex size-full items-center justify-around gap-2">
-          <img src={withBasePath("/logo.svg")} className="size-[36px]" />
+      <div className="h-[64px] w-full overflow-hidden px-3 py-2 max-md:py-0">
+        <div className={`flex size-full items-center gap-2 ${collapsed ? "justify-center" : "justify-start"}`}>
+          <img src={withBasePath("/logo.svg")} className="size-9 shrink-0" />
           <Show when={!collapsed}>
-            <span className="w-[81px] truncate text-base leading-[64px] font-semibold">Certimate</span>
-            <AppVersion.LinkButton className="text-xs" />
+            <div className="flex min-w-0 flex-1 flex-col leading-tight">
+              <span className="truncate text-sm font-semibold">Qingyu CertDNS</span>
+              <AppVersion.LinkButton className="truncate text-xs" />
+            </div>
           </Show>
         </div>
       </div>

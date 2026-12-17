@@ -8,9 +8,9 @@ import (
 	"github.com/pocketbase/pocketbase/tools/cron"
 	"github.com/samber/lo"
 
-	"github.com/certimate-go/certimate/internal/app"
-	"github.com/certimate-go/certimate/internal/domain"
-	"github.com/certimate-go/certimate/internal/domain/dtos"
+	"qingyu-certdns/internal/app"
+	"qingyu-certdns/internal/domain"
+	"qingyu-certdns/internal/domain/dtos"
 )
 
 func registerWorkflowJob(workflowSrv *WorkflowService, workflowId string, triggerCron string) error {

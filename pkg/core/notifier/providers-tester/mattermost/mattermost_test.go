@@ -7,8 +7,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	tester "github.com/certimate-go/certimate/pkg/core/notifier/providers-tester"
-	impl "github.com/certimate-go/certimate/pkg/core/notifier/providers/mattermost"
+	tester "qingyu-certdns/pkg/core/notifier/providers-tester"
+	impl "qingyu-certdns/pkg/core/notifier/providers/mattermost"
 )
 
 var (

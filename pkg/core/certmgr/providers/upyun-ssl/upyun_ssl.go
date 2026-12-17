@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"log/slog"
 
-	"github.com/certimate-go/certimate/pkg/core"
-	upyunsdk "github.com/certimate-go/certimate/pkg/sdk3rd/upyun/console"
+	"qingyu-certdns/pkg/core"
+	upyunsdk "qingyu-certdns/pkg/sdk3rd/upyun/console"
 )
 
 type (

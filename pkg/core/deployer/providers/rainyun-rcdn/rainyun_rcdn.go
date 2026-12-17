@@ -6,9 +6,9 @@ import (
 	"log/slog"
 	"strconv"
 
-	"github.com/certimate-go/certimate/pkg/core"
-	cmgrimpl "github.com/certimate-go/certimate/pkg/core/certmgr/providers/rainyun-sslcenter"
-	rainyunsdk "github.com/certimate-go/certimate/pkg/sdk3rd/rainyun"
+	"qingyu-certdns/pkg/core"
+	cmgrimpl "qingyu-certdns/pkg/core/certmgr/providers/rainyun-sslcenter"
+	rainyunsdk "qingyu-certdns/pkg/sdk3rd/rainyun"
 )
 
 type (

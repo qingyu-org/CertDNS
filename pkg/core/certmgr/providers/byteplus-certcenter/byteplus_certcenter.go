@@ -9,8 +9,8 @@ import (
 	bpsesion "github.com/byteplus-sdk/byteplus-go-sdk-v2/byteplus/session"
 	"github.com/samber/lo"
 
-	"github.com/certimate-go/certimate/pkg/core"
-	bpcertificateservice "github.com/certimate-go/certimate/pkg/sdk3rd/byteplus/certificateservice"
+	"qingyu-certdns/pkg/core"
+	bpcertificateservice "qingyu-certdns/pkg/sdk3rd/byteplus/certificateservice"
 )
 
 type (

@@ -18,9 +18,9 @@ import (
 	"github.com/go-acme/lego/v5/log"
 	"github.com/samber/lo"
 
-	"github.com/certimate-go/certimate/internal/certacme/certifiers"
-	"github.com/certimate-go/certimate/internal/domain"
-	xcert "github.com/certimate-go/certimate/pkg/utils/cert"
+	"qingyu-certdns/internal/certacme/certifiers"
+	"qingyu-certdns/internal/domain"
+	xcert "qingyu-certdns/pkg/utils/cert"
 )
 
 type ObtainCertificateRequest struct {
