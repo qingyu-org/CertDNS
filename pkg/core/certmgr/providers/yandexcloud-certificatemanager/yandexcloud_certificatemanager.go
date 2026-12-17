@@ -15,8 +15,8 @@ import (
 	yciamkey "github.com/yandex-cloud/go-sdk/v2/pkg/iamkey"
 	ycoptions "github.com/yandex-cloud/go-sdk/v2/pkg/options"
 
-	"github.com/certimate-go/certimate/pkg/core"
-	xcert "github.com/certimate-go/certimate/pkg/utils/cert"
+	"qingyu-certdns/pkg/core"
+	xcert "qingyu-certdns/pkg/utils/cert"
 )
 
 type (

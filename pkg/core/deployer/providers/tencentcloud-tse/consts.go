@@ -1,7 +1,7 @@
 package tencentcloudtse
 
 import (
-	tse "github.com/certimate-go/certimate/pkg/core/certmgr/providers/tencentcloud-tse"
+	tse "qingyu-certdns/pkg/core/certmgr/providers/tencentcloud-tse"
 )
 
 const (

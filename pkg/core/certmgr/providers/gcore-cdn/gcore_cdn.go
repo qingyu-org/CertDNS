@@ -10,8 +10,8 @@ import (
 	gcore "github.com/G-Core/gcorelabscdn-go/gcore/provider"
 	"github.com/G-Core/gcorelabscdn-go/sslcerts"
 
-	"github.com/certimate-go/certimate/pkg/core"
-	xgcore "github.com/certimate-go/certimate/pkg/utils/third-party/gcore"
+	"qingyu-certdns/pkg/core"
+	xgcore "qingyu-certdns/pkg/utils/third-party/gcore"
 )
 
 type (

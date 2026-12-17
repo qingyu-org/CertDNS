@@ -6,10 +6,10 @@ import (
 	"log/slog"
 	"path/filepath"
 
-	"github.com/certimate-go/certimate/internal/tools/ftp"
-	"github.com/certimate-go/certimate/pkg/core"
-	xcert "github.com/certimate-go/certimate/pkg/utils/cert"
-	xcertpfx "github.com/certimate-go/certimate/pkg/utils/cert/pfx"
+	"qingyu-certdns/internal/tools/ftp"
+	"qingyu-certdns/pkg/core"
+	xcert "qingyu-certdns/pkg/utils/cert"
+	xcertpfx "qingyu-certdns/pkg/utils/cert/pfx"
 )
 
 type (

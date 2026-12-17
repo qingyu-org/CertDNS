@@ -12,9 +12,9 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/cloudfront"
 	"github.com/aws/aws-sdk-go-v2/service/cloudfront/types"
 
-	"github.com/certimate-go/certimate/pkg/core"
-	cmgrimplacm "github.com/certimate-go/certimate/pkg/core/certmgr/providers/aws-acm"
-	cmgrimpliam "github.com/certimate-go/certimate/pkg/core/certmgr/providers/aws-iam"
+	"qingyu-certdns/pkg/core"
+	cmgrimplacm "qingyu-certdns/pkg/core/certmgr/providers/aws-acm"
+	cmgrimpliam "qingyu-certdns/pkg/core/certmgr/providers/aws-iam"
 )
 
 type (

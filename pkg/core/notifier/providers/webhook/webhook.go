@@ -14,8 +14,8 @@ import (
 
 	"github.com/go-resty/resty/v2"
 
-	"github.com/certimate-go/certimate/pkg/core"
-	xmaps "github.com/certimate-go/certimate/pkg/utils/maps"
+	"qingyu-certdns/pkg/core"
+	xmaps "qingyu-certdns/pkg/utils/maps"
 )
 
 type (

@@ -15,11 +15,11 @@ import (
 	hwiamregion "github.com/huaweicloud/huaweicloud-sdk-go-v3/services/iam/v3/region"
 	"github.com/samber/lo"
 
-	hwelb "github.com/certimate-go/certimate/pkg/sdk3rd-trimmed/github.com/huaweicloud/huaweicloud-sdk-go-v3/services/elb/v3"
+	hwelb "qingyu-certdns/pkg/sdk3rd-trimmed/github.com/huaweicloud/huaweicloud-sdk-go-v3/services/elb/v3"
 
-	"github.com/certimate-go/certimate/pkg/core"
-	cmgrimpl "github.com/certimate-go/certimate/pkg/core/certmgr/providers/huaweicloud-elb"
-	xloop "github.com/certimate-go/certimate/pkg/utils/loop"
+	"qingyu-certdns/pkg/core"
+	cmgrimpl "qingyu-certdns/pkg/core/certmgr/providers/huaweicloud-elb"
+	xloop "qingyu-certdns/pkg/utils/loop"
 )
 
 type (

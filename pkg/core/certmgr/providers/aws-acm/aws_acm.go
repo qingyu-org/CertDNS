@@ -14,8 +14,8 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/acm"
 	"github.com/aws/smithy-go"
 
-	"github.com/certimate-go/certimate/pkg/core"
-	xcert "github.com/certimate-go/certimate/pkg/utils/cert"
+	"qingyu-certdns/pkg/core"
+	xcert "qingyu-certdns/pkg/utils/cert"
 )
 
 type (

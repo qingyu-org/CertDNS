@@ -16,7 +16,7 @@ import (
 	"github.com/byteplus-sdk/byteplus-go-sdk-v2/byteplus/request"
 	"github.com/byteplus-sdk/byteplus-go-sdk-v2/byteplus/special"
 
-	"github.com/certimate-go/certimate/pkg/sdk3rd-patched/github.com/byteplus-sdk/byteplus-go-sdk-v2/byteplus/response"
+	"qingyu-certdns/pkg/sdk3rd-patched/github.com/byteplus-sdk/byteplus-go-sdk-v2/byteplus/response"
 )
 
 // UnmarshalHandler is a named request handler for unmarshaling byteplusquery protocol requests

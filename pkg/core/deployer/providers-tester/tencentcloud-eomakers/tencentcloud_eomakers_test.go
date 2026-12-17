@@ -8,8 +8,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	tester "github.com/certimate-go/certimate/pkg/core/deployer/providers-tester"
-	impl "github.com/certimate-go/certimate/pkg/core/deployer/providers/tencentcloud-eomakers"
+	tester "qingyu-certdns/pkg/core/deployer/providers-tester"
+	impl "qingyu-certdns/pkg/core/deployer/providers/tencentcloud-eomakers"
 )
 
 var (

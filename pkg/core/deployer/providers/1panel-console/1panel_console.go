@@ -7,9 +7,9 @@ import (
 	"log/slog"
 	"strconv"
 
-	"github.com/certimate-go/certimate/pkg/core"
-	onepanelsdk "github.com/certimate-go/certimate/pkg/sdk3rd/1panel"
-	onepanelsdk2 "github.com/certimate-go/certimate/pkg/sdk3rd/1panel/v2"
+	"qingyu-certdns/pkg/core"
+	onepanelsdk "qingyu-certdns/pkg/sdk3rd/1panel"
+	onepanelsdk2 "qingyu-certdns/pkg/sdk3rd/1panel/v2"
 )
 
 type (

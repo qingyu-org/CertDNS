@@ -12,9 +12,9 @@ import (
 	"github.com/pocketbase/pocketbase/core"
 	"github.com/spf13/cobra"
 
-	"github.com/certimate-go/certimate/internal/certacme"
-	"github.com/certimate-go/certimate/internal/tools/mproc"
-	"github.com/certimate-go/certimate/pkg/logging"
+	"qingyu-certdns/internal/certacme"
+	"qingyu-certdns/internal/tools/mproc"
+	"qingyu-certdns/pkg/logging"
 )
 
 func NewInternalCommand(app core.App) *cobra.Command {

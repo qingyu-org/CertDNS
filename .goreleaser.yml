@@ -1,4 +1,4 @@
-project_name: certimate
+project_name: qingyu-certdns
 
 dist: .builds
 
@@ -9,13 +9,13 @@ before:
 builds:
   - id: build_noncgo
     main: ./
-    binary: certimate
+    binary: qingyu-certdns
     env:
       - CGO_ENABLED=0
     flags:
       - -trimpath
     ldflags:
-      - -s -w -X github.com/certimate-go/certimate.Version={{ .Version }}
+      - -s -w -X qingyu-certdns.Version={{ .Version }}
     goos:
       - linux
       - windows

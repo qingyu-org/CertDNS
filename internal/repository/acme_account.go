@@ -10,8 +10,8 @@ import (
 	"github.com/pocketbase/dbx"
 	"github.com/pocketbase/pocketbase/core"
 
-	"github.com/certimate-go/certimate/internal/app"
-	"github.com/certimate-go/certimate/internal/domain"
+	"qingyu-certdns/internal/app"
+	"qingyu-certdns/internal/domain"
 )
 
 type ACMEAccountRepository struct{}

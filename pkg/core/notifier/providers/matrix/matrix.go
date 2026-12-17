@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"log/slog"
 
-	"github.com/certimate-go/certimate/pkg/core/notifier"
-	matrixsdk "github.com/certimate-go/certimate/pkg/sdk3rd/matrix"
+	"qingyu-certdns/pkg/core/notifier"
+	matrixsdk "qingyu-certdns/pkg/sdk3rd/matrix"
 )
 
 type NotifierConfig struct {

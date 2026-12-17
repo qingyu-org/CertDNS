@@ -14,7 +14,7 @@ import (
 	"github.com/byteplus-sdk/byteplus-go-sdk-v2/byteplus/custom"
 	"github.com/byteplus-sdk/byteplus-go-sdk-v2/byteplus/request"
 
-	"github.com/certimate-go/certimate/pkg/sdk3rd-patched/github.com/byteplus-sdk/byteplus-go-sdk-v2/byteplus/response"
+	"qingyu-certdns/pkg/sdk3rd-patched/github.com/byteplus-sdk/byteplus-go-sdk-v2/byteplus/response"
 )
 
 // UnmarshalErrorHandler is a name request handler to unmarshal request errors

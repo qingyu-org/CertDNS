@@ -8,7 +8,7 @@ import (
 	"github.com/nrdcg/oci-go-sdk/common/v1065"
 	"github.com/nrdcg/oci-go-sdk/common/v1065/auth"
 
-	"github.com/certimate-go/certimate/pkg/core"
+	"qingyu-certdns/pkg/core"
 )
 
 type ChallengerConfig struct {

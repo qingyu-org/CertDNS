@@ -16,7 +16,7 @@ import (
 	"gitlab.ecloud.com/ecloud/ecloudsdkcloudcore/config"
 	"gitlab.ecloud.com/ecloud/ecloudsdkclouddns/model"
 
-	"github.com/certimate-go/certimate/pkg/sdk3rd-trimmed/gitlab.ecloud.com/ecloud/ecloudsdkclouddns"
+	"qingyu-certdns/pkg/sdk3rd-trimmed/gitlab.ecloud.com/ecloud/ecloudsdkclouddns"
 )
 
 const (

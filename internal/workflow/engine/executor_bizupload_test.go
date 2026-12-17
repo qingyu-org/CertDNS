@@ -11,7 +11,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/certimate-go/certimate/internal/domain"
+	"qingyu-certdns/internal/domain"
 )
 
 type uploadOutputs struct{ workflowOutputRepository }

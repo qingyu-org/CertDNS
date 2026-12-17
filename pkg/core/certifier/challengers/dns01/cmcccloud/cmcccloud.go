@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/certimate-go/certimate/pkg/core"
-	"github.com/certimate-go/certimate/pkg/core/certifier/challengers/dns01/cmcccloud/internal"
+	"qingyu-certdns/pkg/core"
+	"qingyu-certdns/pkg/core/certifier/challengers/dns01/cmcccloud/internal"
 )
 
 type ChallengerConfig struct {

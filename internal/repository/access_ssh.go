@@ -7,9 +7,9 @@ import (
 
 	"github.com/pocketbase/pocketbase/core"
 
-	"github.com/certimate-go/certimate/internal/app"
-	"github.com/certimate-go/certimate/internal/domain"
-	xmaps "github.com/certimate-go/certimate/pkg/utils/maps"
+	"qingyu-certdns/internal/app"
+	"qingyu-certdns/internal/domain"
+	xmaps "qingyu-certdns/pkg/utils/maps"
 )
 
 type SSHHostKeyRepository struct {

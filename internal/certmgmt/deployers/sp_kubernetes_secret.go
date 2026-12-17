@@ -4,10 +4,10 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/certimate-go/certimate/internal/domain"
-	"github.com/certimate-go/certimate/pkg/core"
-	dplyimpl "github.com/certimate-go/certimate/pkg/core/deployer/providers/k8s-secret"
-	xmaps "github.com/certimate-go/certimate/pkg/utils/maps"
+	"qingyu-certdns/internal/domain"
+	"qingyu-certdns/pkg/core"
+	dplyimpl "qingyu-certdns/pkg/core/deployer/providers/k8s-secret"
+	xmaps "qingyu-certdns/pkg/utils/maps"
 )
 
 func init() {

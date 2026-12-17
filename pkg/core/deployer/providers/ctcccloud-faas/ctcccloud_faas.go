@@ -9,8 +9,8 @@ import (
 
 	"github.com/samber/lo"
 
-	"github.com/certimate-go/certimate/pkg/core"
-	ctyunfaas "github.com/certimate-go/certimate/pkg/sdk3rd/ctyun/faas"
+	"qingyu-certdns/pkg/core"
+	ctyunfaas "qingyu-certdns/pkg/sdk3rd/ctyun/faas"
 )
 
 type (

@@ -9,8 +9,8 @@ import (
 
 	"github.com/samber/lo"
 
-	"github.com/certimate-go/certimate/pkg/core"
-	dokploysdk "github.com/certimate-go/certimate/pkg/sdk3rd/dokploy"
+	"qingyu-certdns/pkg/core"
+	dokploysdk "qingyu-certdns/pkg/sdk3rd/dokploy"
 )
 
 type (

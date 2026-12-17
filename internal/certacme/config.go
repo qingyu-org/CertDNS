@@ -4,9 +4,9 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/certimate-go/certimate/internal/domain"
-	"github.com/certimate-go/certimate/internal/settings"
-	xmaps "github.com/certimate-go/certimate/pkg/utils/maps"
+	"qingyu-certdns/internal/domain"
+	"qingyu-certdns/internal/settings"
+	xmaps "qingyu-certdns/pkg/utils/maps"
 )
 
 type ACMEConfigOptions struct {

@@ -10,8 +10,8 @@ import (
 
 	"github.com/samber/lo"
 
-	"github.com/certimate-go/certimate/pkg/core"
-	cdnflysdk "github.com/certimate-go/certimate/pkg/sdk3rd/cdnfly"
+	"qingyu-certdns/pkg/core"
+	cdnflysdk "qingyu-certdns/pkg/sdk3rd/cdnfly"
 )
 
 type (

@@ -5,9 +5,9 @@ import (
 
 	cryptossh "golang.org/x/crypto/ssh"
 
-	"github.com/certimate-go/certimate/internal/tools/ssh"
-	"github.com/certimate-go/certimate/pkg/core"
-	"github.com/certimate-go/certimate/pkg/core/certifier/challengers/http01/ssh/internal"
+	"qingyu-certdns/internal/tools/ssh"
+	"qingyu-certdns/pkg/core"
+	"qingyu-certdns/pkg/core/certifier/challengers/http01/ssh/internal"
 )
 
 type ServerConfig struct {

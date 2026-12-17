@@ -9,8 +9,8 @@ import (
 
 	"github.com/pocketbase/dbx"
 
-	"github.com/certimate-go/certimate/internal/app"
-	"github.com/certimate-go/certimate/internal/domain"
+	"qingyu-certdns/internal/app"
+	"qingyu-certdns/internal/domain"
 )
 
 type StatisticsRepository struct{}

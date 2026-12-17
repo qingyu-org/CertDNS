@@ -1,7 +1,7 @@
 package domain
 
 import (
-	xmaps "github.com/certimate-go/certimate/pkg/utils/maps"
+	xmaps "qingyu-certdns/pkg/utils/maps"
 )
 
 const CollectionNameSettings = "settings"

@@ -9,9 +9,9 @@ import (
 	"github.com/pocketbase/pocketbase/tools/security"
 	"github.com/samber/lo"
 
-	"github.com/certimate-go/certimate/pkg/core"
-	ctyunelb "github.com/certimate-go/certimate/pkg/sdk3rd/ctyun/elb"
-	xcert "github.com/certimate-go/certimate/pkg/utils/cert"
+	"qingyu-certdns/pkg/core"
+	ctyunelb "qingyu-certdns/pkg/sdk3rd/ctyun/elb"
+	xcert "qingyu-certdns/pkg/utils/cert"
 )
 
 type (

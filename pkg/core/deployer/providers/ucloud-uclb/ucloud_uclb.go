@@ -12,10 +12,10 @@ import (
 	"github.com/ucloud/ucloud-sdk-go/ucloud"
 	"github.com/ucloud/ucloud-sdk-go/ucloud/auth"
 
-	"github.com/certimate-go/certimate/pkg/core"
-	cmgrimpl "github.com/certimate-go/certimate/pkg/core/certmgr/providers/ucloud-ulb"
-	ucloudsdk "github.com/certimate-go/certimate/pkg/sdk3rd/ucloud/ulb"
-	xloop "github.com/certimate-go/certimate/pkg/utils/loop"
+	"qingyu-certdns/pkg/core"
+	cmgrimpl "qingyu-certdns/pkg/core/certmgr/providers/ucloud-ulb"
+	ucloudsdk "qingyu-certdns/pkg/sdk3rd/ucloud/ulb"
+	xloop "qingyu-certdns/pkg/utils/loop"
 )
 
 type (
@@ -226,7 +226,7 @@ func (d *Deployer) updateVServerCertificate(ctx context.Context, cloudLoadbalanc
 	// REF: https://docs.ucloud.cn/api/ulb-api/unbind_ssl
 	//
 	// 注意，虽然文档中描述为数组结构，但实际 VServer 最多只允许绑定一个证书，因此需要先解绑旧证书才能绑定新证书
-	// https://github.com/certimate-go/certimate/issues/1224
+	// https://qingyu-certdns/issues/1224
 	for _, sslItem := range vserverInfo.SSLSet {
 		unbindSSLReq := d.sdkClient.NewUnbindSSLRequest()
 		unbindSSLReq.ULBId = ucloud.String(cloudLoadbalancerId)

@@ -11,7 +11,7 @@ import (
 	"github.com/go-acme/lego/v5/platform/env"
 	"github.com/samber/lo"
 
-	dynv6sdk "github.com/certimate-go/certimate/pkg/sdk3rd/dynv6"
+	dynv6sdk "qingyu-certdns/pkg/sdk3rd/dynv6"
 )
 
 const (

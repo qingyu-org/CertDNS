@@ -8,9 +8,9 @@ import (
 
 	"github.com/samber/lo"
 
-	"github.com/certimate-go/certimate/pkg/core"
-	cpanelsdk "github.com/certimate-go/certimate/pkg/sdk3rd/cpanel"
-	xcert "github.com/certimate-go/certimate/pkg/utils/cert"
+	"qingyu-certdns/pkg/core"
+	cpanelsdk "qingyu-certdns/pkg/sdk3rd/cpanel"
+	xcert "qingyu-certdns/pkg/utils/cert"
 )
 
 type (

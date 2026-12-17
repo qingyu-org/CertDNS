@@ -16,8 +16,8 @@ import (
 	"github.com/aws/smithy-go"
 	"github.com/samber/lo"
 
-	"github.com/certimate-go/certimate/pkg/core"
-	xcert "github.com/certimate-go/certimate/pkg/utils/cert"
+	"qingyu-certdns/pkg/core"
+	xcert "qingyu-certdns/pkg/utils/cert"
 )
 
 type (

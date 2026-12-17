@@ -11,10 +11,10 @@ import (
 	"net"
 	"strings"
 
-	"github.com/certimate-go/certimate/pkg/core"
-	ibmcsdk "github.com/certimate-go/certimate/pkg/sdk3rd/huaweiibmc"
-	xcert "github.com/certimate-go/certimate/pkg/utils/cert"
-	xloop "github.com/certimate-go/certimate/pkg/utils/loop"
+	"qingyu-certdns/pkg/core"
+	ibmcsdk "qingyu-certdns/pkg/sdk3rd/huaweiibmc"
+	xcert "qingyu-certdns/pkg/utils/cert"
+	xloop "qingyu-certdns/pkg/utils/loop"
 )
 
 type (

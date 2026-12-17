@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"log/slog"
 
-	"github.com/certimate-go/certimate/pkg/core"
-	cmgrimpl "github.com/certimate-go/certimate/pkg/core/certmgr/providers/huaweicloud-scm"
-	obssdk "github.com/certimate-go/certimate/pkg/sdk3rd/huaweicloud/obs"
+	"qingyu-certdns/pkg/core"
+	cmgrimpl "qingyu-certdns/pkg/core/certmgr/providers/huaweicloud-scm"
+	obssdk "qingyu-certdns/pkg/sdk3rd/huaweicloud/obs"
 )
 
 type (

@@ -12,11 +12,11 @@ import (
 
 	"github.com/samber/lo"
 
-	"github.com/certimate-go/certimate/pkg/core"
-	btpanelgosdk "github.com/certimate-go/certimate/pkg/sdk3rd/btpanelgo"
-	xcert "github.com/certimate-go/certimate/pkg/utils/cert"
-	xloop "github.com/certimate-go/certimate/pkg/utils/loop"
-	xwait "github.com/certimate-go/certimate/pkg/utils/wait"
+	"qingyu-certdns/pkg/core"
+	btpanelgosdk "qingyu-certdns/pkg/sdk3rd/btpanelgo"
+	xcert "qingyu-certdns/pkg/utils/cert"
+	xloop "qingyu-certdns/pkg/utils/loop"
+	xwait "qingyu-certdns/pkg/utils/wait"
 )
 
 type (

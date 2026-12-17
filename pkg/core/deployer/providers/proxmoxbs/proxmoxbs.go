@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"log/slog"
 
-	"github.com/certimate-go/certimate/pkg/core"
-	pbssdk "github.com/certimate-go/certimate/pkg/sdk3rd/proxmoxbs"
+	"qingyu-certdns/pkg/core"
+	pbssdk "qingyu-certdns/pkg/sdk3rd/proxmoxbs"
 )
 
 type (

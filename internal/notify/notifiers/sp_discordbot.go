@@ -3,10 +3,10 @@ package notifiers
 import (
 	"fmt"
 
-	"github.com/certimate-go/certimate/internal/domain"
-	"github.com/certimate-go/certimate/pkg/core"
-	ntfyimpl "github.com/certimate-go/certimate/pkg/core/notifier/providers/discordbot"
-	xmaps "github.com/certimate-go/certimate/pkg/utils/maps"
+	"qingyu-certdns/internal/domain"
+	"qingyu-certdns/pkg/core"
+	ntfyimpl "qingyu-certdns/pkg/core/notifier/providers/discordbot"
+	xmaps "qingyu-certdns/pkg/utils/maps"
 )
 
 func init() {

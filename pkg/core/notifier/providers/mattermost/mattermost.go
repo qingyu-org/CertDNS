@@ -8,8 +8,8 @@ import (
 
 	"github.com/go-resty/resty/v2"
 
-	"github.com/certimate-go/certimate/internal/app"
-	"github.com/certimate-go/certimate/pkg/core"
+	"qingyu-certdns/internal/app"
+	"qingyu-certdns/pkg/core"
 )
 
 type (

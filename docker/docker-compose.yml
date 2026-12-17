@@ -1,8 +1,8 @@
 version: "3.0"
 services:
-  certimate:
-    image: certimate/certimate:latest
-    container_name: certimate
+  qingyu-certdns:
+    image: ghcr.io/qingyu-org/certdns:latest
+    container_name: qingyu-certdns
     ports:
       - 8090:8090
     volumes:

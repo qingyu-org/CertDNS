@@ -9,11 +9,11 @@ import (
 
 	"github.com/pocketbase/dbx"
 
-	"github.com/certimate-go/certimate/internal/app"
-	"github.com/certimate-go/certimate/internal/domain"
-	"github.com/certimate-go/certimate/internal/domain/dtos"
-	"github.com/certimate-go/certimate/internal/settings"
-	"github.com/certimate-go/certimate/internal/workflow/dispatcher"
+	"qingyu-certdns/internal/app"
+	"qingyu-certdns/internal/domain"
+	"qingyu-certdns/internal/domain/dtos"
+	"qingyu-certdns/internal/settings"
+	"qingyu-certdns/internal/workflow/dispatcher"
 )
 
 type WorkflowService struct {

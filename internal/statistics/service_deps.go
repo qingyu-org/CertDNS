@@ -3,7 +3,7 @@ package statistics
 import (
 	"context"
 
-	"github.com/certimate-go/certimate/internal/domain"
+	"qingyu-certdns/internal/domain"
 )
 
 type statisticsRepository interface {

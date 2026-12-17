@@ -6,8 +6,8 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/certimate-go/certimate/pkg/core"
-	dogecloudsdk "github.com/certimate-go/certimate/pkg/sdk3rd/dogecloud"
+	"qingyu-certdns/pkg/core"
+	dogecloudsdk "qingyu-certdns/pkg/sdk3rd/dogecloud"
 )
 
 type (

@@ -3,10 +3,10 @@ package scheduler
 import (
 	"log/slog"
 
-	"github.com/certimate-go/certimate/internal/app"
-	"github.com/certimate-go/certimate/internal/certificate"
-	"github.com/certimate-go/certimate/internal/repository"
-	"github.com/certimate-go/certimate/internal/workflow"
+	"qingyu-certdns/internal/app"
+	"qingyu-certdns/internal/certificate"
+	"qingyu-certdns/internal/repository"
+	"qingyu-certdns/internal/workflow"
 )
 
 func Setup() {

@@ -3,8 +3,8 @@ package deployers
 import (
 	"fmt"
 
-	"github.com/certimate-go/certimate/internal/domain"
-	"github.com/certimate-go/certimate/pkg/core"
+	"qingyu-certdns/internal/domain"
+	"qingyu-certdns/pkg/core"
 )
 
 type ProviderFactoryFunc func(options *ProviderFactoryOptions) (core.Deployer, error)

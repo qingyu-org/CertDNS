@@ -8,8 +8,8 @@ import (
 
 	"github.com/samber/lo"
 
-	"github.com/certimate-go/certimate/pkg/core"
-	asiaispcdnsdk "github.com/certimate-go/certimate/pkg/sdk3rd/asiaispcdn"
+	"qingyu-certdns/pkg/core"
+	asiaispcdnsdk "qingyu-certdns/pkg/sdk3rd/asiaispcdn"
 )
 
 type (

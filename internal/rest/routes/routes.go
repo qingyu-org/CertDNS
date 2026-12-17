@@ -5,12 +5,12 @@ import (
 	"github.com/pocketbase/pocketbase/core"
 	"github.com/pocketbase/pocketbase/tools/router"
 
-	"github.com/certimate-go/certimate/internal/certificate"
-	"github.com/certimate-go/certimate/internal/notify"
-	"github.com/certimate-go/certimate/internal/repository"
-	"github.com/certimate-go/certimate/internal/rest/handlers"
-	"github.com/certimate-go/certimate/internal/statistics"
-	"github.com/certimate-go/certimate/internal/workflow"
+	"qingyu-certdns/internal/certificate"
+	"qingyu-certdns/internal/notify"
+	"qingyu-certdns/internal/repository"
+	"qingyu-certdns/internal/rest/handlers"
+	"qingyu-certdns/internal/statistics"
+	"qingyu-certdns/internal/workflow"
 )
 
 var (

@@ -1,7 +1,7 @@
 package awslightsail
 
 import (
-	route53 "github.com/certimate-go/certimate/pkg/core/certifier/challengers/dns01/aws-route53"
+	route53 "qingyu-certdns/pkg/core/certifier/challengers/dns01/aws-route53"
 )
 
 const (

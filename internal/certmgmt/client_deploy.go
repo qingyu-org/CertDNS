@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/certimate-go/certimate/internal/certmgmt/deployers"
-	"github.com/certimate-go/certimate/internal/domain"
+	"qingyu-certdns/internal/certmgmt/deployers"
+	"qingyu-certdns/internal/domain"
 )
 
 type DeployCertificateRequest struct {

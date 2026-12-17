@@ -11,9 +11,9 @@ import (
 
 	"github.com/samber/lo"
 
-	"github.com/certimate-go/certimate/pkg/core"
-	ksyunkcmsdk "github.com/certimate-go/certimate/pkg/sdk3rd/ksyun/kcm"
-	xcert "github.com/certimate-go/certimate/pkg/utils/cert"
+	"qingyu-certdns/pkg/core"
+	ksyunkcmsdk "qingyu-certdns/pkg/sdk3rd/ksyun/kcm"
+	xcert "qingyu-certdns/pkg/utils/cert"
 )
 
 type (

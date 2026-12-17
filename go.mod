@@ -1,4 +1,4 @@
-module github.com/certimate-go/certimate
+module qingyu-certdns
 
 go 1.25.14
 

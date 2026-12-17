@@ -9,8 +9,8 @@ import (
 	"golang.org/x/oauth2/google"
 	"google.golang.org/api/dns/v1"
 
-	"github.com/certimate-go/certimate/pkg/core"
-	xgcp "github.com/certimate-go/certimate/pkg/utils/third-party/gcp"
+	"qingyu-certdns/pkg/core"
+	xgcp "qingyu-certdns/pkg/utils/third-party/gcp"
 )
 
 type ChallengerConfig struct {

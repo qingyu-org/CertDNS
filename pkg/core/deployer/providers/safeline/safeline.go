@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"log/slog"
 
-	"github.com/certimate-go/certimate/pkg/core"
-	safelinesdk "github.com/certimate-go/certimate/pkg/sdk3rd/safeline"
+	"qingyu-certdns/pkg/core"
+	safelinesdk "qingyu-certdns/pkg/sdk3rd/safeline"
 )
 
 type (

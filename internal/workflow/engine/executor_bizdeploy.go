@@ -6,9 +6,9 @@ import (
 	"maps"
 	"strings"
 
-	"github.com/certimate-go/certimate/internal/certmgmt"
-	"github.com/certimate-go/certimate/internal/domain"
-	"github.com/certimate-go/certimate/internal/repository"
+	"qingyu-certdns/internal/certmgmt"
+	"qingyu-certdns/internal/domain"
+	"qingyu-certdns/internal/repository"
 )
 
 /**

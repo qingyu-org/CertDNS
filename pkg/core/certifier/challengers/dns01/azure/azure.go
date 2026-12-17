@@ -6,8 +6,8 @@ import (
 
 	"github.com/go-acme/lego/v5/providers/dns/azuredns"
 
-	"github.com/certimate-go/certimate/pkg/core"
-	xazure "github.com/certimate-go/certimate/pkg/utils/third-party/azure"
+	"qingyu-certdns/pkg/core"
+	xazure "qingyu-certdns/pkg/utils/third-party/azure"
 )
 
 type ChallengerConfig struct {

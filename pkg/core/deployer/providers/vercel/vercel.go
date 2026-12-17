@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"log/slog"
 
-	"github.com/certimate-go/certimate/pkg/core"
-	vercelsdk "github.com/certimate-go/certimate/pkg/sdk3rd/vercel"
-	xcert "github.com/certimate-go/certimate/pkg/utils/cert"
+	"qingyu-certdns/pkg/core"
+	vercelsdk "qingyu-certdns/pkg/sdk3rd/vercel"
+	xcert "qingyu-certdns/pkg/utils/cert"
 )
 
 type (

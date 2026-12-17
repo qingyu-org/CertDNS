@@ -3,12 +3,12 @@ package certifiers
 import (
 	"fmt"
 
-	"github.com/certimate-go/certimate/internal/domain"
-	"github.com/certimate-go/certimate/internal/repository"
-	"github.com/certimate-go/certimate/internal/tools/ssh"
-	"github.com/certimate-go/certimate/pkg/core"
-	chlgimpl "github.com/certimate-go/certimate/pkg/core/certifier/challengers/http01/ssh"
-	xmaps "github.com/certimate-go/certimate/pkg/utils/maps"
+	"qingyu-certdns/internal/domain"
+	"qingyu-certdns/internal/repository"
+	"qingyu-certdns/internal/tools/ssh"
+	"qingyu-certdns/pkg/core"
+	chlgimpl "qingyu-certdns/pkg/core/certifier/challengers/http01/ssh"
+	xmaps "qingyu-certdns/pkg/utils/maps"
 )
 
 func init() {

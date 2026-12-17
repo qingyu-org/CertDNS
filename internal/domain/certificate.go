@@ -8,9 +8,9 @@ import (
 
 	"github.com/go-acme/lego/v5/certcrypto"
 
-	xcert "github.com/certimate-go/certimate/pkg/utils/cert"
-	xcertkey "github.com/certimate-go/certimate/pkg/utils/cert/key"
-	xcertx509 "github.com/certimate-go/certimate/pkg/utils/cert/x509"
+	xcert "qingyu-certdns/pkg/utils/cert"
+	xcertkey "qingyu-certdns/pkg/utils/cert/key"
+	xcertx509 "qingyu-certdns/pkg/utils/cert/x509"
 )
 
 const CollectionNameCertificate = "certificate"

@@ -4,12 +4,12 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/certimate-go/certimate/internal/domain/dtos"
+	"qingyu-certdns/internal/domain/dtos"
 )
 
 const (
-	testSubject = "[Certimate] Notification Testing"
-	testMessage = "Welcome to use Certimate!"
+	testSubject = "[Qingyu CertDNS] Notification Testing"
+	testMessage = "Welcome to use Qingyu CertDNS!"
 )
 
 type NotifyService struct {

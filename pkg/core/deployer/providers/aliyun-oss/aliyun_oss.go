@@ -8,10 +8,10 @@ import (
 	"github.com/alibabacloud-go/tea/tea"
 	"github.com/samber/lo"
 
-	"github.com/certimate-go/certimate/pkg/core"
-	cmgrimpl "github.com/certimate-go/certimate/pkg/core/certmgr/providers/aliyun-cas"
-	osssdk "github.com/certimate-go/certimate/pkg/sdk3rd/alibabacloud/oss"
-	xalibabacloud "github.com/certimate-go/certimate/pkg/utils/third-party/alibabacloud"
+	"qingyu-certdns/pkg/core"
+	cmgrimpl "qingyu-certdns/pkg/core/certmgr/providers/aliyun-cas"
+	osssdk "qingyu-certdns/pkg/sdk3rd/alibabacloud/oss"
+	xalibabacloud "qingyu-certdns/pkg/utils/third-party/alibabacloud"
 )
 
 type (

@@ -3,12 +3,12 @@ package deployers
 import (
 	"fmt"
 
-	"github.com/certimate-go/certimate/internal/domain"
-	"github.com/certimate-go/certimate/internal/repository"
-	"github.com/certimate-go/certimate/internal/tools/ssh"
-	"github.com/certimate-go/certimate/pkg/core"
-	dplyimpl "github.com/certimate-go/certimate/pkg/core/deployer/providers/ssh"
-	xmaps "github.com/certimate-go/certimate/pkg/utils/maps"
+	"qingyu-certdns/internal/domain"
+	"qingyu-certdns/internal/repository"
+	"qingyu-certdns/internal/tools/ssh"
+	"qingyu-certdns/pkg/core"
+	dplyimpl "qingyu-certdns/pkg/core/deployer/providers/ssh"
+	xmaps "qingyu-certdns/pkg/utils/maps"
 )
 
 func init() {

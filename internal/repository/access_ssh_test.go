@@ -7,8 +7,8 @@ import (
 	"github.com/pocketbase/pocketbase/core"
 	"github.com/stretchr/testify/require"
 
-	"github.com/certimate-go/certimate/internal/domain"
-	_ "github.com/certimate-go/certimate/migrations"
+	"qingyu-certdns/internal/domain"
+	_ "qingyu-certdns/migrations"
 )
 
 func TestSSHHostKeyRepository(t *testing.T) {
