@@ -1,10 +1,13 @@
+/* eslint-disable react-refresh/only-export-components -- AccessForm exposes its provider-filter hook through Object.assign, a pattern shared with the upstream Certimate UI. */
+import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { Form, type FormInstance, Input } from "antd";
+import { Form, type FormInstance, Input, Switch } from "antd";
 import { createSchemaFieldRule } from "antd-zod";
 import { z } from "zod";
 
 import AccessProviderSelect from "@/components/provider/AccessProviderSelect";
 import { type AccessModel } from "@/domain/access";
+import { isDnsManagedAccessProvider } from "@/domain/dns";
 import { ACCESS_PROVIDERS, ACCESS_USAGES } from "@/domain/provider";
 import { useAntdForm } from "@/hooks";
 
@@ -36,15 +39,24 @@ const AccessForm = ({ className, style, disabled, initialValues, mode, usage, on
     provider: z.enum(ACCESS_PROVIDERS),
     config: z.any(),
     reserve: z.string().nullish(),
+    manageDns: z.boolean().optional(),
   });
   const formRule = createSchemaFieldRule(formSchema);
+  const mergedInitialValues = useMemo(() => {
+    const base = { ...(initialValues as Record<string, unknown> | undefined) };
+    if (mode === "create" && (usage === "dns" || usage === "dns-hosting") && base.manageDns === undefined) {
+      base.manageDns = true;
+    }
+    return base;
+  }, [initialValues, mode, usage]);
   const { form: formInst, formProps } = useAntdForm<z.infer<typeof formSchema>>({
     form: props.form,
     name: "accessForm",
-    initialValues: initialValues,
+    initialValues: mergedInitialValues as z.infer<typeof formSchema>,
   });
 
   const fieldProvider = Form.useWatch("provider", { form: formInst, preserve: true });
+  const canManageDns = mode === "create" && (usage === "dns" || usage === "dns-hosting" || usage == null) && isDnsManagedAccessProvider(fieldProvider);
 
   const renderNestedFieldProviderComponent = AccessConfigFieldsProvider.useComponent(fieldProvider, {
     initProps: (provider) => {
@@ -103,6 +115,12 @@ const AccessForm = ({ className, style, disabled, initialValues, mode, usage, on
       <FormNestedFieldsContextProvider value={{ parentNamePath: "config" }}>
         {renderNestedFieldProviderComponent && <>{renderNestedFieldProviderComponent}</>}
       </FormNestedFieldsContextProvider>
+
+      {canManageDns && (
+        <Form.Item extra={t("access.form.dns_management.help")} label={t("access.form.dns_management.label")} name="manageDns" valuePropName="checked">
+          <Switch />
+        </Form.Item>
+      )}
     </Form>
   );
 };
