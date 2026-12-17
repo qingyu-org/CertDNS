@@ -513,9 +513,26 @@ func parseTimeFlexible(value string) (time.Time, bool) {
 	if value == "" {
 		return time.Time{}, false
 	}
-	for _, layout := range []string{time.RFC3339Nano, time.RFC3339, "2006-01-02T15:04:05Z", "2006-01-02 15:04:05"} {
-		if t, err := time.Parse(layout, value); err == nil {
-			return t.UTC(), true
+	candidates := []string{value}
+	// PocketBase stores date fields with a space separator (e.g. "2027-01-15 00:00:00.000Z").
+	if normalized := strings.Replace(value, " ", "T", 1); normalized != value {
+		candidates = append(candidates, normalized)
+	}
+	layouts := []string{
+		time.RFC3339Nano,
+		time.RFC3339,
+		"2006-01-02 15:04:05.999999999Z07:00",
+		"2006-01-02 15:04:05.999999999",
+		"2006-01-02 15:04:05",
+		"2006-01-02T15:04",
+		"2006-01-02 15:04",
+		"2006-01-02",
+	}
+	for _, candidate := range candidates {
+		for _, layout := range layouts {
+			if t, err := time.Parse(layout, candidate); err == nil {
+				return t.UTC(), true
+			}
 		}
 	}
 	return time.Time{}, false
