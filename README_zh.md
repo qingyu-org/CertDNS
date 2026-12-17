@@ -70,7 +70,7 @@ docker compose up -d
 
 ## 开发
 
-环境要求：Go 1.25.14（CI、Docker 与 `go.mod` 已固定此补丁版本）、Node.js 24+、npm 11+。
+环境要求：Go 1.26.12（CI、Docker 与 `go.mod` 已固定此补丁版本）、Node.js 24+、npm 11+。
 
 ```bash
 # 1. 构建前端
