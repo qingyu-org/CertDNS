@@ -255,8 +255,20 @@ func (s *DnsService) RunRDAPRefresh(ctx context.Context) (checked, updated, fail
 	return checked, updated, failed
 }
 
-// RunScheduledSync refreshes snapshots for all managed zones.
+// RunScheduledSync refreshes snapshots for all managed zones. It shares the
+// maintenance lock so a scheduled sweep never overlaps the daily maintenance
+// pipeline; when maintenance is running the sweep is skipped.
 func (s *DnsService) RunScheduledSync(ctx context.Context) (synced, failed int) {
+	if !maintenanceMu.TryLock() {
+		return 0, 0
+	}
+	defer maintenanceMu.Unlock()
+	return s.RunScheduledSyncLocked(ctx)
+}
+
+// RunScheduledSyncLocked refreshes snapshots for all managed zones while the
+// caller already holds maintenanceMu.
+func (s *DnsService) RunScheduledSyncLocked(ctx context.Context) (synced, failed int) {
 	zones, err := s.repo.ListZones(ctx)
 	if err != nil {
 		return 0, 0
@@ -283,7 +295,7 @@ func (s *DnsService) RunMaintenance(ctx context.Context) (*MaintenanceResult, er
 	defer maintenanceMu.Unlock()
 	res := &MaintenanceResult{}
 	res.RDAPChecked, res.RDAPUpdated, res.RDAPFailed = s.RunRDAPRefresh(ctx)
-	res.SyncZones, res.SyncFailed = s.RunScheduledSync(ctx)
+	res.SyncZones, res.SyncFailed = s.RunScheduledSyncLocked(ctx)
 	reminders, err := s.RunReminders(ctx)
 	if err != nil {
 		return res, err
