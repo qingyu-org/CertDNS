@@ -84,7 +84,7 @@ Notes and current limitations:
 
 ## Development
 
-Requirements: Go 1.25.14 (pinned in CI, Docker and `go.mod`), Node.js 24+ and npm 11+.
+Requirements: Go 1.26.12 (pinned in CI, Docker and `go.mod`), Node.js 24+ and npm 11+.
 
 ```bash
 # 1. Build the web UI

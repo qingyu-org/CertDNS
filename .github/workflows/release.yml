@@ -72,7 +72,7 @@ jobs:
           submodules: recursive
       - uses: actions/setup-go@v6
         with:
-          go-version: "1.25.14"
+          go-version: "1.26.12"
           cache: true
       - uses: actions/setup-node@v5
         with:
@@ -85,7 +85,7 @@ jobs:
         run: go test ./...
       - name: Scan for known vulnerabilities
         run: |
-          go install golang.org/x/vuln/cmd/govulncheck@v1.7.0
+          go install golang.org/x/vuln/cmd/govulncheck@v1.8.0
           "$(go env GOPATH)/bin/govulncheck" ./...
       - name: Install frontend dependencies
         working-directory: ui
