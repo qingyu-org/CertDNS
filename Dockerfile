@@ -1,6 +1,6 @@
 ARG VERSION=1.0.0
 
-FROM node:26-alpine AS webui-builder
+FROM --platform=$BUILDPLATFORM node:26-alpine AS webui-builder
 ARG VERSION
 ENV VITE_APP_VERSION=${VERSION}
 WORKDIR /app
@@ -9,7 +9,9 @@ RUN cd ui && npm ci
 COPY ui ./ui
 RUN cd ui && npm run build
 
-FROM golang:1.26.12-alpine AS server-builder
+FROM --platform=$BUILDPLATFORM golang:1.26.12-alpine AS server-builder
+ARG TARGETOS
+ARG TARGETARCH
 ARG VERSION
 WORKDIR /app
 RUN apk add --no-cache ca-certificates tzdata
@@ -17,7 +19,7 @@ COPY . /app/
 RUN rm -rf /app/ui/dist /app/ui/node_modules
 COPY --from=webui-builder /app/ui/dist /app/ui/dist
 ENV CGO_ENABLED=0
-RUN version="${VERSION#v}" && go build -trimpath -ldflags="-s -w -X qingyu-certdns/internal/app.AppVersion=${version}" -o /qingyu-certdns .
+RUN version="${VERSION#v}" && GOOS="${TARGETOS}" GOARCH="${TARGETARCH}" go build -trimpath -ldflags="-s -w -X qingyu-certdns/internal/app.AppVersion=${version}" -o /qingyu-certdns .
 
 FROM alpine:3.22
 WORKDIR /app
