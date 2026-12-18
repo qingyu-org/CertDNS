@@ -2,15 +2,16 @@ import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { IconBuildingBank, IconCalendar, IconCertificate, IconExternalLink, IconPlus, IconReload, IconWorld } from "@tabler/icons-react";
 import { useRequest } from "ahooks";
-import { Button, Card, Flex, Skeleton, Spin, Table, type TableProps, Tag, Typography, theme } from "antd";
+import { Button, Card, Flex, Table, type TableProps, Tag, Typography, theme } from "antd";
 import dayjs from "dayjs";
-import { ClientResponseError } from "pocketbase";
 
-import { getDnsErrorMessage, getZoneCertificates } from "@/api/dns";
+import { getZoneCertificates } from "@/api/dns";
+import DnsEmptyState from "@/components/dns/DnsEmptyState";
+import DnsMobileList from "@/components/dns/DnsMobileList";
 import { formatDate } from "@/components/dns/utils";
-import Empty from "@/components/Empty";
 import { type DnsRelatedCertificate } from "@/domain/dns";
 import { useIsMobile } from "@/hooks";
+import { isAbortError } from "@/utils/error";
 
 export interface DnsZoneCertificatesTabProps {
   zoneId: string;
@@ -30,7 +31,7 @@ const DnsZoneCertificatesTab = ({ zoneId }: DnsZoneCertificatesTabProps) => {
   } = useRequest(() => getZoneCertificates(zoneId), {
     refreshDeps: [zoneId],
     onError: (err) => {
-      if (err instanceof ClientResponseError && err.isAbort) return;
+      if (isAbortError(err)) return;
     },
   });
   const rows = data ?? [];
@@ -117,29 +118,19 @@ const DnsZoneCertificatesTab = ({ zoneId }: DnsZoneCertificatesTabProps) => {
     },
   ];
 
-  const certificatesEmptyContent = loading ? (
-    <Skeleton active />
-  ) : error ? (
-    <Empty
-      description={getDnsErrorMessage(error)}
-      icon={<IconCertificate size={24} />}
-      title={t("common.text.nodata_failed")}
-      extra={
-        <Button icon={<IconReload size="1em" />} onClick={() => refresh()}>
-          {t("common.button.reload")}
-        </Button>
-      }
-    />
-  ) : (
-    <Empty
+  const certificatesEmptyContent = (
+    <DnsEmptyState
       description={t("dns.certificates.empty_description")}
-      icon={<IconCertificate size={24} />}
-      title={t("dns.certificates.empty_title")}
+      error={error}
       extra={
         <Button icon={<IconPlus size="1em" />} type="primary" onClick={() => navigate("/workflows/new")}>
           {t("dns.action.create_workflow")}
         </Button>
       }
+      icon={<IconCertificate size={24} />}
+      loading={loading}
+      title={t("dns.certificates.empty_title")}
+      onRetry={() => refresh()}
     />
   );
 
@@ -229,19 +220,13 @@ const DnsZoneCertificatesTab = ({ zoneId }: DnsZoneCertificatesTabProps) => {
       </div>
 
       {isMobile ? (
-        loading && rows.length === 0 ? (
-          <Card size="small">
-            <Skeleton active paragraph={{ rows: 4 }} />
-          </Card>
-        ) : rows.length > 0 ? (
-          <Spin spinning={loading}>
-            <div className="flex flex-col gap-2">{rows.map(renderMobileCertificateCard)}</div>
-          </Spin>
-        ) : (
-          <Card size="small" styles={{ body: { padding: "8px 12px" } }}>
-            {certificatesEmptyContent}
-          </Card>
-        )
+        <DnsMobileList
+          empty={certificatesEmptyContent}
+          getKey={(record) => record.id}
+          items={rows}
+          loading={loading}
+          renderItem={renderMobileCertificateCard}
+        />
       ) : (
         <Table<DnsRelatedCertificate>
           columns={columns}

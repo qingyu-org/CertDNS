@@ -5,6 +5,8 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"sort"
+	"strings"
 
 	"github.com/pocketbase/pocketbase/core"
 
@@ -16,6 +18,28 @@ type AccessRepository struct{}
 
 func NewAccessRepository() *AccessRepository {
 	return &AccessRepository{}
+}
+
+// ListActive returns all non-deleted access records sorted by name.
+func (r *AccessRepository) ListActive(ctx context.Context) ([]*domain.Access, error) {
+	records, err := app.GetApp().FindAllRecords(domain.CollectionNameAccess)
+	if err != nil {
+		return nil, err
+	}
+
+	out := make([]*domain.Access, 0, len(records))
+	for _, record := range records {
+		if !record.GetDateTime("deleted").Time().IsZero() {
+			continue
+		}
+		access, err := r.castRecordToModel(record)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, access)
+	}
+	sort.Slice(out, func(i, j int) bool { return strings.ToLower(out[i].Name) < strings.ToLower(out[j].Name) })
+	return out, nil
 }
 
 func (r *AccessRepository) GetById(ctx context.Context, id string) (*domain.Access, error) {

@@ -279,7 +279,7 @@ export interface DnsMaintenanceResult {
   finishedAt: ISO8601String;
 }
 
-// Access providers whose credentials can manage DNS zones in Qingyu CertDNS.
+// Access providers whose credentials can manage DNS zones in CertDNS.
 export const DNS_MANAGED_ACCESS_PROVIDERS: string[] = [
   ACCESS_PROVIDERS.CLOUDFLARE,
   ACCESS_PROVIDERS.ALIYUN,

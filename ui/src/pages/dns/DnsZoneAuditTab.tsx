@@ -1,17 +1,18 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { IconAlertTriangle, IconChevronDown, IconChevronUp, IconHistory, IconReload, IconUser, IconWorld } from "@tabler/icons-react";
+import { IconChevronDown, IconChevronUp, IconHistory, IconReload, IconUser, IconWorld } from "@tabler/icons-react";
 import { useRequest } from "ahooks";
-import { Button, Card, DatePicker, Descriptions, Flex, Input, Pagination, Select, Skeleton, Spin, Table, type TableProps, Tag, Typography, theme } from "antd";
+import { Alert, Button, Card, DatePicker, Descriptions, Flex, Input, Select, Table, type TableProps, Tag, Typography, theme } from "antd";
 import type { Dayjs } from "dayjs";
-import { ClientResponseError } from "pocketbase";
 
-import { getDnsErrorMessage, listZoneAudit } from "@/api/dns";
+import { listZoneAudit } from "@/api/dns";
+import DnsEmptyState from "@/components/dns/DnsEmptyState";
+import DnsMobileList from "@/components/dns/DnsMobileList";
 import RecordTypeTag from "@/components/dns/RecordTypeTag";
 import { formatDateTime } from "@/components/dns/utils";
-import Empty from "@/components/Empty";
 import { DNS_AUDIT_ACTIONS, DNS_AUDIT_ACTION_LABEL_KEYS, DNS_SOURCE_LABEL_KEYS, type DnsAuditLog } from "@/domain/dns";
 import { useIsMobile } from "@/hooks";
+import { isAbortError } from "@/utils/error";
 
 export interface DnsZoneAuditTabProps {
   zoneId: string;
@@ -75,7 +76,7 @@ const DnsZoneAuditTab = ({ zoneId }: DnsZoneAuditTabProps) => {
     {
       refreshDeps: [zoneId, filters, page, pageSize],
       onError: (err) => {
-        if (err instanceof ClientResponseError && err.isAbort) return;
+        if (isAbortError(err)) return;
       },
     }
   );
@@ -185,28 +186,17 @@ const DnsZoneAuditTab = ({ zoneId }: DnsZoneAuditTabProps) => {
     },
   ];
 
-  const auditEmptyContent = loading ? (
-    <Skeleton active />
-  ) : error ? (
-    <Empty
-      description={getDnsErrorMessage(error)}
+  const auditEmptyContent = (
+    <DnsEmptyState
+      description={t("dns.audit.empty_description")}
+      error={error}
+      filtered={hasActiveFilters}
       icon={<IconHistory size={24} />}
-      title={t("common.text.nodata_failed")}
-      extra={
-        <Button icon={<IconReload size="1em" />} onClick={() => refresh()}>
-          {t("common.button.reload")}
-        </Button>
-      }
+      loading={loading}
+      title={t("dns.audit.empty_title")}
+      onReset={resetFilters}
+      onRetry={() => refresh()}
     />
-  ) : hasActiveFilters ? (
-    <Empty
-      icon={<IconHistory size={24} />}
-      title={t("common.text.nodata")}
-      description={t("common.text.nodata")}
-      extra={<Button onClick={resetFilters}>{t("dns.filter.reset")}</Button>}
-    />
-  ) : (
-    <Empty icon={<IconHistory size={24} />} title={t("dns.audit.empty_title")} description={t("dns.audit.empty_description")} />
   );
 
   const toggleExpandedCard = (id: string) => {
@@ -257,21 +247,7 @@ const DnsZoneAuditTab = ({ zoneId }: DnsZoneAuditTabProps) => {
           )}
         </div>
 
-        {record.errorMessage && (
-          <Flex
-            align="flex-start"
-            className="mt-2 rounded-lg border px-2.5 py-2 text-xs"
-            gap={6}
-            style={{
-              backgroundColor: themeToken.colorErrorBg,
-              borderColor: themeToken.colorErrorBorder,
-              color: themeToken.colorErrorText,
-            }}
-          >
-            <IconAlertTriangle className="mt-0.5 shrink-0" size={13} />
-            <span className="min-w-0 wrap-break-word">{record.errorMessage}</span>
-          </Flex>
-        )}
+        {record.errorMessage && <Alert className="mt-2" showIcon title={<span className="text-xs wrap-break-word">{record.errorMessage}</span>} type="error" />}
 
         <Flex align="center" className="mt-2 border-t pt-2" gap={8} justify="space-between" style={{ borderColor: themeToken.colorBorderSecondary }}>
           <Flex align="center" className="min-w-0 text-xs" gap={6} style={{ color: themeToken.colorTextSecondary }} wrap>
@@ -378,35 +354,22 @@ const DnsZoneAuditTab = ({ zoneId }: DnsZoneAuditTabProps) => {
       </div>
 
       {isMobile ? (
-        loading && rows.length === 0 ? (
-          <Card size="small">
-            <Skeleton active paragraph={{ rows: 4 }} />
-          </Card>
-        ) : rows.length > 0 ? (
-          <>
-            <Spin spinning={loading}>
-              <div className="flex flex-col gap-2">{rows.map(renderMobileAuditCard)}</div>
-            </Spin>
-            <Flex justify="center" className="pt-1">
-              <Pagination
-                current={page}
-                pageSize={pageSize}
-                total={total}
-                showSizeChanger={false}
-                showTotal={(count) => t("dns.table.total", { total: count })}
-                size="small"
-                onChange={(nextPage, nextSize) => {
-                  setPage(nextPage);
-                  setPageSize(nextSize);
-                }}
-              />
-            </Flex>
-          </>
-        ) : (
-          <Card size="small" styles={{ body: { padding: "8px 12px" } }}>
-            {auditEmptyContent}
-          </Card>
-        )
+        <DnsMobileList
+          empty={auditEmptyContent}
+          getKey={(record) => record.id}
+          items={rows}
+          loading={loading}
+          pagination={{
+            current: page,
+            pageSize,
+            total,
+            onChange: (nextPage, nextSize) => {
+              setPage(nextPage);
+              setPageSize(nextSize);
+            },
+          }}
+          renderItem={renderMobileAuditCard}
+        />
       ) : (
         <Table<DnsAuditLog>
           columns={columns}

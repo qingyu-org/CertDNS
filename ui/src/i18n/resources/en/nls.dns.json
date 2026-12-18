@@ -186,7 +186,6 @@
     "conflict": "The record was changed elsewhere. The list has been refreshed, please try again.",
     "sync_first": "Zone snapshot refreshed",
     "action_failed": "Operation failed",
-    "sync_pending_title": "Remote change applied, snapshot not refreshed",
     "sync_pending": "The remote change took effect, but refreshing the local snapshot failed ({{message}}). Click \"Sync\" later to refresh the list."
   },
   "form": {
@@ -334,7 +333,7 @@
   },
   "unmanage": {
     "confirm_title": "Unmanage domain",
-    "confirm_content": "Stop managing \"{{name}}\"?<br>This only removes the domain and its record snapshot from Qingyu CertDNS. <b>Domains and records at the provider are not deleted.</b>",
+    "confirm_content": "Stop managing \"{{name}}\"?<br>This only removes the domain and its record snapshot from CertDNS. <b>Domains and records at the provider are not deleted.</b>",
     "confirm_batch_title": "Unmanage domains",
     "confirm_batch_content": "Stop managing the selected {{num}} domains?<br>This only removes local management data. <b>Domains and records at the provider are not deleted.</b>",
     "succeeded": "Domain unmanaged",

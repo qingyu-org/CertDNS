@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { IconClock, IconDots, IconEdit, IconInfoCircle, IconPlus, IconRefresh, IconReload, IconRoute, IconTrash } from "@tabler/icons-react";
+import { IconClock, IconDots, IconEdit, IconListDetails, IconPlus, IconRefresh, IconReload, IconRoute, IconTrash } from "@tabler/icons-react";
 import { useRequest } from "ahooks";
 import {
   Alert,
@@ -13,11 +13,9 @@ import {
   Input,
   InputNumber,
   Modal,
-  Pagination,
   Select,
   Skeleton,
   Space,
-  Spin,
   Switch,
   Table,
   type TableProps,
@@ -26,23 +24,16 @@ import {
   Typography,
   theme,
 } from "antd";
-import { ClientResponseError } from "pocketbase";
 
-import {
-  DnsApiError,
-  type DnsRecordBatchOperation,
-  type ListRecordsParams,
-  batchRecords,
-  deleteRecord,
-  getDnsErrorMessage,
-  listRecords,
-  setRecordState,
-} from "@/api/dns";
+import { DnsApiError, type DnsRecordBatchOperation, type ListRecordsParams, batchRecords, deleteRecord, listRecords, setRecordState } from "@/api/dns";
+import DnsEmptyState from "@/components/dns/DnsEmptyState";
+import DnsMobileList from "@/components/dns/DnsMobileList";
 import RecordFormModal from "@/components/dns/RecordFormModal";
 import RecordTypeTag from "@/components/dns/RecordTypeTag";
-import Empty from "@/components/Empty";
+import Tips from "@/components/Tips";
 import { type DnsLine, type DnsProviderCapabilities, type DnsRecord, type DnsRecordBatchResult, type DnsZone } from "@/domain/dns";
 import { useIsMobile } from "@/hooks";
+import { isAbortError, unwrapErrMsg } from "@/utils/error";
 
 export interface DnsZoneRecordsTabProps {
   zone: DnsZone;
@@ -63,7 +54,7 @@ interface RecordFilters {
 
 const DnsZoneRecordsTab = ({ zone, capabilities, capsLoading, capsError, lines, onReloadCaps, onZoneChanged }: DnsZoneRecordsTabProps) => {
   const { t } = useTranslation();
-  const { modal, notification } = App.useApp();
+  const { message, modal, notification } = App.useApp();
   const { token: themeToken } = theme.useToken();
   const isMobile = useIsMobile();
 
@@ -106,7 +97,7 @@ const DnsZoneRecordsTab = ({ zone, capabilities, capsLoading, capsError, lines, 
     {
       refreshDeps: [zone.id, filters, page, pageSize, sortBy, sortOrder],
       onError: (err) => {
-        if (err instanceof ClientResponseError && err.isAbort) return;
+        if (isAbortError(err)) return;
       },
     }
   );
@@ -172,12 +163,9 @@ const DnsZoneRecordsTab = ({ zone, capabilities, capsLoading, capsError, lines, 
         ),
       });
     } else if (res.syncWarning) {
-      notification.warning({
-        title: t("dns.records.sync_pending_title"),
-        description: syncNote,
-      });
+      message.warning(syncNote);
     } else {
-      notification.success({ title: successTitle });
+      message.success(successTitle);
     }
   };
 
@@ -196,11 +184,11 @@ const DnsZoneRecordsTab = ({ zone, capabilities, capsLoading, capsError, lines, 
       reload();
     } catch (err) {
       if (err instanceof DnsApiError && err.key === "DNS_RECORD_CONFLICT") {
-        notification.warning({ title: t("dns.records.action_failed"), description: t("dns.records.conflict") });
+        message.warning(t("dns.records.conflict"));
         setSelectedRowKeys([]);
         reload();
       } else {
-        notification.error({ title: t("dns.records.action_failed"), description: getDnsErrorMessage(err) });
+        notification.error({ title: t("common.text.request_error"), description: unwrapErrMsg(err) });
       }
     } finally {
       setBatchBusy(false);
@@ -229,21 +217,18 @@ const DnsZoneRecordsTab = ({ zone, capabilities, capsLoading, capsError, lines, 
         try {
           const res = await deleteRecord(zone.id, record.id, record.fingerprint);
           if (res.syncWarning) {
-            notification.warning({
-              title: t("dns.records.sync_pending_title"),
-              description: t("dns.records.sync_pending", { message: res.syncWarning.message }),
-            });
+            message.warning(t("dns.records.sync_pending", { message: res.syncWarning.message }));
           } else {
-            notification.success({ title: t("dns.records.delete_succeeded") });
+            message.success(t("dns.records.delete_succeeded"));
           }
           reload();
         } catch (err) {
           if (err instanceof DnsApiError && err.key === "DNS_RECORD_CONFLICT") {
-            notification.warning({ title: t("dns.records.action_failed"), description: t("dns.records.conflict") });
+            message.warning(t("dns.records.conflict"));
             reload();
             return;
           }
-          notification.error({ title: t("dns.records.action_failed"), description: getDnsErrorMessage(err) });
+          notification.error({ title: t("common.text.request_error"), description: unwrapErrMsg(err) });
           throw err;
         }
       },
@@ -256,20 +241,17 @@ const DnsZoneRecordsTab = ({ zone, capabilities, capsLoading, capsError, lines, 
     try {
       const updated = await setRecordState(zone.id, record.id, enabled, record.fingerprint);
       if (updated.syncWarning) {
-        notification.warning({
-          title: t("dns.records.sync_pending_title"),
-          description: t("dns.records.sync_pending", { message: updated.syncWarning.message }),
-        });
+        message.warning(t("dns.records.sync_pending", { message: updated.syncWarning.message }));
       } else {
-        notification.success({ title: t("common.text.operation_succeeded") });
+        message.success(t("common.text.operation_succeeded"));
       }
       reload();
     } catch (err) {
       if (err instanceof DnsApiError && err.key === "DNS_RECORD_CONFLICT") {
-        notification.warning({ title: t("dns.records.action_failed"), description: t("dns.records.conflict") });
+        message.warning(t("dns.records.conflict"));
         reload();
       } else {
-        notification.error({ title: t("dns.records.action_failed"), description: getDnsErrorMessage(err) });
+        notification.error({ title: t("common.text.request_error"), description: unwrapErrMsg(err) });
       }
     } finally {
       setTogglingId("");
@@ -283,7 +265,7 @@ const DnsZoneRecordsTab = ({ zone, capabilities, capsLoading, capsError, lines, 
 
   const submitTtl = async () => {
     if (ttlValue === null || ttlValue === undefined || !Number.isInteger(Number(ttlValue)) || Number(ttlValue) <= 0) {
-      notification.warning({ title: t("dns.records.ttl_required") });
+      message.warning(t("dns.records.ttl_required"));
       return;
     }
     await executeBatch("set_ttl", Number(ttlValue));
@@ -518,36 +500,21 @@ const DnsZoneRecordsTab = ({ zone, capabilities, capsLoading, capsError, lines, 
   ];
   const sortValue = `${sortBy}:${sortOrder}`;
 
-  const recordsEmptyContent = loading ? (
-    <Skeleton active />
-  ) : error ? (
-    <Empty
-      description={getDnsErrorMessage(error)}
-      icon={<IconReload size={24} />}
-      title={t("common.text.nodata_failed")}
-      extra={
-        <Button icon={<IconReload size="1em" />} onClick={() => refresh()}>
-          {t("common.button.reload")}
-        </Button>
-      }
-    />
-  ) : hasActiveFilters ? (
-    <Empty
-      icon={<IconReload size={24} />}
-      title={t("common.text.nodata")}
-      description={t("common.text.nodata")}
-      extra={<Button onClick={resetFilters}>{t("dns.filter.reset")}</Button>}
-    />
-  ) : (
-    <Empty
-      icon={<IconPlus size={24} />}
-      title={t("dns.records.empty_title")}
+  const recordsEmptyContent = (
+    <DnsEmptyState
       description={t("dns.records.empty_description")}
+      error={error}
       extra={
         <Button icon={<IconPlus size="1em" />} type="primary" onClick={openCreateModal}>
           {t("dns.action.add_record")}
         </Button>
       }
+      filtered={hasActiveFilters}
+      icon={<IconListDetails size={24} />}
+      loading={loading}
+      title={t("dns.records.empty_title")}
+      onReset={resetFilters}
+      onRetry={() => refresh()}
     />
   );
 
@@ -767,46 +734,26 @@ const DnsZoneRecordsTab = ({ zone, capabilities, capsLoading, capsError, lines, 
         </Flex>
       )}
 
-      {!canNativeToggle && !recordHasReadOnlyOnly(rows) && (
-        <Flex align="center" gap={6}>
-          <IconInfoCircle size="1em" style={{ color: themeToken.colorTextTertiary }} />
-          <Typography.Text type="secondary" className="text-xs">
-            {t("dns.records.native_toggle_unsupported")}
-          </Typography.Text>
-        </Flex>
-      )}
+      {!canNativeToggle && !recordHasReadOnlyOnly(rows) && <Tips message={t("dns.records.native_toggle_unsupported")} />}
 
       {isMobile ? (
-        loading && rows.length === 0 ? (
-          <Card size="small">
-            <Skeleton active paragraph={{ rows: 4 }} />
-          </Card>
-        ) : rows.length > 0 ? (
-          <>
-            <Spin spinning={loading}>
-              <div className="flex flex-col gap-2">{rows.map(renderMobileRecordCard)}</div>
-            </Spin>
-            <Flex justify="center" className="pt-1">
-              <Pagination
-                current={page}
-                pageSize={pageSize}
-                total={total}
-                showSizeChanger={false}
-                showTotal={(count) => t("dns.table.total", { total: count })}
-                size="small"
-                onChange={(nextPage, nextSize) => {
-                  setSelectedRowKeys([]);
-                  setPage(nextPage);
-                  setPageSize(nextSize);
-                }}
-              />
-            </Flex>
-          </>
-        ) : (
-          <Card size="small" styles={{ body: { padding: "8px 12px" } }}>
-            {recordsEmptyContent}
-          </Card>
-        )
+        <DnsMobileList
+          empty={recordsEmptyContent}
+          getKey={(record) => record.id}
+          items={rows}
+          loading={loading}
+          pagination={{
+            current: page,
+            pageSize,
+            total,
+            onChange: (nextPage, nextSize) => {
+              setSelectedRowKeys([]);
+              setPage(nextPage);
+              setPageSize(nextSize);
+            },
+          }}
+          renderItem={renderMobileRecordCard}
+        />
       ) : (
         <Table<DnsRecord>
           columns={columns}

@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import {
-  IconAlertTriangle,
   IconArrowLeft,
   IconBell,
   IconCalendar,
@@ -14,15 +13,16 @@ import {
   IconReload,
   IconTrash,
 } from "@tabler/icons-react";
-import { App, Avatar, Button, Card, Dropdown, Flex, Skeleton, Space, Tabs, Tag, Typography, theme } from "antd";
+import { Alert, App, Avatar, Button, Card, Dropdown, Flex, Skeleton, Space, Tabs, Tag, Typography, theme } from "antd";
 
-import { getDnsErrorMessage, getZone, getZoneCapabilities, refreshZoneRDAP, syncZone, unmanageZones } from "@/api/dns";
+import { getZone, getZoneCapabilities, refreshZoneRDAP, syncZone, unmanageZones } from "@/api/dns";
 import { formatDateTime } from "@/components/dns/utils";
 import ZoneExpiryTag from "@/components/dns/ZoneExpiryTag";
 import Empty from "@/components/Empty";
 import { type DnsLine, type DnsProviderCapabilities, type DnsZone } from "@/domain/dns";
 import { accessProvidersMap } from "@/domain/provider";
 import { useDnsSidebarStore } from "@/stores/dns";
+import { unwrapErrMsg } from "@/utils/error";
 
 import DnsZoneAuditTab from "./DnsZoneAuditTab";
 import DnsZoneCertificatesTab from "./DnsZoneCertificatesTab";
@@ -36,7 +36,7 @@ const DnsZoneDetail = () => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const { t } = useTranslation();
-  const { modal, notification } = App.useApp();
+  const { message, modal, notification } = App.useApp();
   const { token: themeToken } = theme.useToken();
   const refreshSidebar = useDnsSidebarStore((s) => s.refresh);
 
@@ -65,7 +65,7 @@ const DnsZoneDetail = () => {
       setZone(data);
       setLoadError("");
     } catch (err) {
-      if (!silent) setLoadError(getDnsErrorMessage(err));
+      if (!silent) setLoadError(unwrapErrMsg(err));
     } finally {
       if (!silent) setLoading(false);
     }
@@ -80,7 +80,7 @@ const DnsZoneDetail = () => {
       setCapabilities(res.capabilities);
       setLines(res.lines ?? res.capabilities?.lines ?? []);
     } catch (err) {
-      setCapsError(getDnsErrorMessage(err));
+      setCapsError(unwrapErrMsg(err));
     } finally {
       setCapsLoading(false);
     }
@@ -110,11 +110,11 @@ const DnsZoneDetail = () => {
     setSyncing(true);
     try {
       await syncZone(zone.id);
-      notification.success({ title: t("dns.sync_result.succeeded") });
+      message.success(t("dns.sync_result.succeeded"));
       await loadZone(true);
       refreshSidebar();
     } catch (err) {
-      notification.error({ title: t("dns.sync_result.failed"), description: getDnsErrorMessage(err) });
+      notification.error({ title: t("common.text.request_error"), description: unwrapErrMsg(err) });
       await loadZone(true);
     } finally {
       setSyncing(false);
@@ -127,9 +127,9 @@ const DnsZoneDetail = () => {
     try {
       const updated = await refreshZoneRDAP(zone.id);
       setZone(updated);
-      notification.success({ title: t("dns.info.registration.rdap_succeeded") });
+      message.success(t("dns.info.registration.rdap_succeeded"));
     } catch (err) {
-      notification.error({ title: t("dns.info.registration.rdap_failed"), description: getDnsErrorMessage(err) });
+      notification.error({ title: t("common.text.request_error"), description: unwrapErrMsg(err) });
     } finally {
       setRefreshingRDAP(false);
     }
@@ -150,11 +150,11 @@ const DnsZoneDetail = () => {
       onOk: async () => {
         try {
           await unmanageZones([zone.id]);
-          notification.success({ title: t("dns.unmanage.succeeded") });
+          message.success(t("dns.unmanage.succeeded"));
           refreshSidebar();
           navigate("/dns", { replace: true });
         } catch (err) {
-          notification.error({ title: t("common.text.request_error"), description: getDnsErrorMessage(err) });
+          notification.error({ title: t("common.text.request_error"), description: unwrapErrMsg(err) });
           throw err;
         }
       },
@@ -341,19 +341,12 @@ const DnsZoneDetail = () => {
           </Flex>
 
           {zone.state === "sync_error" && zone.lastErrorKey && (
-            <Flex
-              align="flex-start"
-              className="mt-3 rounded-lg border px-3 py-2"
-              gap={8}
-              style={{
-                backgroundColor: themeToken.colorErrorBg,
-                borderColor: themeToken.colorErrorBorder,
-                color: themeToken.colorErrorText,
-              }}
-            >
-              <IconAlertTriangle className="mt-0.5 shrink-0" size="1em" />
-              <span className="min-w-0 text-[13px]/5 font-medium wrap-break-word">{t("dns.sync.error_with_key", { key: zone.lastErrorKey })}</span>
-            </Flex>
+            <Alert
+              className="mt-3"
+              showIcon
+              title={<span className="text-[13px]/5 font-medium wrap-break-word">{t("dns.sync.error_with_key", { key: zone.lastErrorKey })}</span>}
+              type="error"
+            />
           )}
         </Card>
 

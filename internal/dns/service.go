@@ -2,7 +2,6 @@ package dns
 
 import (
 	"context"
-	"database/sql"
 	"errors"
 	"fmt"
 	"sort"
@@ -18,19 +17,23 @@ import (
 
 type accessRepository interface {
 	GetById(ctx context.Context, id string) (*domain.Access, error)
+	ListActive(ctx context.Context) ([]*domain.Access, error)
+}
+
+type certificateRepository interface {
+	ListMetadata(ctx context.Context) ([]*domain.Certificate, error)
 }
 
 // DnsService orchestrates DNS management, snapshot syncing, audit logging and reminders.
 type DnsService struct {
-	repo             *DnsRepository
-	accessRepository accessRepository
-	now              func() time.Time
-	newProvider      func(providerKey string, config map[string]any) (Provider, error)
-	fetchRDAP        func(ctx context.Context, zoneName string) (*RegistrationInfo, error)
-	sendNotify       func(ctx context.Context, req *notify.SendNotificationRequest) error
-	findAccesses     func(ctx context.Context) ([]*domain.Access, error)
-	zoneSyncAudit    bool
-	syncLocks        sync.Map // zoneId -> *sync.Mutex
+	repo                  *DnsRepository
+	accessRepository      accessRepository
+	certificateRepository certificateRepository
+	now                   func() time.Time
+	newProvider           func(providerKey string, config map[string]any) (Provider, error)
+	fetchRDAP             func(ctx context.Context, zoneName string) (*RegistrationInfo, error)
+	sendNotify            func(ctx context.Context, req *notify.SendNotificationRequest) error
+	syncLocks             sync.Map // zoneId -> *sync.Mutex
 }
 
 // NewDnsService creates a DNS management service backed by SQLite.
@@ -41,50 +44,15 @@ func NewDnsService(repo *DnsRepository, accessRepo accessRepository) *DnsService
 	if accessRepo == nil {
 		accessRepo = repository.NewAccessRepository()
 	}
-	client := notify.NewClient()
 	return &DnsService{
-		repo:             repo,
-		accessRepository: accessRepo,
-		now:              func() time.Time { return time.Now().UTC() },
-		newProvider:      NewProvider,
-		fetchRDAP:        fetchRDAPRegistration,
-		sendNotify: func(ctx context.Context, req *notify.SendNotificationRequest) error {
-			_, err := client.SendNotification(ctx, req)
-			return err
-		},
-		findAccesses: findAllActiveAccesses,
+		repo:                  repo,
+		accessRepository:      accessRepo,
+		certificateRepository: repository.NewCertificateRepository(),
+		now:                   func() time.Time { return time.Now().UTC() },
+		newProvider:           NewProvider,
+		fetchRDAP:             fetchRDAPRegistration,
+		sendNotify:            notify.Send,
 	}
-}
-
-func findAllActiveAccesses(ctx context.Context) ([]*domain.Access, error) {
-	records, err := app.GetApp().FindAllRecords(domain.CollectionNameAccess)
-	if err != nil {
-		return nil, err
-	}
-	out := make([]*domain.Access, 0, len(records))
-	for _, record := range records {
-		if !record.GetDateTime("deleted").Time().IsZero() {
-			continue
-		}
-		cfg := map[string]any{}
-		_ = record.UnmarshalJSONField("config", &cfg)
-		if cfg == nil {
-			cfg = map[string]any{}
-		}
-		out = append(out, &domain.Access{
-			Meta: domain.Meta{
-				Id:        record.Id,
-				CreatedAt: record.GetDateTime("created").Time(),
-				UpdatedAt: record.GetDateTime("updated").Time(),
-			},
-			Name:     record.GetString("name"),
-			Provider: record.GetString("provider"),
-			Config:   cfg,
-			Reserve:  record.GetString("reserve"),
-		})
-	}
-	sort.Slice(out, func(i, j int) bool { return strings.ToLower(out[i].Name) < strings.ToLower(out[j].Name) })
-	return out, nil
 }
 
 func providerDisplayName(providerKey string) string {
@@ -100,20 +68,13 @@ func (s *DnsService) getAccess(ctx context.Context, accessID string) (*domain.Ac
 	}
 	access, err := s.accessRepository.GetById(ctx, accessID)
 	if err != nil {
-		if errors.Is(err, domain.ErrRecordNotFound) || errors.Is(err, sqlErrNoRows()) {
+		if errors.Is(err, domain.ErrRecordNotFound) {
 			return nil, NotFound("授权账户不存在或已删除")
 		}
 		return nil, err
 	}
 	return access, nil
 }
-
-func sqlErrNoRows() error {
-	// Kept as a helper so service tests can wrap repository errors.
-	return errNoRowsSentinel
-}
-
-var errNoRowsSentinel = errors.New("no rows")
 
 func (s *DnsService) providerFor(access *domain.Access) (Provider, ProviderCapabilities, error) {
 	if access == nil {
@@ -135,7 +96,7 @@ func (s *DnsService) providerFor(access *domain.Access) (Provider, ProviderCapab
 
 func (s *DnsService) accessMap(ctx context.Context) map[string]*domain.Access {
 	out := map[string]*domain.Access{}
-	accesses, err := s.findAccesses(ctx)
+	accesses, err := s.accessRepository.ListActive(ctx)
 	if err != nil {
 		return out
 	}
@@ -170,7 +131,7 @@ func (s *DnsService) Providers() []ProviderCapabilities {
 
 // ListAccounts returns eligible access records enriched with DNS management statistics.
 func (s *DnsService) ListAccounts(ctx context.Context) ([]DnsAccount, error) {
-	accesses, err := s.findAccesses(ctx)
+	accesses, err := s.accessRepository.ListActive(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -190,7 +151,6 @@ func (s *DnsService) ListAccounts(ctx context.Context) ([]DnsAccount, error) {
 	for _, z := range zones {
 		zoneCount[z.AccessID]++
 	}
-	now := s.now()
 	out := []DnsAccount{}
 	for _, access := range accesses {
 		def, ok := GetProviderDefinition(access.Provider)
@@ -225,13 +185,12 @@ func (s *DnsService) ListAccounts(ctx context.Context) ([]DnsAccount, error) {
 		}
 		out = append(out, item)
 	}
-	_ = now
 	return out, nil
 }
 
 // NotificationAccounts lists access records reserved for notifications.
 func (s *DnsService) NotificationAccounts(ctx context.Context) ([]NotificationAccount, error) {
-	accesses, err := s.findAccesses(ctx)
+	accesses, err := s.accessRepository.ListActive(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -356,7 +315,6 @@ func (s *DnsService) ManageZones(ctx context.Context, actor Actor, req ManageZon
 	}
 	result := &ZoneBatchResult{Operation: "manage", Items: []ZoneBatchItemResult{}}
 	seen := map[string]bool{}
-	managedCount := 0
 	for _, ref := range req.Zones {
 		refName := NormalizeZoneName(ref.Name)
 		ext := strings.TrimSpace(ref.ExternalID)
@@ -416,12 +374,10 @@ func (s *DnsService) ManageZones(ctx context.Context, actor Actor, req ManageZon
 			continue
 		}
 		result.Succeeded++
-		managedCount++
 		result.Items = append(result.Items, ZoneBatchItemResult{ZoneID: zone.ID, Name: name, Success: true})
 		s.recordAudit(ctx, &actor, DnsAuditLog{Action: "zone.manage", AccountID: access.Id, ZoneID: zone.ID, ZoneName: name, Result: "success", Detail: "纳管域名 " + name + "（" + providerDisplayName(providerDisplayForAccess(access)) + "）"})
 		// Best-effort initial sync; failures are reflected on the zone state.
 		_, _ = s.syncZoneInternal(ctx, actor, zone, "web")
-		_ = managedCount
 	}
 	return result, nil
 }
@@ -547,14 +503,10 @@ func (s *DnsService) syncZoneLocked(ctx context.Context, actor Actor, zone *DnsZ
 	}
 	access, err := s.accessRepository.GetById(ctx, zone.AccessID)
 	if err != nil {
-		msg := "授权账户不存在或已删除"
 		if !errors.Is(err, domain.ErrRecordNotFound) {
 			return fail(err)
 		}
-		apiErr := NotFound(msg)
-		_ = s.repo.UpdateZoneSyncFailure(ctx, zone.ID, apiErr.Key, now)
-		s.recordAudit(ctx, &actor, DnsAuditLog{Action: "zone.sync", AccountID: zone.AccessID, ZoneID: zone.ID, ZoneName: zone.Name, Source: source, Result: "failure", ErrorKey: apiErr.Key, ErrorMessage: apiErr.Message})
-		return nil, apiErr
+		return fail(NotFound("授权账户不存在或已删除"))
 	}
 	provider, caps, err := s.providerFor(access)
 	if err != nil {
@@ -978,8 +930,6 @@ func (s *DnsService) RefreshRDAP(ctx context.Context, actor Actor, zoneID string
 	return s.UpdateZone(ctx, actor, zoneID, UpdateZoneRequest{RefreshRDAP: true})
 }
 
-// DeleteRecordFromCache is kept private; see records.go for mutation operations.
-
 // Summary returns aggregate statistics for the DNS dashboard.
 func (s *DnsService) Summary(ctx context.Context) (*DnsSummary, error) {
 	all, err := s.repo.ListZones(ctx)
@@ -1073,27 +1023,14 @@ func (s *DnsService) ListZoneCertificates(ctx context.Context, zoneID string) ([
 	if err != nil {
 		return nil, err
 	}
-	rows, err := app.GetDB().NewQuery(`SELECT id, subjectName, subjectAltNames, issuerName, validityNotAfter, isRevoked, workflowRef FROM certificate WHERE deleted = '' ORDER BY validityNotAfter DESC`).
-		WithContext(ctx).Rows()
+	certificates, err := s.certificateRepository.ListMetadata(ctx)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
 	zoneName := NormalizeZoneName(zone.Name)
 	out := []RelatedCertificate{}
-	for rows.Next() {
-		var cert RelatedCertificate
-		var sans string
-		var notAfter, workflowRef sql.NullString
-		var revoked int
-		if err := rows.Scan(&cert.ID, &cert.SubjectName, &sans, &cert.IssuerName, &notAfter, &revoked, &workflowRef); err != nil {
-			return nil, err
-		}
-		cert.IsRevoked = revoked != 0
-		cert.WorkflowID = dbNullString(workflowRef)
-		cert.ValidityNotAfter = dbNullTime(notAfter)
-		names := splitCertNames(cert.SubjectName, sans)
-		cert.SubjectAltNames = names
+	for _, cert := range certificates {
+		names := splitCertNames(cert.SubjectName, cert.SubjectAltNames)
 		matched := []string{}
 		for _, n := range names {
 			norm := NormalizeZoneName(strings.TrimPrefix(n, "*."))
@@ -1104,10 +1041,32 @@ func (s *DnsService) ListZoneCertificates(ctx context.Context, zoneID string) ([
 		if len(matched) == 0 {
 			continue
 		}
-		cert.MatchedNames = matched
-		out = append(out, cert)
+		item := RelatedCertificate{
+			ID:              cert.Id,
+			SubjectName:     cert.SubjectName,
+			SubjectAltNames: names,
+			IssuerName:      cert.IssuerName,
+			IsRevoked:       cert.IsRevoked,
+			WorkflowID:      cert.WorkflowId,
+			MatchedNames:    matched,
+		}
+		if !cert.ValidityNotAfter.IsZero() {
+			notAfter := cert.ValidityNotAfter
+			item.ValidityNotAfter = &notAfter
+		}
+		out = append(out, item)
 	}
-	return out, rows.Err()
+	sort.SliceStable(out, func(i, j int) bool {
+		a, b := out[i].ValidityNotAfter, out[j].ValidityNotAfter
+		if a == nil {
+			return false
+		}
+		if b == nil {
+			return true
+		}
+		return a.After(*b)
+	})
+	return out, nil
 }
 
 func splitCertNames(subjectName, sans string) []string {

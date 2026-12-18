@@ -186,7 +186,6 @@
     "conflict": "记录已在别处被修改，列表已为您刷新，请重试。",
     "sync_first": "已刷新域名解析快照",
     "action_failed": "操作失败",
-    "sync_pending_title": "远端已生效，本地快照未刷新",
     "sync_pending": "远端变更已生效，但本地快照同步失败（{{message}}）。请稍后点击「同步」刷新列表。"
   },
   "form": {
@@ -334,7 +333,7 @@
   },
   "unmanage": {
     "confirm_title": "取消纳管域名",
-    "confirm_content": "确定要取消纳管「{{name}}」吗？<br>仅从 Qingyu CertDNS 中移除该域名及其解析快照，<b>不会删除服务商上的域名或解析记录</b>。",
+    "confirm_content": "确定要取消纳管「{{name}}」吗？<br>仅从 CertDNS 中移除该域名及其解析快照，<b>不会删除服务商上的域名或解析记录</b>。",
     "confirm_batch_title": "批量取消纳管",
     "confirm_batch_content": "确定要取消纳管选中的 {{num}} 个域名吗？<br>仅从本地移除纳管关系与快照，<b>不会删除服务商上的域名或解析记录</b>。",
     "succeeded": "已取消纳管",

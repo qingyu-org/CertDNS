@@ -3,8 +3,9 @@ import { useTranslation } from "react-i18next";
 import { IconBell, IconPlayerPlay } from "@tabler/icons-react";
 import { Alert, App, Button, Divider, Flex, Form, Modal, Select, Skeleton, Switch, Typography } from "antd";
 
-import { getDnsErrorMessage, getNotificationAccounts, getSettings, runMaintenance, updateSettings } from "@/api/dns";
+import { getNotificationAccounts, getSettings, runMaintenance, updateSettings } from "@/api/dns";
 import { type DnsMaintenanceResult, type DnsNotificationAccount, type DnsSettings } from "@/domain/dns";
+import { unwrapErrMsg } from "@/utils/error";
 
 export interface DnsSettingsModalProps {
   open: boolean;
@@ -23,7 +24,7 @@ const DEFAULT_THRESHOLDS = [30, 14, 7, 3, 1, 0];
 
 const DnsSettingsModal = ({ open, onOpenChange, onSaved, onMaintenanceFinished }: DnsSettingsModalProps) => {
   const { t } = useTranslation();
-  const { modal, notification } = App.useApp();
+  const { message, modal, notification } = App.useApp();
   const [formInst] = Form.useForm<SettingsFormValues>();
 
   const [loading, setLoading] = useState(false);
@@ -44,7 +45,7 @@ const DnsSettingsModal = ({ open, onOpenChange, onSaved, onMaintenanceFinished }
       setAccounts(notifAccounts);
       setSettings(loadedSettings);
     } catch (err) {
-      setLoadError(getDnsErrorMessage(err));
+      setLoadError(unwrapErrMsg(err));
     } finally {
       setLoading(false);
     }
@@ -90,11 +91,11 @@ const DnsSettingsModal = ({ open, onOpenChange, onSaved, onMaintenanceFinished }
         thresholdDays: thresholds,
         notificationAccessIds: values.notificationAccessIds ?? [],
       });
-      notification.success({ title: t("dns.settings.saved") });
+      message.success(t("dns.settings.saved"));
       onSaved?.(saved);
       onOpenChange(false);
     } catch (err) {
-      notification.error({ title: t("common.text.request_error"), description: getDnsErrorMessage(err) });
+      notification.error({ title: t("common.text.request_error"), description: unwrapErrMsg(err) });
     } finally {
       setSaving(false);
     }
@@ -114,8 +115,8 @@ const DnsSettingsModal = ({ open, onOpenChange, onSaved, onMaintenanceFinished }
           setMaintenanceResult(res);
           onMaintenanceFinished?.();
         } catch (err) {
-          setMaintenanceError(getDnsErrorMessage(err));
-          notification.error({ title: t("common.text.request_error"), description: getDnsErrorMessage(err) });
+          setMaintenanceError(unwrapErrMsg(err));
+          notification.error({ title: t("common.text.request_error"), description: unwrapErrMsg(err) });
         } finally {
           setRunning(false);
         }

@@ -2,7 +2,6 @@ package dns
 
 import (
 	"errors"
-	"fmt"
 )
 
 // APIError is a structured error returned by the DNS API.
@@ -20,10 +19,6 @@ func (e *APIError) Error() string {
 		return ""
 	}
 	return e.Message
-}
-
-func NewAPIError(status int, key, message string) *APIError {
-	return &APIError{Status: status, Key: key, Message: message}
 }
 
 func InvalidRequest(message string) *APIError {
@@ -165,12 +160,4 @@ func providerErrorDefaultMessage(key string) string {
 	default:
 		return "服务商请求失败"
 	}
-}
-
-// wrapError attaches context while preserving errors.As matching.
-func wrapError(err error, format string, args ...any) error {
-	if err == nil {
-		return nil
-	}
-	return fmt.Errorf(format+": %w", append(args, err)...)
 }

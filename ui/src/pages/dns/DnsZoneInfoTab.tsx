@@ -23,11 +23,13 @@ import {
 } from "antd";
 import dayjs, { type Dayjs } from "dayjs";
 
-import { getDnsErrorMessage, refreshZoneRDAP, updateZone } from "@/api/dns";
-import { daysRemainingText, formatDateTime } from "@/components/dns/utils";
+import { refreshZoneRDAP, updateZone } from "@/api/dns";
+import { daysRemainingText, expiryStateLabelKey, formatDateTime } from "@/components/dns/utils";
 import ZoneExpiryTag from "@/components/dns/ZoneExpiryTag";
+import Tips from "@/components/Tips";
 import { DNS_REGISTRATION_SOURCE_LABEL_KEYS, type DnsZone } from "@/domain/dns";
 import { useIsMobile } from "@/hooks";
+import { unwrapErrMsg } from "@/utils/error";
 
 export interface DnsZoneInfoTabProps {
   zone: DnsZone;
@@ -48,7 +50,7 @@ interface RegistrationFormValues {
 
 const DnsZoneInfoTab = ({ zone, onUpdated }: DnsZoneInfoTabProps) => {
   const { t } = useTranslation();
-  const { modal, notification } = App.useApp();
+  const { message, modal, notification } = App.useApp();
   const isMobile = useIsMobile();
 
   const [settingsForm] = Form.useForm<SettingsFormValues>();
@@ -95,13 +97,10 @@ const DnsZoneInfoTab = ({ zone, onUpdated }: DnsZoneInfoTabProps) => {
         reminderDays: values.reminderDays ?? 0,
         remark: values.remark ?? "",
       });
-      notification.success({ title: t("dns.info.registration.saved") });
+      message.success(t("dns.info.registration.saved"));
       onUpdated(updated);
     } catch (err) {
-      notification.error({ title: t("dns.records.action_failed"), description: getDnsErrorMessage(err) });
-      if (err && typeof err === "object" && "key" in err && (err as { key: string }).key === "DNS_ZONE_VERSION_CONFLICT") {
-        // The parent reloads the latest zone on tab interaction; keep the message visible.
-      }
+      notification.error({ title: t("common.text.request_error"), description: unwrapErrMsg(err) });
     } finally {
       setSavingSettings(false);
     }
@@ -127,10 +126,10 @@ const DnsZoneInfoTab = ({ zone, onUpdated }: DnsZoneInfoTabProps) => {
             },
       };
       const updated = await updateZone(zone.id, payload);
-      notification.success({ title: t("dns.info.registration.saved") });
+      message.success(t("dns.info.registration.saved"));
       onUpdated(updated);
     } catch (err) {
-      notification.error({ title: t("common.text.request_error"), description: getDnsErrorMessage(err) });
+      notification.error({ title: t("common.text.request_error"), description: unwrapErrMsg(err) });
     } finally {
       setSavingRegistration(false);
     }
@@ -140,10 +139,10 @@ const DnsZoneInfoTab = ({ zone, onUpdated }: DnsZoneInfoTabProps) => {
     setRefreshingRDAP(true);
     try {
       const updated = await refreshZoneRDAP(zone.id);
-      notification.success({ title: t("dns.info.registration.rdap_succeeded") });
+      message.success(t("dns.info.registration.rdap_succeeded"));
       onUpdated(updated);
     } catch (err) {
-      notification.error({ title: t("dns.info.registration.rdap_failed"), description: getDnsErrorMessage(err) });
+      notification.error({ title: t("common.text.request_error"), description: unwrapErrMsg(err) });
     } finally {
       setRefreshingRDAP(false);
     }
@@ -162,10 +161,10 @@ const DnsZoneInfoTab = ({ zone, onUpdated }: DnsZoneInfoTabProps) => {
             expectedVersion: zone.version,
             registration: { clear: true },
           });
-          notification.success({ title: t("dns.info.registration.saved") });
+          message.success(t("dns.info.registration.saved"));
           onUpdated(updated);
         } catch (err) {
-          notification.error({ title: t("common.text.request_error"), description: getDnsErrorMessage(err) });
+          notification.error({ title: t("common.text.request_error"), description: unwrapErrMsg(err) });
           throw err;
         } finally {
           setClearing(false);
@@ -260,9 +259,7 @@ const DnsZoneInfoTab = ({ zone, onUpdated }: DnsZoneInfoTabProps) => {
             <ZoneExpiryTag detailed zone={zone} />
             <Typography.Text type="secondary">
               {t("dns.info.registration.expiry_extra", {
-                state: t(
-                  `dns.expiry.${zone.expiryState === "ok" ? "ok" : zone.expiryState === "expired" ? "expired" : zone.expiryState === "within_7d" ? "within_7d" : zone.expiryState === "within_30d" ? "within_30d" : "unknown"}`
-                ),
+                state: t(expiryStateLabelKey(zone.expiryState)),
                 days: daysRemainingText(t, zone.registration ?? { source: "unknown", locked: false }, zone.expiryState),
               })}
             </Typography.Text>
@@ -280,7 +277,7 @@ const DnsZoneInfoTab = ({ zone, onUpdated }: DnsZoneInfoTabProps) => {
             <Descriptions.Item label={t("dns.info.registration.checked_at")}>{formatDateTime(zone.registration?.checkedAt)}</Descriptions.Item>
           </Descriptions>
 
-          {zone.registration?.locked && <Alert className="my-3" showIcon title={t("dns.info.registration.locked_help")} type="info" />}
+          {zone.registration?.locked && <Tips className="my-3" message={t("dns.info.registration.locked_help")} />}
 
           <Form<RegistrationFormValues> className="mt-3" form={registrationForm} layout="vertical" preserve={false}>
             <Row gutter={[16, 0]}>
