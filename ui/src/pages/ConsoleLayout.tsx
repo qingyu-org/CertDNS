@@ -133,19 +133,16 @@ const ConsoleLayout = () => {
               borderBottomColor: themeToken.colorBorderSecondary,
             }}
           >
-            <div className="absolute inset-0 z-0">
-              <div
-                className="size-full"
-                style={{
-                  backgroundImage:
-                    "linear-gradient(rgba(255, 255, 255, 0.063) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.063) 1px, transparent 1px)",
-                  backgroundSize: "20px 20px",
-                }}
-              >
-                <div className="size-full backdrop-blur-[1px]"></div>
-              </div>
-            </div>
-            <div className="flex size-full items-center justify-between overflow-hidden px-4">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 z-0"
+              style={{
+                backgroundImage:
+                  "linear-gradient(rgba(255, 255, 255, 0.063) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.063) 1px, transparent 1px)",
+                backgroundSize: "20px 20px",
+              }}
+            />
+            <div className="relative z-10 flex size-full items-center justify-between overflow-hidden px-4">
               <div className="flex min-w-0 items-center gap-2">
                 <SiderMenuDrawer trigger={<Button icon={<IconMenu2 size="1.25em" stroke="1.25" />} />} />
                 <div className="flex min-w-0 items-center gap-2">
