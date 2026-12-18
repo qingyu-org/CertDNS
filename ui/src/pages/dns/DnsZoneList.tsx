@@ -14,7 +14,7 @@ import {
   IconWorld,
 } from "@tabler/icons-react";
 import { useMount, useRequest } from "ahooks";
-import { App, Button, Card, Col, Dropdown, Flex, Input, Row, Select, Skeleton, Space, Statistic, Table, type TableProps, Tag, Typography } from "antd";
+import { App, Button, Card, Col, Dropdown, Flex, Input, Row, Select, Skeleton, Space, Statistic, Table, type TableProps, Tag, Typography, theme } from "antd";
 import { ClientResponseError } from "pocketbase";
 
 import { type ListZonesParams, getAccounts, getDnsErrorMessage, getSummary, listZones, refreshZoneRDAP, syncZones, unmanageZones } from "@/api/dns";
@@ -48,6 +48,7 @@ const DnsZoneList = () => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const { notification, modal } = App.useApp();
+  const { token: themeToken } = theme.useToken();
   const { appSettings: globalAppSettings } = useAppSettings();
 
   const refreshSidebar = useDnsSidebarStore((s) => s.refresh);
@@ -475,7 +476,7 @@ const DnsZoneList = () => {
       label: t("dns.summary.unknown"),
       value: summary?.expiryUnknown ?? 0,
       icon: <IconCalendar size="1.4em" />,
-      color: "var(--color-text-secondary)",
+      color: themeToken.colorTextSecondary,
       onClick: () => applyFilters({ expiry: DNS_EXPIRY_STATES.UNKNOWN }),
     },
     {
@@ -536,7 +537,6 @@ const DnsZoneList = () => {
                 className="h-full overflow-hidden"
                 hoverable={!!card.onClick}
                 size="small"
-                style={{ borderColor: "var(--color-border-secondary)" }}
                 styles={{ body: { padding: "12px 14px" } }}
                 onClick={card.onClick}
               >
@@ -625,7 +625,7 @@ const DnsZoneList = () => {
               className="rounded-md px-3 py-2"
               gap={8}
               justify="space-between"
-              style={{ backgroundColor: "var(--color-fill-quaternary)" }}
+              style={{ backgroundColor: themeToken.colorFillTertiary }}
               wrap
             >
               <Typography.Text strong>{t("dns.batch.selected", { num: selectedRowKeys.length })}</Typography.Text>
