@@ -172,7 +172,7 @@ const ZoneOnboardModal = ({ open, initialAccessId, onOpenChange, onManaged }: Zo
       render: (_, record) =>
         record.managed ? (
           <Flex align="center" gap={6} justify="flex-end">
-            <Tag bordered={false} color="success">
+            <Tag variant="filled" color="success">
               {t("dns.onboard.managed_tag")}
             </Tag>
             {record.zoneId && (
@@ -368,7 +368,7 @@ const ZoneOnboardModal = ({ open, initialAccessId, onOpenChange, onManaged }: Zo
     <Modal
       destroyOnHidden
       footer={footer}
-      maskClosable={!managing}
+      mask={{ closable: !managing }}
       open={open}
       title={t("dns.onboard.title")}
       width={780}

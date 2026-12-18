@@ -136,7 +136,7 @@ const DnsSettingsModal = ({ open, onOpenChange, onSaved, onMaintenanceFinished }
           </Button>
         </Flex>
       }
-      maskClosable={!saving}
+      mask={{ closable: !saving }}
       open={open}
       title={
         <Flex align="center" gap={8}>
