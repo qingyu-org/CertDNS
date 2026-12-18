@@ -133,7 +133,12 @@ const RootApp = () => {
           colorSuccess: browserTheme === "dark" ? "#56d364" : "#1a7f37",
           colorWarning: browserTheme === "dark" ? "#e3b341" : "#b45309",
           colorError: browserTheme === "dark" ? "#ff7b72" : "#d1242f",
+          colorTextSecondary: browserTheme === "dark" ? "#b1bac4" : "#57606a",
+          colorTextTertiary: browserTheme === "dark" ? "#8b949e" : "#6e7781",
           ...semanticColorTokensMap[browserTheme === "dark" ? "dark" : "light"],
+          borderRadius: 8,
+          borderRadiusLG: 12,
+          borderRadiusSM: 6,
 
           /* @see https://tailwindcss.com/docs/responsive-design#overview */
           screenXS: 30 * 16,
