@@ -29,6 +29,15 @@
     ---twColorSuccess: #1a7f37;
     ---twColorWarning: #b45309;
     ---twColorError: #d1242f;
+
+    /* DNS record type accent palette (AA contrast on tinted pills in light mode). */
+    --dns-type-blue: #0550ae;
+    --dns-type-purple: #6f42c1;
+    --dns-type-green: #116329;
+    --dns-type-amber: #7d4e00;
+    --dns-type-red: #b42318;
+    --dns-type-cyan: #0f6b73;
+    --dns-type-gray: #57606a;
   }
 
   .dark {
@@ -39,6 +48,14 @@
     ---twColorSuccess: #56d364;
     ---twColorWarning: #e3b341;
     ---twColorError: #ff7b72;
+
+    --dns-type-blue: #79c0ff;
+    --dns-type-purple: #d2a8ff;
+    --dns-type-green: #56d364;
+    --dns-type-amber: #e3b341;
+    --dns-type-red: #ff7b72;
+    --dns-type-cyan: #56d4dd;
+    --dns-type-gray: #b1bac4;
   }
 }
 
