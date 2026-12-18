@@ -1,7 +1,7 @@
 {
   "$ns": "dns",
   "menu": {
-    "overview": "All domains",
+    "overview": "Overview",
     "heading": "Managed domains",
     "more": "View all domains"
   },

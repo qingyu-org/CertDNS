@@ -9,6 +9,7 @@ import {
   IconHelpCircle,
   IconHierarchy3,
   IconHome,
+  IconLayoutDashboard,
   IconLayoutSidebarLeftCollapse,
   IconLayoutSidebarRightCollapse,
   IconMenu2,
@@ -24,6 +25,7 @@ import AppVersion from "@/components/AppVersion";
 import { expiryStateDotClass } from "@/components/dns/utils";
 import Show from "@/components/Show";
 import { APP_DOCUMENT_URL, APP_REPO_URL } from "@/domain/app";
+import { accessProvidersMap } from "@/domain/provider";
 import { useTriggerElement } from "@/hooks";
 import { getAuthStore } from "@/repository/admin";
 import { useDnsSidebarStore } from "@/stores/dns";
@@ -144,10 +146,14 @@ const ConsoleLayout = () => {
               </div>
             </div>
             <div className="flex size-full items-center justify-between overflow-hidden px-4">
-              <div className="flex items-center gap-4">
+              <div className="flex min-w-0 items-center gap-2">
                 <SiderMenuDrawer trigger={<Button icon={<IconMenu2 size="1.25em" stroke="1.25" />} />} />
+                <div className="flex min-w-0 items-center gap-2">
+                  <img alt="" className="size-7 shrink-0 rounded-lg object-cover ring-1 ring-black/5 dark:ring-white/10" src={withBasePath("/logo.svg")} />
+                  <span className="truncate text-sm font-semibold tracking-tight">清羽 CertDNS</span>
+                </div>
               </div>
-              <div className="flex size-full grow items-center justify-end gap-4 overflow-hidden">
+              <div className="flex min-w-0 grow items-center justify-end gap-2 overflow-hidden sm:gap-4">
                 <AppTheme.Dropdown>
                   <Button icon={<AppTheme.Icon size="1.25em" stroke="1.25" />} />
                 </AppTheme.Dropdown>
@@ -177,6 +183,8 @@ const SiderMenu = memo(({ collapsed, onSelect }: { collapsed?: boolean; onSelect
 
   const { t } = useTranslation();
 
+  const { token: themeToken } = theme.useToken();
+
   const zones = useDnsSidebarStore((s) => s.zones);
   const sidebarLoaded = useDnsSidebarStore((s) => s.loaded);
   const refreshSidebar = useDnsSidebarStore((s) => s.refresh);
@@ -197,25 +205,61 @@ const SiderMenu = memo(({ collapsed, onSelect }: { collapsed?: boolean; onSelect
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location.pathname]);
 
+  const MAX_SIDEBAR_ZONES = 8;
+  const activeZoneId = location.pathname.startsWith("/dns/") ? location.pathname.slice("/dns/".length) : "";
+  const sidebarZones = zones.slice(0, MAX_SIDEBAR_ZONES);
+  if (activeZoneId && !sidebarZones.some((zone) => zone.id === activeZoneId)) {
+    const activeZone = zones.find((zone) => zone.id === activeZoneId);
+    if (activeZone) {
+      sidebarZones.splice(MAX_SIDEBAR_ZONES - 1, 1, activeZone);
+    }
+  }
+
   const dnsChildren: NonNullable<MenuProps["items"]> = [
     {
       key: MENU_KEY_DNS,
-      label: t("dns.menu.overview"),
-    },
-    ...zones.slice(0, 12).map((zone) => ({
-      key: `/dns/${zone.id}`,
-      label: (
-        <span className="flex min-w-0 items-center gap-2" title={zone.name}>
-          <span className={`inline-block size-1.5 shrink-0 rounded-full ${expiryStateDotClass(zone.expiryState)}`} />
-          <span className="truncate">{zone.name}</span>
+      icon: (
+        <span className="anticon scale-125" role="img">
+          <IconLayoutDashboard size="1em" />
         </span>
       ),
-    })),
-    ...(zones.length > 12
+      label: t("dns.menu.overview"),
+    },
+    ...sidebarZones.map((zone) => {
+      const providerIcon = accessProvidersMap.get(zone.accessProvider)?.icon;
+      return {
+        key: `/dns/${zone.id}`,
+        icon: providerIcon ? (
+          <span className="anticon" role="img">
+            <img alt="" className="size-4 object-contain" src={providerIcon} />
+          </span>
+        ) : (
+          <span className="anticon" role="img">
+            <IconWorld size="1em" />
+          </span>
+        ),
+        label: (
+          <span className="flex min-w-0 items-center gap-2" title={`${zone.name} · ${zone.providerName || zone.accessProvider}`}>
+            <span className="truncate">{zone.name}</span>
+            <span className={`inline-block size-1.5 shrink-0 rounded-full ${expiryStateDotClass(zone.expiryState)}`} />
+          </span>
+        ),
+      };
+    }),
+    ...(zones.length > MAX_SIDEBAR_ZONES
       ? [
           {
             key: "dns-more",
-            label: <span className="text-xs opacity-70">{t("dns.menu.more")}</span>,
+            icon: (
+              <span className="anticon" role="img">
+                <IconWorld size="1em" />
+              </span>
+            ),
+            label: (
+              <span className="text-xs" style={{ color: themeToken.colorTextTertiary }}>
+                {t("dns.menu.more")}
+              </span>
+            ),
           },
         ]
       : []),
@@ -251,7 +295,19 @@ const SiderMenu = memo(({ collapsed, onSelect }: { collapsed?: boolean; onSelect
         <IconWorld size="1em" />
       </span>
     ),
-    label: t("dns.page.heading"),
+    label: (
+      <span className="flex min-w-0 flex-1 items-center justify-between gap-2">
+        <span className="truncate">{t("dns.page.heading")}</span>
+        {!collapsed && zones.length > 0 && (
+          <span
+            className="shrink-0 rounded-full px-1.5 text-[11px]/4 font-normal tabular-nums"
+            style={{ backgroundColor: themeToken.colorFillTertiary, color: themeToken.colorTextTertiary }}
+          >
+            {zones.length}
+          </span>
+        )}
+      </span>
+    ),
     children: dnsChildren,
     onTitleClick: () => {
       if (location.pathname !== MENU_KEY_DNS) {
@@ -302,13 +358,31 @@ const SiderMenu = memo(({ collapsed, onSelect }: { collapsed?: boolean; onSelect
 
   return (
     <>
-      <div className="h-[64px] w-full overflow-hidden px-3 py-2 max-md:py-0">
-        <div className={`flex size-full items-center gap-2 ${collapsed ? "justify-center" : "justify-start"}`}>
-          <img src={withBasePath("/logo.svg")} className="size-9 shrink-0" />
+      <div
+        className={`flex h-[72px] w-full shrink-0 items-center overflow-hidden px-2 ${collapsed ? "justify-center" : ""}`}
+        title={collapsed ? "清羽 CertDNS · SSL 证书与域名解析" : undefined}
+      >
+        <div className={`flex min-w-0 items-center ${collapsed ? "justify-center" : "w-full gap-2.5 px-1.5"}`}>
+          <div className="relative size-10 shrink-0">
+            <div className="absolute inset-0 rounded-xl bg-orange-500/20 blur-md" aria-hidden="true" />
+            <img
+              alt="清羽 CertDNS"
+              className="relative size-10 rounded-xl object-cover shadow-sm ring-1 ring-black/5 dark:ring-white/10"
+              src={withBasePath("/logo.svg")}
+            />
+          </div>
           <Show when={!collapsed}>
-            <div className="flex min-w-0 flex-1 flex-col leading-tight">
-              <span className="truncate text-sm font-semibold">Qingyu CertDNS</span>
-              <AppVersion.LinkButton className="truncate text-xs" />
+            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <div className="flex min-w-0 items-center justify-between gap-1.5">
+                <span className="truncate text-[15px]/5 font-semibold tracking-tight">清羽 CertDNS</span>
+                <AppVersion.LinkButton
+                  className="shrink-0 rounded-full border border-solid px-1.5 text-[10px]/4 font-normal"
+                  style={{ borderColor: themeToken.colorBorderSecondary, color: themeToken.colorTextSecondary }}
+                />
+              </div>
+              <span className="truncate text-[11px]/4" style={{ color: themeToken.colorTextTertiary }}>
+                SSL 证书 · 域名解析
+              </span>
             </div>
           </Show>
         </div>
