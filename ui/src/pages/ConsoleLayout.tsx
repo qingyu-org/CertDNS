@@ -103,7 +103,7 @@ const ConsoleLayout = () => {
                     onClick: handleLogoutClick,
                   },
                 ]}
-                mode="vertical"
+                mode="inline"
                 selectable={false}
               />
             </div>
@@ -150,7 +150,7 @@ const ConsoleLayout = () => {
                 <SiderMenuDrawer trigger={<Button icon={<IconMenu2 size="1.25em" stroke="1.25" />} />} />
                 <div className="flex min-w-0 items-center gap-2">
                   <img alt="" className="size-7 shrink-0 rounded-lg object-cover ring-1 ring-black/5 dark:ring-white/10" src={withBasePath("/logo.svg")} />
-                  <span className="truncate text-sm font-semibold tracking-tight">清羽 CertDNS</span>
+                  <span className="truncate text-sm font-semibold tracking-tight">CertDNS</span>
                 </div>
               </div>
               <div className="flex min-w-0 grow items-center justify-end gap-2 overflow-hidden sm:gap-4">
@@ -360,13 +360,13 @@ const SiderMenu = memo(({ collapsed, onSelect }: { collapsed?: boolean; onSelect
     <>
       <div
         className={`flex h-[72px] w-full shrink-0 items-center overflow-hidden px-2 ${collapsed ? "justify-center" : ""}`}
-        title={collapsed ? "清羽 CertDNS · SSL 证书与域名解析" : undefined}
+        title={collapsed ? "CertDNS · 清羽证书 · 域名解析" : undefined}
       >
         <div className={`flex min-w-0 items-center ${collapsed ? "justify-center" : "w-full gap-2.5 px-1.5"}`}>
           <div className="relative size-10 shrink-0">
             <div className="absolute inset-0 rounded-xl bg-orange-500/20 blur-md" aria-hidden="true" />
             <img
-              alt="清羽 CertDNS"
+              alt="CertDNS"
               className="relative size-10 rounded-xl object-cover shadow-sm ring-1 ring-black/5 dark:ring-white/10"
               src={withBasePath("/logo.svg")}
             />
@@ -374,14 +374,14 @@ const SiderMenu = memo(({ collapsed, onSelect }: { collapsed?: boolean; onSelect
           <Show when={!collapsed}>
             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
               <div className="flex min-w-0 items-center justify-between gap-1.5">
-                <span className="truncate text-[15px]/5 font-semibold tracking-tight">清羽 CertDNS</span>
+                <span className="truncate text-base/5 font-semibold tracking-tight">CertDNS</span>
                 <AppVersion.LinkButton
                   className="shrink-0 rounded-full border border-solid px-1.5 text-[10px]/4 font-normal"
                   style={{ borderColor: themeToken.colorBorderSecondary, color: themeToken.colorTextSecondary }}
                 />
               </div>
               <span className="truncate text-[11px]/4" style={{ color: themeToken.colorTextTertiary }}>
-                SSL 证书 · 域名解析
+                清羽证书 · 域名解析
               </span>
             </div>
           </Show>
