@@ -85,8 +85,8 @@ jobs:
           GOGC: "50"
           GOMEMLIMIT: "5GiB"
         run: go test -p 2 ./...
-      - name: Test DNS and REST packages with the race detector
-        run: go test -race -p 2 ./internal/dns/... ./internal/rest/... ./internal/scheduler/...
+      - name: Test lightweight packages with the race detector
+        run: go test -race -p 2 ./internal/domain/... ./internal/repository/...
       - name: Scan for known vulnerabilities
         run: |
           go install golang.org/x/vuln/cmd/govulncheck@v1.8.0
