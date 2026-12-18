@@ -1,7 +1,7 @@
 {
   "$ns": "dns",
   "menu": {
-    "overview": "全部域名",
+    "overview": "域名总览",
     "heading": "纳管域名",
     "more": "查看全部域名"
   },
