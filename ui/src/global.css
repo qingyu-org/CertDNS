@@ -24,21 +24,21 @@
   :root {
     ---twColorBackground: #ffffff;
     ---twColorForeground: #141414;
-    ---twColorPrimary: #f97316;
-    ---twColorInfo: #478ce6;
-    ---twColorSuccess: #59ab5c;
-    ---twColorWarning: #daa93e;
-    ---twColorError: #e5534b;
+    ---twColorPrimary: #ea580c;
+    ---twColorInfo: #0969da;
+    ---twColorSuccess: #1a7f37;
+    ---twColorWarning: #b45309;
+    ---twColorError: #d1242f;
   }
 
   .dark {
     ---twColorBackground: #17191c;
     ---twColorForeground: #fafaf9;
-    ---twColorPrimary: #ea580c;
-    ---twColorInfo: #0969da;
-    ---twColorSuccess: #1a7f37;
-    ---twColorWarning: #eac54f;
-    ---twColorError: #d1242f;
+    ---twColorPrimary: #f97316;
+    ---twColorInfo: #79c0ff;
+    ---twColorSuccess: #56d364;
+    ---twColorWarning: #e3b341;
+    ---twColorError: #ff7b72;
   }
 }
 

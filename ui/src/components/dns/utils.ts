@@ -9,7 +9,7 @@ export const expiryStateColor = (state?: string | null): string => {
     case DNS_EXPIRY_STATES.WITHIN_7D:
       return "warning";
     case DNS_EXPIRY_STATES.WITHIN_30D:
-      return "gold";
+      return "processing";
     case DNS_EXPIRY_STATES.OK:
       return "success";
     default:
@@ -37,8 +37,9 @@ export const expiryStateDotClass = (state?: string | null): string => {
     case DNS_EXPIRY_STATES.EXPIRED:
       return "bg-error";
     case DNS_EXPIRY_STATES.WITHIN_7D:
-    case DNS_EXPIRY_STATES.WITHIN_30D:
       return "bg-warning";
+    case DNS_EXPIRY_STATES.WITHIN_30D:
+      return "bg-info";
     case DNS_EXPIRY_STATES.OK:
       return "bg-success";
     default:

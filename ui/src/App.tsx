@@ -25,6 +25,82 @@ const antdThemesMap: Record<string, ThemeConfig> = {
   ["dark"]: { algorithm: theme.darkAlgorithm },
 };
 
+/**
+ * Ant Design derives pastel status backgrounds from the seed colors with a
+ * color generator that produces muddy, low-contrast tones for the GitHub-like
+ * palette used here (for example success becomes a grey-green in light mode).
+ * Keep the brand seeds and override the semantic surface tokens explicitly so
+ * status tags, alerts and badges stay readable in both themes.
+ */
+const semanticColorTokensMap: Record<"light" | "dark", NonNullable<ThemeConfig["token"]>> = {
+  light: {
+    colorSuccessBg: "#dafbe1",
+    colorSuccessBgHover: "#b7ebc2",
+    colorSuccessBorder: "#aceebb",
+    colorSuccessBorderHover: "#7bdc93",
+    colorSuccessText: "#116329",
+    colorSuccessTextHover: "#116329",
+    colorSuccessTextActive: "#073d19",
+    colorWarningBg: "#fff8c5",
+    colorWarningBgHover: "#ffefb0",
+    colorWarningBorder: "#eac54f",
+    colorWarningBorderHover: "#d4a72c",
+    colorWarningText: "#7d4e00",
+    colorWarningTextHover: "#7d4e00",
+    colorWarningTextActive: "#5c3800",
+    colorErrorBg: "#ffebe9",
+    colorErrorBgHover: "#ffd8d4",
+    colorErrorBorder: "#ffb3ad",
+    colorErrorBorderHover: "#ff8f8a",
+    colorErrorText: "#b42318",
+    colorErrorTextHover: "#9a1c12",
+    colorErrorTextActive: "#7a140c",
+    colorInfoBg: "#ddf4ff",
+    colorInfoBgHover: "#c7e9ff",
+    colorInfoBorder: "#80ccff",
+    colorInfoBorderHover: "#60b8ff",
+    colorInfoText: "#0550ae",
+    colorInfoTextHover: "#0969da",
+    colorInfoTextActive: "#033d82",
+    colorPrimaryBg: "#fff3e6",
+    colorPrimaryBorder: "#ffbd87",
+    colorPrimaryText: "#b43e00",
+  },
+  dark: {
+    colorSuccessBg: "#12261e",
+    colorSuccessBgHover: "#183323",
+    colorSuccessBorder: "#2b5a3a",
+    colorSuccessBorderHover: "#3a764d",
+    colorSuccessText: "#56d364",
+    colorSuccessTextHover: "#7ee787",
+    colorSuccessTextActive: "#3fb950",
+    colorWarningBg: "#2a2110",
+    colorWarningBgHover: "#382c14",
+    colorWarningBorder: "#5c4813",
+    colorWarningBorderHover: "#7a6019",
+    colorWarningText: "#e3b341",
+    colorWarningTextHover: "#f2cc60",
+    colorWarningTextActive: "#d29922",
+    colorErrorBg: "#2d1517",
+    colorErrorBgHover: "#3a1b1e",
+    colorErrorBorder: "#6e2424",
+    colorErrorBorderHover: "#8f3030",
+    colorErrorText: "#ff7b72",
+    colorErrorTextHover: "#ffa198",
+    colorErrorTextActive: "#f85149",
+    colorInfoBg: "#121d2f",
+    colorInfoBgHover: "#18263c",
+    colorInfoBorder: "#1f3b66",
+    colorInfoBorderHover: "#2b4f86",
+    colorInfoText: "#79c0ff",
+    colorInfoTextHover: "#a5d6ff",
+    colorInfoTextActive: "#58a6ff",
+    colorPrimaryBg: "#3a1c0a",
+    colorPrimaryBorder: "#7a3b12",
+    colorPrimaryText: "#ffa657",
+  },
+};
+
 const RootApp = () => {
   const { theme: browserTheme } = useBrowserTheme();
 
@@ -53,10 +129,11 @@ const RootApp = () => {
           colorTextBase: browserTheme === "dark" ? "#fafaf9" : "#141414",
           colorPrimary: browserTheme === "dark" ? "#f97316" : "#ea580c",
           colorLink: browserTheme === "dark" ? "#f97316" : "#ea580c",
-          colorInfo: browserTheme === "dark" ? "#478be6" : "#0969da",
-          colorSuccess: browserTheme === "dark" ? "#57ab5a" : "#1a7f37",
-          colorWarning: browserTheme === "dark" ? "#daaa3f" : "#eac54f",
-          colorError: browserTheme === "dark" ? "#e5534b" : "#d1242f",
+          colorInfo: browserTheme === "dark" ? "#79c0ff" : "#0969da",
+          colorSuccess: browserTheme === "dark" ? "#56d364" : "#1a7f37",
+          colorWarning: browserTheme === "dark" ? "#e3b341" : "#b45309",
+          colorError: browserTheme === "dark" ? "#ff7b72" : "#d1242f",
+          ...semanticColorTokensMap[browserTheme === "dark" ? "dark" : "light"],
 
           /* @see https://tailwindcss.com/docs/responsive-design#overview */
           screenXS: 30 * 16,
