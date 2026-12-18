@@ -1,19 +1,23 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { IconDots, IconEdit, IconPlus, IconRefresh, IconReload, IconTrash } from "@tabler/icons-react";
+import { IconClock, IconDots, IconEdit, IconInfoCircle, IconPlus, IconRefresh, IconReload, IconRoute, IconTrash } from "@tabler/icons-react";
 import { useRequest } from "ahooks";
 import {
   Alert,
   App,
   Button,
+  Card,
+  Checkbox,
   Dropdown,
   Flex,
   Input,
   InputNumber,
   Modal,
+  Pagination,
   Select,
   Skeleton,
   Space,
+  Spin,
   Switch,
   Table,
   type TableProps,
@@ -35,8 +39,11 @@ import {
   setRecordState,
 } from "@/api/dns";
 import RecordFormModal from "@/components/dns/RecordFormModal";
+import { recordTypeAccent } from "@/components/dns/recordTypes";
+import RecordTypeTag from "@/components/dns/RecordTypeTag";
 import Empty from "@/components/Empty";
 import { type DnsLine, type DnsProviderCapabilities, type DnsRecord, type DnsRecordBatchResult, type DnsZone } from "@/domain/dns";
+import { useIsMobile } from "@/hooks";
 
 export interface DnsZoneRecordsTabProps {
   zone: DnsZone;
@@ -59,6 +66,7 @@ const DnsZoneRecordsTab = ({ zone, capabilities, capsLoading, capsError, lines, 
   const { t } = useTranslation();
   const { modal, notification } = App.useApp();
   const { token: themeToken } = theme.useToken();
+  const isMobile = useIsMobile();
 
   const [filters, setFilters] = useState<RecordFilters>({ keyword: "", type: "", lineId: "", status: "" });
   const [searchInput, setSearchInput] = useState("");
@@ -292,6 +300,36 @@ const DnsZoneRecordsTab = ({ zone, capabilities, capsLoading, capsError, lines, 
     return record.value;
   };
 
+  const renderRecordActions = (record: DnsRecord) =>
+    record.readOnly ? (
+      <Tooltip title={t("dns.records.readonly_tip")}>
+        <Button disabled icon={<IconEdit size="1.1em" />} type="text" />
+      </Tooltip>
+    ) : (
+      <Dropdown
+        menu={{
+          items: [
+            {
+              key: "edit",
+              icon: <IconEdit size="1em" />,
+              label: t("common.button.edit"),
+              onClick: () => openEditModal(record),
+            },
+            {
+              key: "delete",
+              danger: true,
+              icon: <IconTrash size="1em" />,
+              label: t("common.button.delete"),
+              onClick: () => confirmDelete(record),
+            },
+          ],
+        }}
+        trigger={["click"]}
+      >
+        <Button icon={<IconDots size="1.25em" />} type="text" />
+      </Dropdown>
+    );
+
   const showLine = !!capabilities?.supportsLine;
   const showRemark = !!capabilities?.supportsRemark;
   const canNativeToggle = !!capabilities?.supportsNativeToggle;
@@ -309,7 +347,7 @@ const DnsZoneRecordsTab = ({ zone, capabilities, capsLoading, capsError, lines, 
             <Typography.Text className="font-mono font-medium">{record.name || "@"}</Typography.Text>
             {record.readOnly && (
               <Tooltip title={record.readOnlyReason || t("dns.records.readonly_reason_default")}>
-                <Tag bordered={false} color="default" className="m-0">
+                <Tag variant="filled" color="default" className="m-0">
                   {t("dns.table.readonly")}
                 </Tag>
               </Tooltip>
@@ -326,14 +364,12 @@ const DnsZoneRecordsTab = ({ zone, capabilities, capsLoading, capsError, lines, 
       title: t("dns.table.type"),
       sorter: true,
       sortOrder: sortBy === "type" ? (sortOrder === "asc" ? "ascend" : "descend") : undefined,
-      width: 96,
+      width: 104,
       render: (_, record) => (
-        <Space orientation="vertical" size={2}>
-          <Tag className="m-0 font-mono" color="processing">
-            {record.type}
-          </Tag>
+        <Space orientation="vertical" size={4}>
+          <RecordTypeTag type={record.type} />
           {capabilities?.supportsProxied && record.proxiable && (
-            <Tag bordered={false} className="m-0" color={record.proxied ? "warning" : "default"}>
+            <Tag variant="filled" className="m-0" color={record.proxied ? "warning" : "default"}>
               {record.proxied ? t("dns.records.proxied") : t("dns.records.dns_only")}
             </Tag>
           )}
@@ -367,7 +403,10 @@ const DnsZoneRecordsTab = ({ zone, capabilities, capsLoading, capsError, lines, 
       width: 120,
       render: (_, record) => (
         <Tooltip title={record.lineId}>
-          <Typography.Text ellipsis>{record.lineName || record.lineId || "—"}</Typography.Text>
+          <Flex align="center" className="min-w-0" gap={4}>
+            <IconRoute className="shrink-0" size={13} style={{ color: themeToken.colorTextTertiary }} />
+            <Typography.Text ellipsis>{record.lineName || record.lineId || "—"}</Typography.Text>
+          </Flex>
         </Tooltip>
       ),
     });
@@ -384,10 +423,10 @@ const DnsZoneRecordsTab = ({ zone, capabilities, capsLoading, capsError, lines, 
       render: (_, record) =>
         record.ttl === 1 && capabilities?.supportsAutoTtl ? (
           <Tooltip title={t("dns.records.ttl_auto_hint")}>
-            <Tag bordered={false}>{t("dns.table.autottl")}</Tag>
+            <Tag variant="filled">{t("dns.table.autottl")}</Tag>
           </Tooltip>
         ) : (
-          <Typography.Text>{record.ttl}</Typography.Text>
+          <Typography.Text className="tabular-nums">{record.ttl}</Typography.Text>
         ),
     },
     {
@@ -398,7 +437,7 @@ const DnsZoneRecordsTab = ({ zone, capabilities, capsLoading, capsError, lines, 
         if (record.readOnly) {
           return (
             <Tooltip title={record.readOnlyReason || t("dns.records.readonly_reason_default")}>
-              <Tag bordered={false}>{t("dns.table.readonly")}</Tag>
+              <Tag variant="filled">{t("dns.table.readonly")}</Tag>
             </Tooltip>
           );
         }
@@ -415,7 +454,7 @@ const DnsZoneRecordsTab = ({ zone, capabilities, capsLoading, capsError, lines, 
           );
         }
         return (
-          <Tag bordered={false} color={record.enabled ? "success" : "default"}>
+          <Tag variant="filled" color={record.enabled ? "success" : "default"}>
             {record.enabled ? t("dns.table.enabled") : t("dns.table.disabled")}
           </Tag>
         );
@@ -443,35 +482,7 @@ const DnsZoneRecordsTab = ({ zone, capabilities, capsLoading, capsError, lines, 
     align: "end",
     fixed: "right",
     width: 64,
-    render: (_, record) =>
-      record.readOnly ? (
-        <Tooltip title={t("dns.records.readonly_tip")}>
-          <Button disabled icon={<IconEdit size="1.1em" />} type="text" />
-        </Tooltip>
-      ) : (
-        <Dropdown
-          menu={{
-            items: [
-              {
-                key: "edit",
-                icon: <IconEdit size="1em" />,
-                label: t("common.button.edit"),
-                onClick: () => openEditModal(record),
-              },
-              {
-                key: "delete",
-                danger: true,
-                icon: <IconTrash size="1em" />,
-                label: t("common.button.delete"),
-                onClick: () => confirmDelete(record),
-              },
-            ],
-          }}
-          trigger={["click"]}
-        >
-          <Button icon={<IconDots size="1.25em" />} type="text" />
-        </Dropdown>
-      ),
+    render: (_, record) => renderRecordActions(record),
     onCell: () => ({
       onClick: (e) => e.stopPropagation(),
     }),
@@ -496,13 +507,170 @@ const DnsZoneRecordsTab = ({ zone, capabilities, capsLoading, capsError, lines, 
     );
   }
 
+  const recordSortOptions = [
+    { value: "name:asc", label: `${t("dns.table.name")} ↑` },
+    { value: "name:desc", label: `${t("dns.table.name")} ↓` },
+    { value: "type:asc", label: `${t("dns.table.type")} ↑` },
+    { value: "type:desc", label: `${t("dns.table.type")} ↓` },
+    { value: "value:asc", label: `${t("dns.table.value")} ↑` },
+    { value: "value:desc", label: `${t("dns.table.value")} ↓` },
+    { value: "ttl:asc", label: `${t("dns.table.ttl")} ↑` },
+    { value: "ttl:desc", label: `${t("dns.table.ttl")} ↓` },
+  ];
+  const sortValue = `${sortBy}:${sortOrder}`;
+
+  const recordsEmptyContent = loading ? (
+    <Skeleton active />
+  ) : error ? (
+    <Empty
+      description={getDnsErrorMessage(error)}
+      icon={<IconReload size={24} />}
+      title={t("common.text.nodata_failed")}
+      extra={
+        <Button icon={<IconReload size="1em" />} onClick={() => refresh()}>
+          {t("common.button.reload")}
+        </Button>
+      }
+    />
+  ) : hasActiveFilters ? (
+    <Empty
+      icon={<IconReload size={24} />}
+      title={t("common.text.nodata")}
+      description={t("common.text.nodata")}
+      extra={<Button onClick={resetFilters}>{t("dns.filter.reset")}</Button>}
+    />
+  ) : (
+    <Empty
+      icon={<IconPlus size={24} />}
+      title={t("dns.records.empty_title")}
+      description={t("dns.records.empty_description")}
+      extra={
+        <Button icon={<IconPlus size="1em" />} type="primary" onClick={openCreateModal}>
+          {t("dns.action.add_record")}
+        </Button>
+      }
+    />
+  );
+
+  const toggleRecordSelection = (id: string, checked: boolean) => {
+    setSelectedRowKeys((prev) => (checked ? (prev.includes(id) ? prev : [...prev, id]) : prev.filter((key) => key !== id)));
+  };
+
+  const renderMobileRecordCard = (record: DnsRecord) => {
+    const displayValue = renderValue(record);
+    return (
+      <Card
+        key={record.id}
+        className="overflow-hidden"
+        size="small"
+        style={{ borderInlineStart: `3px solid ${recordTypeAccent(record.type)}` }}
+        styles={{ body: { padding: "12px 14px" } }}
+      >
+        <div className="flex items-start gap-3">
+          <Checkbox
+            checked={selectedRowKeys.includes(record.id)}
+            className="mt-0.5"
+            disabled={record.readOnly}
+            onChange={(e) => toggleRecordSelection(record.id, e.target.checked)}
+          />
+          <div className="min-w-0 flex-1">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0 flex-1">
+                <Flex align="center" gap={6} wrap>
+                  <RecordTypeTag type={record.type} />
+                  <Typography.Text className="min-w-0 font-mono text-[15px]/5 font-semibold" ellipsis>
+                    {record.name || "@"}
+                  </Typography.Text>
+                  {record.readOnly && (
+                    <Tooltip title={record.readOnlyReason || t("dns.records.readonly_reason_default")}>
+                      <Tag className="m-0" color="default" variant="filled">
+                        {t("dns.table.readonly")}
+                      </Tag>
+                    </Tooltip>
+                  )}
+                </Flex>
+                <Typography.Text className="mt-0.5 block truncate font-mono text-xs" type="secondary">
+                  {record.fqdn}
+                </Typography.Text>
+              </div>
+              <div className="-mt-0.5 -mr-1 shrink-0">{renderRecordActions(record)}</div>
+            </div>
+
+            <div
+              className="mt-2.5 rounded-lg border px-3 py-2"
+              style={{ backgroundColor: themeToken.colorFillQuaternary, borderColor: themeToken.colorBorderSecondary }}
+            >
+              <Typography.Text className="block font-mono text-xs/5 break-all" copyable={{ text: displayValue }}>
+                {displayValue}
+              </Typography.Text>
+            </div>
+
+            <Flex wrap gap={6} className="mt-2.5" align="center">
+              {record.ttl === 1 && capabilities?.supportsAutoTtl ? (
+                <Tooltip title={t("dns.records.ttl_auto_hint")}>
+                  <Tag className="m-0 inline-flex items-center gap-1" variant="filled">
+                    <IconClock size={12} />
+                    {t("dns.table.autottl")}
+                  </Tag>
+                </Tooltip>
+              ) : (
+                <Tag className="m-0 inline-flex items-center gap-1" variant="filled">
+                  <IconClock size={12} />
+                  {t("dns.table.ttl")} {record.ttl}
+                </Tag>
+              )}
+              {(record.lineName || record.lineId) && (
+                <Tooltip title={record.lineId}>
+                  <Tag className="m-0 inline-flex items-center gap-1" variant="filled">
+                    <IconRoute size={12} />
+                    {record.lineName || record.lineId}
+                  </Tag>
+                </Tooltip>
+              )}
+              {capabilities?.supportsProxied && record.proxiable && (
+                <Tag className="m-0" color={record.proxied ? "warning" : "default"} variant="filled">
+                  {record.proxied ? t("dns.records.proxied") : t("dns.records.dns_only")}
+                </Tag>
+              )}
+              {!record.readOnly &&
+                (canNativeToggle ? (
+                  <Switch
+                    checked={record.enabled}
+                    checkedChildren={t("dns.table.enabled")}
+                    loading={togglingId === record.id}
+                    size="small"
+                    unCheckedChildren={t("dns.table.disabled")}
+                    onChange={(checked) => handleToggle(record, checked)}
+                  />
+                ) : (
+                  <Tag className="m-0" color={record.enabled ? "success" : "default"} variant="filled">
+                    {record.enabled ? t("dns.table.enabled") : t("dns.table.disabled")}
+                  </Tag>
+                ))}
+            </Flex>
+
+            {record.remark && (
+              <Typography.Text
+                className="mt-2.5 block border-t pt-2 text-xs wrap-break-word"
+                style={{ borderColor: themeToken.colorBorderSecondary }}
+                type="secondary"
+              >
+                {record.remark}
+              </Typography.Text>
+            )}
+          </div>
+        </div>
+      </Card>
+    );
+  };
+
   return (
     <div className="flex flex-col gap-3">
-      <Flex align="center" gap={8} justify="space-between" wrap>
-        <Flex align="center" gap={8} wrap className="min-w-0 flex-1">
+      <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
           <Input.Search
             allowClear
-            className="w-full shrink-0 sm:w-64"
+            className="w-full sm:w-64"
             placeholder={t("dns.records.search_placeholder")}
             value={searchInput}
             onChange={(e) => {
@@ -511,55 +679,79 @@ const DnsZoneRecordsTab = ({ zone, capabilities, capsLoading, capsError, lines, 
             }}
             onSearch={handleSearch}
           />
-          <Select
-            allowClear
-            className="w-32"
-            options={(capabilities.recordTypes ?? []).map((v) => ({ value: v, label: v }))}
-            placeholder={t("dns.records.all_types")}
-            value={filters.type || undefined}
-            onChange={(value) => applyFilter({ type: value ?? "" })}
-          />
-          {showLine && (
+          <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
             <Select
               allowClear
-              className="w-36"
-              options={lines.map((line) => ({ value: line.id, label: line.name }))}
-              placeholder={t("dns.records.all_lines")}
-              showSearch
-              optionFilterProp="label"
-              value={filters.lineId || undefined}
-              onChange={(value) => applyFilter({ lineId: value ?? "" })}
+              className="w-full sm:w-32"
+              options={(capabilities.recordTypes ?? []).map((v) => ({ value: v, label: v }))}
+              placeholder={t("dns.records.all_types")}
+              value={filters.type || undefined}
+              onChange={(value) => applyFilter({ type: value ?? "" })}
             />
-          )}
-          <Select
-            allowClear
-            className="w-32"
-            options={[
-              { value: "enabled", label: t("dns.table.enabled") },
-              { value: "disabled", label: t("dns.table.disabled") },
-            ]}
-            placeholder={t("dns.records.all_status")}
-            value={filters.status || undefined}
-            onChange={(value) => applyFilter({ status: value ?? "" })}
-          />
-          {hasActiveFilters && (
-            <Button icon={<IconReload size="1em" />} onClick={resetFilters}>
-              {t("dns.filter.reset")}
-            </Button>
-          )}
-        </Flex>
-        <Space wrap>
-          <Button icon={<IconRefresh size="1em" />} loading={loading} onClick={reload}>
+            {showLine && (
+              <Select
+                allowClear
+                className="w-full sm:w-36"
+                options={lines.map((line) => ({ value: line.id, label: line.name }))}
+                placeholder={t("dns.records.all_lines")}
+                showSearch
+                optionFilterProp="label"
+                value={filters.lineId || undefined}
+                onChange={(value) => applyFilter({ lineId: value ?? "" })}
+              />
+            )}
+            <Select
+              allowClear
+              className="w-full sm:w-32"
+              options={[
+                { value: "enabled", label: t("dns.table.enabled") },
+                { value: "disabled", label: t("dns.table.disabled") },
+              ]}
+              placeholder={t("dns.records.all_status")}
+              value={filters.status || undefined}
+              onChange={(value) => applyFilter({ status: value ?? "" })}
+            />
+            {isMobile && (
+              <Select
+                aria-label={t("dns.table.sort")}
+                className="col-span-2 w-full sm:col-span-1"
+                options={recordSortOptions}
+                value={sortValue}
+                onChange={(value) => {
+                  const [nextBy, nextOrder] = value.split(":");
+                  setSortBy(nextBy);
+                  setSortOrder(nextOrder === "desc" ? "desc" : "asc");
+                  setSelectedRowKeys([]);
+                  setPage(1);
+                }}
+              />
+            )}
+            {hasActiveFilters && (
+              <Button className="col-span-2 w-full sm:col-span-1 sm:w-auto" icon={<IconReload size="1em" />} onClick={resetFilters}>
+                {t("dns.filter.reset")}
+              </Button>
+            )}
+          </div>
+        </div>
+        <Flex gap={8} wrap className="shrink-0">
+          <Button className="flex-1 sm:flex-none" icon={<IconRefresh size="1em" />} loading={loading} onClick={reload}>
             {t("dns.action.refresh")}
           </Button>
-          <Button icon={<IconPlus size="1em" />} type="primary" onClick={openCreateModal}>
+          <Button className="flex-1 sm:flex-none" icon={<IconPlus size="1em" />} type="primary" onClick={openCreateModal}>
             {t("dns.action.add_record")}
           </Button>
-        </Space>
-      </Flex>
+        </Flex>
+      </div>
 
       {selectedRowKeys.length > 0 && (
-        <Flex align="center" className="rounded-md px-3 py-2" gap={8} justify="space-between" style={{ backgroundColor: themeToken.colorFillTertiary }} wrap>
+        <Flex
+          align="center"
+          className="rounded-lg border px-3 py-2"
+          gap={8}
+          justify="space-between"
+          style={{ backgroundColor: themeToken.colorFillTertiary, borderColor: themeToken.colorBorderSecondary }}
+          wrap
+        >
           <Typography.Text strong>{t("dns.batch.selected", { num: selectedRowKeys.length })}</Typography.Text>
           <Space wrap>
             {canNativeToggle && (
@@ -583,88 +775,91 @@ const DnsZoneRecordsTab = ({ zone, capabilities, capsLoading, capsError, lines, 
       )}
 
       {!canNativeToggle && !recordHasReadOnlyOnly(rows) && (
-        <Typography.Text type="secondary" className="text-xs">
-          {t("dns.records.native_toggle_unsupported")}
-        </Typography.Text>
+        <Flex align="center" gap={6}>
+          <IconInfoCircle size="1em" style={{ color: themeToken.colorTextTertiary }} />
+          <Typography.Text type="secondary" className="text-xs">
+            {t("dns.records.native_toggle_unsupported")}
+          </Typography.Text>
+        </Flex>
       )}
 
-      <Table<DnsRecord>
-        columns={columns}
-        dataSource={rows}
-        loading={loading}
-        locale={{
-          emptyText: loading ? (
-            <Skeleton active />
-          ) : error ? (
-            <Empty
-              description={getDnsErrorMessage(error)}
-              icon={<IconReload size={24} />}
-              title={t("common.text.nodata_failed")}
-              extra={
-                <Button icon={<IconReload size="1em" />} onClick={() => refresh()}>
-                  {t("common.button.reload")}
-                </Button>
-              }
-            />
-          ) : hasActiveFilters ? (
-            <Empty
-              icon={<IconReload size={24} />}
-              title={t("common.text.nodata")}
-              description={t("common.text.nodata")}
-              extra={<Button onClick={resetFilters}>{t("dns.filter.reset")}</Button>}
-            />
-          ) : (
-            <Empty
-              icon={<IconPlus size={24} />}
-              title={t("dns.records.empty_title")}
-              description={t("dns.records.empty_description")}
-              extra={
-                <Button icon={<IconPlus size="1em" />} type="primary" onClick={openCreateModal}>
-                  {t("dns.action.add_record")}
-                </Button>
-              }
-            />
-          ),
-        }}
-        pagination={{
-          current: page,
-          pageSize,
-          total,
-          showSizeChanger: true,
-          showTotal: (count) => `${count}`,
-          onChange: (nextPage, nextSize) => {
+      {isMobile ? (
+        loading && rows.length === 0 ? (
+          <Card size="small">
+            <Skeleton active paragraph={{ rows: 4 }} />
+          </Card>
+        ) : rows.length > 0 ? (
+          <>
+            <Spin spinning={loading}>
+              <div className="flex flex-col gap-2">{rows.map(renderMobileRecordCard)}</div>
+            </Spin>
+            <Flex justify="center" className="pt-1">
+              <Pagination
+                current={page}
+                pageSize={pageSize}
+                total={total}
+                showSizeChanger={false}
+                showTotal={(count) => t("dns.table.total", { total: count })}
+                size="small"
+                onChange={(nextPage, nextSize) => {
+                  setSelectedRowKeys([]);
+                  setPage(nextPage);
+                  setPageSize(nextSize);
+                }}
+              />
+            </Flex>
+          </>
+        ) : (
+          <Card size="small" styles={{ body: { padding: "8px 12px" } }}>
+            {recordsEmptyContent}
+          </Card>
+        )
+      ) : (
+        <Table<DnsRecord>
+          columns={columns}
+          dataSource={rows}
+          loading={loading}
+          locale={{ emptyText: recordsEmptyContent }}
+          pagination={{
+            current: page,
+            pageSize,
+            total,
+            showSizeChanger: true,
+            showTotal: (count) => t("dns.table.total", { total: count }),
+            onChange: (nextPage, nextSize) => {
+              setSelectedRowKeys([]);
+              setPage(nextPage);
+              setPageSize(nextSize);
+            },
+          }}
+          rowKey={(record) => record.id}
+          rowSelection={{
+            selectedRowKeys,
+            onChange: (keys) => setSelectedRowKeys(keys as string[]),
+            getCheckboxProps: (record) => ({ disabled: record.readOnly }),
+          }}
+          scroll={{ x: "max(100%, 900px)" }}
+          size="middle"
+          onChange={(_, __, sorter) => {
+            const s = Array.isArray(sorter) ? sorter[0] : sorter;
+            const map: Record<string, NonNullable<ListRecordsParams["sortBy"]>> = {
+              name: "name",
+              type: "type",
+              value: "value",
+              ttl: "ttl",
+            };
+            if (s && s.columnKey && map[String(s.columnKey)]) {
+              setSortBy(s.order ? map[String(s.columnKey)] : "name");
+              setSortOrder(s.order === "descend" ? "desc" : "asc");
+            } else {
+              setSortBy("name");
+              setSortOrder("asc");
+            }
             setSelectedRowKeys([]);
-            setPage(nextPage);
-            setPageSize(nextSize);
-          },
-        }}
-        rowKey={(record) => record.id}
-        rowSelection={{
-          selectedRowKeys,
-          onChange: (keys) => setSelectedRowKeys(keys as string[]),
-          getCheckboxProps: (record) => ({ disabled: record.readOnly }),
-        }}
-        scroll={{ x: "max(100%, 900px)" }}
-        size="middle"
-        onChange={(_, __, sorter) => {
-          const s = Array.isArray(sorter) ? sorter[0] : sorter;
-          const map: Record<string, NonNullable<ListRecordsParams["sortBy"]>> = {
-            name: "name",
-            type: "type",
-            value: "value",
-            ttl: "ttl",
-          };
-          if (s && s.columnKey && map[String(s.columnKey)]) {
-            setSortBy(s.order ? map[String(s.columnKey)] : "name");
-            setSortOrder(s.order === "descend" ? "desc" : "asc");
-          } else {
-            setSortBy("name");
-            setSortOrder("asc");
-          }
-          setSelectedRowKeys([]);
-          setPage(1);
-        }}
-      />
+            setPage(1);
+          }}
+        />
+      )}
 
       <RecordFormModal
         capabilities={capabilities}

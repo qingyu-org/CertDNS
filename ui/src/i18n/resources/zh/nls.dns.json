@@ -73,6 +73,7 @@
     "managed_at": "纳管时间",
     "last_sync": "最近同步",
     "actions": "操作",
+    "sort": "排序",
     "name": "主机记录",
     "type": "类型",
     "value": "记录值",
@@ -83,7 +84,9 @@
     "enabled": "已启用",
     "disabled": "已停用",
     "readonly": "只读",
-    "autottl": "自动"
+    "autottl": "自动",
+    "record_count": "{{num}} 条记录",
+    "total": "共 {{total}} 条"
   },
   "reminder": {
     "enabled": "已开启",

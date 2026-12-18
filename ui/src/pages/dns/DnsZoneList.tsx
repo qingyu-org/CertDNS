@@ -7,6 +7,7 @@ import {
   IconCalendar,
   IconDots,
   IconExternalLink,
+  IconListDetails,
   IconPlus,
   IconRefresh,
   IconReload,
@@ -14,17 +15,40 @@ import {
   IconWorld,
 } from "@tabler/icons-react";
 import { useMount, useRequest } from "ahooks";
-import { App, Button, Card, Col, Dropdown, Flex, Input, Row, Select, Skeleton, Space, Statistic, Table, type TableProps, Tag, Typography, theme } from "antd";
+import {
+  App,
+  Button,
+  Card,
+  Checkbox,
+  Col,
+  Dropdown,
+  Flex,
+  Input,
+  Pagination,
+  Row,
+  Select,
+  Skeleton,
+  Space,
+  Spin,
+  Statistic,
+  Table,
+  type TableProps,
+  Tag,
+  Tooltip,
+  Typography,
+  theme,
+} from "antd";
 import { ClientResponseError } from "pocketbase";
 
 import { type ListZonesParams, getAccounts, getDnsErrorMessage, getSummary, listZones, refreshZoneRDAP, syncZones, unmanageZones } from "@/api/dns";
 import DnsSettingsModal from "@/components/dns/DnsSettingsModal";
-import { formatDateTime } from "@/components/dns/utils";
+import { daysRemainingText, formatDate, formatDateTime } from "@/components/dns/utils";
 import ZoneExpiryTag from "@/components/dns/ZoneExpiryTag";
 import ZoneOnboardModal from "@/components/dns/ZoneOnboardModal";
 import Empty from "@/components/Empty";
 import { DNS_EXPIRY_STATES, type DnsAccount, type DnsSummary, type DnsZone, type DnsZoneBatchResult } from "@/domain/dns";
-import { useAppSettings } from "@/hooks";
+import { accessProvidersMap } from "@/domain/provider";
+import { useAppSettings, useIsMobile } from "@/hooks";
 import { useDnsSidebarStore } from "@/stores/dns";
 
 interface ZoneFilters {
@@ -50,6 +74,7 @@ const DnsZoneList = () => {
   const { notification, modal } = App.useApp();
   const { token: themeToken } = theme.useToken();
   const { appSettings: globalAppSettings } = useAppSettings();
+  const isMobile = useIsMobile();
 
   const refreshSidebar = useDnsSidebarStore((s) => s.refresh);
 
@@ -271,6 +296,45 @@ const DnsZoneList = () => {
     });
   };
 
+  const renderZoneActions = (record: DnsZone) => (
+    <Dropdown
+      menu={{
+        items: [
+          {
+            key: "open",
+            icon: <IconExternalLink size="1em" />,
+            label: t("dns.action.enter"),
+            onClick: () => navigate(`/dns/${record.id}`),
+          },
+          {
+            key: "sync",
+            icon: <IconRefresh size="1em" />,
+            label: t("dns.action.sync"),
+            onClick: () => handleSyncZone(record),
+          },
+          {
+            key: "rdap",
+            icon: <IconCalendar size="1em" />,
+            disabled: record.registration?.locked,
+            label: t("dns.action.refresh_rdap"),
+            onClick: () => handleRefreshRDAP(record),
+          },
+          { type: "divider" },
+          {
+            key: "unmanage",
+            danger: true,
+            icon: <IconTrash size="1em" />,
+            label: t("dns.action.unmanage"),
+            onClick: () => confirmUnmanage([record.id], record.name),
+          },
+        ],
+      }}
+      trigger={["click"]}
+    >
+      <Button icon={<IconDots size="1.25em" />} loading={busy} type="text" onClick={(e) => e.stopPropagation()} />
+    </Dropdown>
+  );
+
   const columns: TableProps<DnsZone>["columns"] = [
     {
       key: "name",
@@ -278,31 +342,37 @@ const DnsZoneList = () => {
       sorter: true,
       sortOrder: sortBy === "name" ? (sortOrder === "asc" ? "ascend" : "descend") : undefined,
       width: 190,
-      render: (_, record) => (
-        <div className="flex min-w-0 flex-col gap-0.5">
-          <Flex align="center" gap={6}>
-            <Typography.Link
-              className="min-w-0 font-medium"
-              ellipsis
-              onClick={(e) => {
-                e.stopPropagation();
-                navigate(`/dns/${record.id}`);
-              }}
-            >
-              {record.name}
-            </Typography.Link>
-          </Flex>
-          <Typography.Text ellipsis type="secondary">
-            {record.providerName}
-            {record.accessName ? ` · ${record.accessName}` : ""}
-          </Typography.Text>
-          {record.accessDeleted && (
-            <Tag bordered={false} color="error" className="w-fit">
-              {t("dns.info.access_deleted")}
-            </Tag>
-          )}
-        </div>
-      ),
+      render: (_, record) => {
+        const providerIcon = accessProvidersMap.get(record.accessProvider)?.icon;
+        return (
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <Flex align="center" gap={6}>
+              <Typography.Link
+                className="min-w-0 font-medium"
+                ellipsis
+                onClick={(e) => {
+                  e.stopPropagation();
+                  navigate(`/dns/${record.id}`);
+                }}
+              >
+                {record.name}
+              </Typography.Link>
+            </Flex>
+            <span className="flex min-w-0 items-center gap-1.5 text-xs" style={{ color: themeToken.colorTextSecondary }}>
+              {providerIcon ? <img alt="" className="size-3.5 shrink-0 object-contain" src={providerIcon} /> : <IconWorld className="shrink-0" size={13} />}
+              <span className="truncate">
+                {record.providerName}
+                {record.accessName ? ` · ${record.accessName}` : ""}
+              </span>
+            </span>
+            {record.accessDeleted && (
+              <Tag variant="filled" color="error" className="w-fit">
+                {t("dns.info.access_deleted")}
+              </Tag>
+            )}
+          </div>
+        );
+      },
     },
     {
       key: "expiryState",
@@ -336,7 +406,7 @@ const DnsZoneList = () => {
       width: 100,
       render: (_, record) => (
         <div className="flex flex-col gap-0.5">
-          <Tag bordered={false} color={record.reminderEnabled ? "processing" : "default"} className="w-fit">
+          <Tag variant="filled" color={record.reminderEnabled ? "processing" : "default"} className="w-fit">
             {record.reminderEnabled ? t("dns.reminder.enabled") : t("dns.reminder.disabled")}
           </Tag>
           <Typography.Text type="secondary">
@@ -354,11 +424,11 @@ const DnsZoneList = () => {
       render: (_, record) => (
         <div className="flex max-w-full flex-col gap-0.5">
           {record.state === "sync_error" ? (
-            <Tag bordered={false} color="error" className="w-fit">
+            <Tag variant="filled" color="error" className="w-fit">
               {t("dns.sync.error")}
             </Tag>
           ) : (
-            <Tag bordered={false} color="success" className="w-fit">
+            <Tag variant="filled" color="success" className="w-fit">
               {t("dns.sync.ok")}
             </Tag>
           )}
@@ -386,44 +456,7 @@ const DnsZoneList = () => {
       align: "end",
       fixed: "right",
       width: 72,
-      render: (_, record) => (
-        <Dropdown
-          menu={{
-            items: [
-              {
-                key: "open",
-                icon: <IconExternalLink size="1em" />,
-                label: t("dns.action.enter"),
-                onClick: () => navigate(`/dns/${record.id}`),
-              },
-              {
-                key: "sync",
-                icon: <IconRefresh size="1em" />,
-                label: t("dns.action.sync"),
-                onClick: () => handleSyncZone(record),
-              },
-              {
-                key: "rdap",
-                icon: <IconCalendar size="1em" />,
-                disabled: record.registration?.locked,
-                label: t("dns.action.refresh_rdap"),
-                onClick: () => handleRefreshRDAP(record),
-              },
-              { type: "divider" },
-              {
-                key: "unmanage",
-                danger: true,
-                icon: <IconTrash size="1em" />,
-                label: t("dns.action.unmanage"),
-                onClick: () => confirmUnmanage([record.id], record.name),
-              },
-            ],
-          }}
-          trigger={["click"]}
-        >
-          <Button icon={<IconDots size="1.25em" />} loading={busy} type="text" onClick={(e) => e.stopPropagation()} />
-        </Dropdown>
-      ),
+      render: (_, record) => renderZoneActions(record),
       onCell: () => ({
         onClick: (e) => e.stopPropagation(),
       }),
@@ -489,6 +522,172 @@ const DnsZoneList = () => {
     },
   ];
 
+  const emptyContent = loading ? (
+    <Skeleton active />
+  ) : error ? (
+    <Empty
+      description={getDnsErrorMessage(error)}
+      icon={<IconWorld size={24} />}
+      title={t("common.text.nodata_failed")}
+      extra={
+        <Button icon={<IconReload size="1em" />} onClick={() => refreshData()}>
+          {t("common.button.reload")}
+        </Button>
+      }
+    />
+  ) : hasActiveFilters ? (
+    <Empty
+      icon={<IconWorld size={24} />}
+      title={t("common.text.nodata")}
+      description={t("common.text.nodata")}
+      extra={
+        <Button icon={<IconReload size="1em" />} onClick={handleResetFilters}>
+          {t("dns.filter.reset")}
+        </Button>
+      }
+    />
+  ) : (
+    <Empty
+      icon={<IconWorld size={24} />}
+      title={t("dns.page.empty_title")}
+      description={t("dns.page.empty_description")}
+      extra={
+        <Flex gap={8} justify="center" wrap>
+          <Button onClick={() => navigate("/accesses/new?usage=dns-hosting")}>{t("dns.action.add_authorization")}</Button>
+          <Button
+            type="primary"
+            onClick={() => {
+              setOnboardAccessId(undefined);
+              setOnboardOpen(true);
+            }}
+          >
+            {t("dns.action.manage_zones")}
+          </Button>
+        </Flex>
+      }
+    />
+  );
+
+  const sortValue = `${sortBy}:${sortOrder}`;
+  const sortOptions = [
+    { value: "name:asc", label: `${t("dns.table.domain")} ↑` },
+    { value: "name:desc", label: `${t("dns.table.domain")} ↓` },
+    { value: "expiresAt:asc", label: `${t("dns.table.expiry")} ↑` },
+    { value: "expiresAt:desc", label: `${t("dns.table.expiry")} ↓` },
+    { value: "recordCount:asc", label: `${t("dns.table.records")} ↑` },
+    { value: "recordCount:desc", label: `${t("dns.table.records")} ↓` },
+    { value: "lastSyncAt:asc", label: `${t("dns.table.sync")} ↑` },
+    { value: "lastSyncAt:desc", label: `${t("dns.table.sync")} ↓` },
+    { value: "managedAt:asc", label: `${t("dns.table.managed_at")} ↑` },
+    { value: "managedAt:desc", label: `${t("dns.table.managed_at")} ↓` },
+  ];
+
+  const toggleRowSelection = (id: string, checked: boolean) => {
+    setSelectedRowKeys((prev) => (checked ? (prev.includes(id) ? prev : [...prev, id]) : prev.filter((key) => key !== id)));
+  };
+
+  const renderMobileZoneCard = (zone: DnsZone) => {
+    const providerIcon = accessProvidersMap.get(zone.accessProvider)?.icon;
+    const expiresAt = zone.registration?.expiresAt;
+    const expiryText = expiresAt ? `${formatDate(expiresAt)} · ${daysRemainingText(t, zone.registration, zone.expiryState)}` : t("dns.expiry.no_expiry");
+
+    return (
+      <Card
+        key={zone.id}
+        className="cursor-pointer overflow-hidden"
+        size="small"
+        styles={{ body: { padding: "12px 14px" } }}
+        onClick={(e) => {
+          const target = e.target as HTMLElement;
+          if (target.closest("a, button, input, label, .ant-checkbox-wrapper, .ant-dropdown")) return;
+          navigate(`/dns/${zone.id}`);
+        }}
+      >
+        <div className="flex items-start gap-3">
+          <Checkbox checked={selectedRowKeys.includes(zone.id)} className="mt-1" onChange={(e) => toggleRowSelection(zone.id, e.target.checked)} />
+          <div
+            className="flex size-10 shrink-0 items-center justify-center rounded-lg border"
+            style={{ backgroundColor: themeToken.colorFillQuaternary, borderColor: themeToken.colorBorderSecondary }}
+          >
+            {providerIcon ? <img alt="" className="size-6 object-contain" src={providerIcon} /> : <IconWorld size={20} />}
+          </div>
+          <div className="min-w-0 flex-1">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <Typography.Link
+                  className="block truncate text-[15px]/5 font-semibold"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    navigate(`/dns/${zone.id}`);
+                  }}
+                >
+                  {zone.name}
+                </Typography.Link>
+                <Typography.Text className="mt-0.5 block truncate text-xs" type="secondary">
+                  {zone.providerName}
+                  {zone.accessName ? ` · ${zone.accessName}` : ""}
+                </Typography.Text>
+              </div>
+              <div className="-mt-1 -mr-1 shrink-0">{renderZoneActions(zone)}</div>
+            </div>
+
+            <Flex wrap gap={6} className="mt-2.5">
+              <ZoneExpiryTag zone={zone} />
+              <Tag className="m-0 inline-flex items-center gap-1" variant="filled">
+                <IconListDetails size={12} />
+                {t("dns.table.record_count", { num: zone.recordCount })}
+              </Tag>
+              <Tooltip title={zone.reminderDays > 0 ? `${t("dns.info.reminder_days")}: ${zone.reminderDays}` : t("dns.reminder.global_days")}>
+                <Tag className="m-0 inline-flex items-center gap-1" color={zone.reminderEnabled ? "processing" : "default"} variant="filled">
+                  <IconBell size={12} />
+                  {zone.reminderEnabled ? t("dns.reminder.enabled") : t("dns.reminder.disabled")}
+                </Tag>
+              </Tooltip>
+              {zone.state === "sync_error" ? (
+                <Tag className="m-0 inline-flex items-center gap-1" color="error" variant="filled">
+                  <IconRefresh size={12} />
+                  {t("dns.sync.error")}
+                </Tag>
+              ) : (
+                <Tag className="m-0 inline-flex items-center gap-1" color="success" variant="filled">
+                  <IconRefresh size={12} />
+                  {t("dns.sync.ok")}
+                </Tag>
+              )}
+            </Flex>
+
+            <div
+              className="mt-2.5 flex flex-col gap-1.5 border-t pt-2 text-xs"
+              style={{ borderColor: themeToken.colorBorderSecondary, color: themeToken.colorTextSecondary }}
+            >
+              <span className="inline-flex items-center gap-1.5">
+                <IconCalendar className="shrink-0" size={13} />
+                {expiryText}
+              </span>
+              {zone.accessDeleted && (
+                <span className="inline-flex items-start gap-1.5 text-error">
+                  <IconAlertTriangle className="mt-0.5 shrink-0" size={13} />
+                  {t("dns.info.access_deleted")}
+                </span>
+              )}
+              {zone.state === "sync_error" && zone.lastErrorKey ? (
+                <span className="inline-flex items-start gap-1.5 text-error">
+                  <IconAlertTriangle className="mt-0.5 shrink-0" size={13} />
+                  <span className="min-w-0 wrap-break-word">{t("dns.sync.error_with_key", { key: zone.lastErrorKey })}</span>
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1.5">
+                  <IconRefresh className="shrink-0" size={13} />
+                  {t("dns.info.last_sync")} {formatDateTime(zone.lastSyncAt)}
+                </span>
+              )}
+            </div>
+          </div>
+        </div>
+      </Card>
+    );
+  };
+
   return (
     <div className="px-6 py-4">
       <div className="container">
@@ -497,7 +696,7 @@ const DnsZoneList = () => {
             <h1>{t("dns.page.heading")}</h1>
             <p className="text-base text-gray-500">{t("dns.page.subheading")}</p>
           </div>
-          <Flex gap="small" wrap>
+          <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
             <Button icon={<IconBell size="1.1em" />} onClick={() => setSettingsOpen(true)}>
               {t("dns.action.settings")}
             </Button>
@@ -525,7 +724,7 @@ const DnsZoneList = () => {
             >
               {t("dns.action.manage_zones")}
             </Button>
-          </Flex>
+          </div>
         </Flex>
       </div>
 
@@ -537,15 +736,20 @@ const DnsZoneList = () => {
                 className="h-full overflow-hidden"
                 hoverable={!!card.onClick}
                 size="small"
-                styles={{ body: { padding: "12px 14px" } }}
+                styles={{ body: { padding: "14px 16px" } }}
                 onClick={card.onClick}
               >
-                <Flex align="center" gap={10} justify="space-between" wrap={false}>
+                <Flex align="center" gap={12} justify="space-between" wrap={false}>
                   <div className="min-w-0">
-                    <Typography.Text className="block truncate text-xs" type="secondary">
+                    <Typography.Text className="block truncate text-[13px]" type="secondary">
                       {card.label}
                     </Typography.Text>
-                    <Statistic loading={loading && !summary} value={card.value} valueStyle={{ fontSize: 22, fontWeight: 600, lineHeight: 1.2 }} />
+                    <Statistic
+                      className="tabular-nums"
+                      loading={loading && !summary}
+                      value={card.value}
+                      styles={{ content: { fontSize: 24, fontWeight: 600, lineHeight: 1.25 } }}
+                    />
                   </div>
                   <div
                     className="flex size-9 shrink-0 items-center justify-center rounded-full"
@@ -574,7 +778,7 @@ const DnsZoneList = () => {
             />
             <Select
               allowClear
-              className="w-40"
+              className="w-[calc(50%-4px)] sm:w-40"
               options={accounts.map((a) => ({
                 value: a.accessId,
                 label: `${a.accessName || a.accessId} · ${a.providerName}`,
@@ -587,7 +791,7 @@ const DnsZoneList = () => {
             />
             <Select
               allowClear
-              className="w-36"
+              className="w-[calc(50%-4px)] sm:w-36"
               options={providerOptions}
               placeholder={t("dns.filter.all_providers")}
               value={filters.providerKey || undefined}
@@ -595,7 +799,7 @@ const DnsZoneList = () => {
             />
             <Select
               allowClear
-              className="w-36"
+              className="w-[calc(50%-4px)] sm:w-36"
               options={[
                 { value: "active", label: t("dns.filter.state_active") },
                 { value: "sync_error", label: t("dns.filter.state_sync_error") },
@@ -606,14 +810,29 @@ const DnsZoneList = () => {
             />
             <Select
               allowClear
-              className="w-40"
+              className="w-[calc(50%-4px)] sm:w-40"
               options={EXPIRY_FILTER_OPTIONS.map((v) => ({ value: v, label: t(`dns.expiry.${v === "unknown" ? "unknown" : v}`) }))}
               placeholder={t("dns.filter.all_expiry")}
               value={filters.expiry || undefined}
               onChange={(value) => applyFilters({ expiry: value ?? "" })}
             />
+            {isMobile && (
+              <Select
+                aria-label={t("dns.table.sort")}
+                className="w-full"
+                options={sortOptions}
+                value={sortValue}
+                onChange={(value) => {
+                  const [nextBy, nextOrder] = value.split(":");
+                  setSortBy(nextBy as ListZonesParams["sortBy"]);
+                  setSortOrder(nextOrder === "desc" ? "desc" : "asc");
+                  setSelectedRowKeys([]);
+                  setPage(1);
+                }}
+              />
+            )}
             {hasActiveFilters && (
-              <Button icon={<IconReload size="1em" />} onClick={handleResetFilters}>
+              <Button className="w-full sm:w-auto" icon={<IconReload size="1em" />} onClick={handleResetFilters}>
                 {t("dns.filter.reset")}
               </Button>
             )}
@@ -622,10 +841,10 @@ const DnsZoneList = () => {
           {selectedRowKeys.length > 0 && (
             <Flex
               align="center"
-              className="rounded-md px-3 py-2"
+              className="rounded-lg border px-3 py-2"
               gap={8}
               justify="space-between"
-              style={{ backgroundColor: themeToken.colorFillTertiary }}
+              style={{ backgroundColor: themeToken.colorFillTertiary, borderColor: themeToken.colorBorderSecondary }}
               wrap
             >
               <Typography.Text strong>{t("dns.batch.selected", { num: selectedRowKeys.length })}</Typography.Text>
@@ -640,96 +859,91 @@ const DnsZoneList = () => {
             </Flex>
           )}
 
-          <Table<DnsZone>
-            columns={columns}
-            dataSource={tableData}
-            loading={loading}
-            locale={{
-              emptyText: loading ? (
-                <Skeleton active />
-              ) : error ? (
-                <Empty
-                  description={getDnsErrorMessage(error)}
-                  icon={<IconWorld size={24} />}
-                  title={t("common.text.nodata_failed")}
-                  extra={
-                    <Button icon={<IconReload size="1em" />} onClick={() => refreshData()}>
-                      {t("common.button.reload")}
-                    </Button>
-                  }
-                />
-              ) : hasActiveFilters ? (
-                <Empty
-                  icon={<IconWorld size={24} />}
-                  title={t("common.text.nodata")}
-                  description={t("common.text.nodata")}
-                  extra={
-                    <Button icon={<IconReload size="1em" />} onClick={handleResetFilters}>
-                      {t("dns.filter.reset")}
-                    </Button>
-                  }
-                />
-              ) : (
-                <Empty
-                  icon={<IconWorld size={24} />}
-                  title={t("dns.page.empty_title")}
-                  description={t("dns.page.empty_description")}
-                  extra={
-                    <Flex gap={8} justify="center" wrap>
-                      <Button onClick={() => navigate("/accesses/new?usage=dns-hosting")}>{t("dns.action.add_authorization")}</Button>
-                      <Button
-                        type="primary"
-                        onClick={() => {
-                          setOnboardAccessId(undefined);
-                          setOnboardOpen(true);
-                        }}
-                      >
-                        {t("dns.action.manage_zones")}
-                      </Button>
-                    </Flex>
-                  }
-                />
-              ),
-            }}
-            pagination={{
-              current: page,
-              pageSize,
-              total: tableTotal,
-              showSizeChanger: true,
-              showTotal: (total) => `${total}`,
-              onChange: (nextPage, nextSize) => {
-                setPage(nextPage);
-                setPageSize(nextSize);
-              },
-            }}
-            rowKey={(record) => record.id}
-            rowSelection={{
-              selectedRowKeys,
-              onChange: (keys) => setSelectedRowKeys(keys as string[]),
-            }}
-            scroll={{ x: "max(100%, 900px)" }}
-            onChange={(_, __, sorter) => {
-              const s = Array.isArray(sorter) ? sorter[0] : sorter;
-              const map: Record<string, NonNullable<ListZonesParams["sortBy"]>> = {
-                name: "name",
-                expiryState: "expiresAt",
-                recordCount: "recordCount",
-                sync: "lastSyncAt",
-                managedAt: "managedAt",
-              };
-              if (s && s.columnKey && map[String(s.columnKey)]) {
-                setSortBy(s.order ? map[String(s.columnKey)] : "name");
-                setSortOrder(s.order === "descend" ? "desc" : "asc");
-              } else if (s && s.order) {
-                setSortBy("name");
-                setSortOrder(s.order === "descend" ? "desc" : "asc");
-              } else {
-                setSortBy("name");
-                setSortOrder("asc");
-              }
-              setPage(1);
-            }}
-          />
+          {isMobile ? (
+            loading && tableData.length === 0 ? (
+              <Card size="small">
+                <Skeleton active paragraph={{ rows: 4 }} />
+              </Card>
+            ) : tableData.length > 0 ? (
+              <>
+                <Spin spinning={loading}>
+                  <div className="flex flex-col gap-2">{tableData.map(renderMobileZoneCard)}</div>
+                </Spin>
+                <Flex justify="center" className="pt-1">
+                  <Pagination
+                    current={page}
+                    pageSize={pageSize}
+                    total={tableTotal}
+                    showSizeChanger={false}
+                    showTotal={(total) => t("dns.table.total", { total })}
+                    size="small"
+                    onChange={(nextPage, nextSize) => {
+                      setPage(nextPage);
+                      setPageSize(nextSize);
+                    }}
+                  />
+                </Flex>
+              </>
+            ) : (
+              <Card size="small" styles={{ body: { padding: "8px 12px" } }}>
+                {emptyContent}
+              </Card>
+            )
+          ) : (
+            <Table<DnsZone>
+              columns={columns}
+              dataSource={tableData}
+              loading={loading}
+              locale={{ emptyText: emptyContent }}
+              pagination={{
+                current: page,
+                pageSize,
+                total: tableTotal,
+                showSizeChanger: true,
+                showTotal: (total) => t("dns.table.total", { total }),
+                onChange: (nextPage, nextSize) => {
+                  setPage(nextPage);
+                  setPageSize(nextSize);
+                },
+              }}
+              rowClassName="cursor-pointer"
+              rowKey={(record) => record.id}
+              rowSelection={{
+                selectedRowKeys,
+                onChange: (keys) => setSelectedRowKeys(keys as string[]),
+              }}
+              onRow={(record) => ({
+                onClick: (e) => {
+                  const target = e.target as HTMLElement;
+                  if (target.closest("a, button, input, label, .ant-checkbox-wrapper, .ant-dropdown")) return;
+                  navigate(`/dns/${record.id}`);
+                },
+              })}
+              scroll={{ x: "max(100%, 900px)" }}
+              size="middle"
+              onChange={(_, __, sorter) => {
+                const s = Array.isArray(sorter) ? sorter[0] : sorter;
+                const map: Record<string, NonNullable<ListZonesParams["sortBy"]>> = {
+                  name: "name",
+                  expiryState: "expiresAt",
+                  recordCount: "recordCount",
+                  sync: "lastSyncAt",
+                  managedAt: "managedAt",
+                };
+                if (s && s.columnKey && map[String(s.columnKey)]) {
+                  setSortBy(s.order ? map[String(s.columnKey)] : "name");
+                  setSortOrder(s.order === "descend" ? "desc" : "asc");
+                } else if (s && s.order) {
+                  setSortBy("name");
+                  setSortOrder(s.order === "descend" ? "desc" : "asc");
+                } else {
+                  setSortBy("name");
+                  setSortOrder("asc");
+                }
+                setPage(1);
+              }}
+            />
+          )}
         </div>
       </div>
 

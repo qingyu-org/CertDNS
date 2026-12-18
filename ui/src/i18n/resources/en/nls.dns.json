@@ -73,6 +73,7 @@
     "managed_at": "Managed at",
     "last_sync": "Last sync",
     "actions": "Actions",
+    "sort": "Sort",
     "name": "Host",
     "type": "Type",
     "value": "Value",
@@ -83,7 +84,9 @@
     "enabled": "Enabled",
     "disabled": "Disabled",
     "readonly": "Read-only",
-    "autottl": "Auto"
+    "autottl": "Auto",
+    "record_count": "{{num}} records",
+    "total": "{{total}} items"
   },
   "reminder": {
     "enabled": "Enabled",
