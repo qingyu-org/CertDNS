@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { IconCalendar, IconRefresh, IconTrash } from "@tabler/icons-react";
+import { IconDeviceFloppy, IconRefresh, IconTrash } from "@tabler/icons-react";
 import {
   Alert,
   App,
@@ -27,6 +27,7 @@ import { getDnsErrorMessage, refreshZoneRDAP, updateZone } from "@/api/dns";
 import { daysRemainingText, formatDateTime } from "@/components/dns/utils";
 import ZoneExpiryTag from "@/components/dns/ZoneExpiryTag";
 import { DNS_REGISTRATION_SOURCE_LABEL_KEYS, type DnsZone } from "@/domain/dns";
+import { useIsMobile } from "@/hooks";
 
 export interface DnsZoneInfoTabProps {
   zone: DnsZone;
@@ -48,6 +49,7 @@ interface RegistrationFormValues {
 const DnsZoneInfoTab = ({ zone, onUpdated }: DnsZoneInfoTabProps) => {
   const { t } = useTranslation();
   const { modal, notification } = App.useApp();
+  const isMobile = useIsMobile();
 
   const [settingsForm] = Form.useForm<SettingsFormValues>();
   const [registrationForm] = Form.useForm<RegistrationFormValues>();
@@ -178,9 +180,9 @@ const DnsZoneInfoTab = ({ zone, onUpdated }: DnsZoneInfoTabProps) => {
   return (
     <Row gutter={[16, 16]}>
       <Col xs={24} xl={13}>
-        <Card size="small" title={t("dns.info.base")}>
+        <Card className="h-full" size="small" title={t("dns.info.base")}>
           {zone.accessDeleted && <Alert className="mb-3" showIcon title={t("dns.info.access_deleted")} type="warning" />}
-          <Descriptions bordered column={1} size="small">
+          <Descriptions bordered column={1} layout={isMobile ? "vertical" : "horizontal"} size="small">
             <Descriptions.Item label={t("dns.info.domain")}>
               <Typography.Text className="font-mono font-medium">{zone.name}</Typography.Text>
             </Descriptions.Item>
@@ -193,7 +195,7 @@ const DnsZoneInfoTab = ({ zone, onUpdated }: DnsZoneInfoTabProps) => {
               <Typography.Text className="font-mono">{zone.externalId}</Typography.Text>
             </Descriptions.Item>
             <Descriptions.Item label={t("dns.info.state")}>
-              <Tag bordered={false} color={zone.state === "sync_error" ? "error" : "success"}>
+              <Tag variant="filled" color={zone.state === "sync_error" ? "error" : "success"}>
                 {zone.state === "sync_error" ? t("dns.status.sync_error") : t("dns.status.active")}
               </Tag>
               {zone.state === "sync_error" && zone.lastErrorKey && (
@@ -206,7 +208,7 @@ const DnsZoneInfoTab = ({ zone, onUpdated }: DnsZoneInfoTabProps) => {
               {zone.nameservers && zone.nameservers.length > 0 ? (
                 <Flex gap={4} wrap>
                   {zone.nameservers.map((ns) => (
-                    <Tag key={ns} className="font-mono" color="default">
+                    <Tag key={ns} className="font-mono" color="default" variant="filled">
                       {ns}
                     </Tag>
                   ))}
@@ -244,7 +246,7 @@ const DnsZoneInfoTab = ({ zone, onUpdated }: DnsZoneInfoTabProps) => {
               <Form.Item label={t("dns.info.remark")} name="remark">
                 <Input.TextArea autoSize={{ minRows: 2, maxRows: 4 }} maxLength={255} placeholder={t("dns.info.remark_placeholder")} showCount />
               </Form.Item>
-              <Button icon={<IconCalendar size="1em" />} loading={savingSettings} type="primary" onClick={handleSaveSettings}>
+              <Button icon={<IconDeviceFloppy size="1em" />} loading={savingSettings} type="primary" onClick={handleSaveSettings}>
                 {t("dns.info.registration.save_settings")}
               </Button>
             </Form>
@@ -253,7 +255,7 @@ const DnsZoneInfoTab = ({ zone, onUpdated }: DnsZoneInfoTabProps) => {
       </Col>
 
       <Col xs={24} xl={11}>
-        <Card size="small" title={t("dns.info.registration_title")}>
+        <Card className="h-full" size="small" title={t("dns.info.registration_title")}>
           <Flex align="center" gap={10} justify="space-between" wrap className="mb-3">
             <ZoneExpiryTag detailed zone={zone} />
             <Typography.Text type="secondary">
@@ -269,7 +271,7 @@ const DnsZoneInfoTab = ({ zone, onUpdated }: DnsZoneInfoTabProps) => {
           <Descriptions column={1} size="small">
             <Descriptions.Item label={t("dns.info.registration.source_label")}>
               <Tag
-                bordered={false}
+                variant="filled"
                 color={zone.registration?.source === "rdap" ? "processing" : zone.registration?.source === "manual" ? "warning" : "default"}
               >
                 {sourceLabel}
@@ -298,7 +300,7 @@ const DnsZoneInfoTab = ({ zone, onUpdated }: DnsZoneInfoTabProps) => {
             </Form.Item>
             <Flex align="center" gap={8} justify="space-between" wrap>
               <Space wrap>
-                <Button icon={<IconCalendar size="1em" />} loading={savingRegistration} type="primary" onClick={handleSaveRegistration}>
+                <Button icon={<IconDeviceFloppy size="1em" />} loading={savingRegistration} type="primary" onClick={handleSaveRegistration}>
                   {t("dns.info.registration.save_registration")}
                 </Button>
                 {zone.registration?.expiresAt && (
