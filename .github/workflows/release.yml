@@ -57,18 +57,14 @@ jobs:
           VERSION: ${{ inputs.version }}
         run: bash scripts/check-release-notes.sh "$VERSION"
 
-  publish-release:
-    name: Build and publish ${{ needs.validate.outputs.version }}
+  prepare:
+    name: Verify and build web UI ${{ needs.validate.outputs.version }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 45
     needs: validate
-    permissions:
-      contents: write
-      packages: write
     steps:
       - uses: actions/checkout@v5
         with:
-          fetch-depth: 0
           submodules: recursive
       - uses: actions/setup-go@v6
         with:
@@ -104,21 +100,91 @@ jobs:
         env:
           VITE_APP_VERSION: ${{ needs.validate.outputs.version }}
         run: npm run build
-      - name: Package release assets ${{ needs.validate.outputs.version }}
+      - name: Upload web UI
+        uses: actions/upload-artifact@v4
+        with:
+          name: webui-dist
+          path: ui/dist
+          retention-days: 1
+
+  binaries:
+    name: Package ${{ matrix.target }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    needs: [validate, prepare]
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: linux/amd64
+            artifact: release-linux-amd64
+            smoke: true
+          - target: linux/arm64
+            artifact: release-linux-arm64
+            smoke: false
+          - target: darwin/amd64
+            artifact: release-darwin-amd64
+            smoke: false
+          - target: darwin/arm64
+            artifact: release-darwin-arm64
+            smoke: false
+          - target: windows/amd64
+            artifact: release-windows-amd64
+            smoke: false
+          - target: windows/arm64
+            artifact: release-windows-arm64
+            smoke: false
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          submodules: recursive
+      - uses: actions/setup-go@v6
+        with:
+          go-version: "1.26.12"
+          cache: false
+      - name: Download web UI
+        uses: actions/download-artifact@v4
+        with:
+          name: webui-dist
+          path: ui/dist
+      - name: Package release asset ${{ matrix.target }}
+        env:
+          VERSION: ${{ needs.validate.outputs.version }}
+          TARGET: ${{ matrix.target }}
+        run: |
+          bash scripts/package-release.sh "$VERSION" "$TARGET"
+          (cd dist/release && sha256sum -c checksums.txt)
+      - name: Smoke test native binary
+        if: matrix.smoke
         env:
           VERSION: ${{ needs.validate.outputs.version }}
         run: |
-          bash scripts/package-release.sh "$VERSION"
-          (cd dist/release && sha256sum -c checksums.txt)
-          archive_count="$(find dist/release -maxdepth 1 -type f \( -name '*.tar.gz' -o -name '*.zip' \) | wc -l)"
-          if [[ "$archive_count" -ne 6 ]]; then
-            echo "expected six release archives, found $archive_count" >&2
-            exit 1
-          fi
-      - name: Smoke test native binary
-        run: |
-          tar -xzf "dist/release/qingyu-certdns_${{ needs.validate.outputs.version }}_linux_amd64.tar.gz" -C /tmp
-          "/tmp/qingyu-certdns_${{ needs.validate.outputs.version }}_linux_amd64/qingyu-certdns" version
+          tar -xzf "dist/release/qingyu-certdns_${VERSION}_linux_amd64.tar.gz" -C /tmp
+          "/tmp/qingyu-certdns_${VERSION}_linux_amd64/qingyu-certdns" version
+      - name: Upload release archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: |
+            dist/release/*.tar.gz
+            dist/release/*.zip
+          if-no-files-found: error
+          retention-days: 1
+
+  docker:
+    name: Build and push container ${{ needs.validate.outputs.version }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    needs: [validate, prepare]
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          submodules: recursive
       - name: Set up QEMU
         uses: docker/setup-qemu-action@v3
       - name: Set up Docker Buildx
@@ -146,6 +212,24 @@ jobs:
             --push \
             "${tags[@]}" \
             .
+
+  publish-release:
+    name: Publish GitHub Release ${{ needs.validate.outputs.version }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    needs: [validate, prepare, binaries, docker]
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Download release archives
+        uses: actions/download-artifact@v4
+        with:
+          path: dist/release
+          pattern: release-*
+          merge-multiple: true
       - name: Publish GitHub Release ${{ needs.validate.outputs.version }}
         env:
           GH_TOKEN: ${{ github.token }}
@@ -154,6 +238,12 @@ jobs:
         run: |
           notes_file="release-notes/$VERSION.md"
           bash scripts/check-release-notes.sh "$VERSION"
+          archive_count="$(find dist/release -maxdepth 1 -type f \( -name '*.tar.gz' -o -name '*.zip' \) | wc -l)"
+          if [[ "$archive_count" -ne 6 ]]; then
+            echo "expected six release archives, found $archive_count" >&2
+            exit 1
+          fi
+          (cd dist/release && sha256sum -- *.tar.gz *.zip | sort > checksums.txt && sha256sum -c checksums.txt)
           release_title="Qingyu CertDNS $VERSION"
 
           if gh release view "$VERSION" >/dev/null 2>&1; then
