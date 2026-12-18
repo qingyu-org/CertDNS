@@ -2,8 +2,10 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import {
+  IconAlertTriangle,
   IconArrowLeft,
   IconBell,
+  IconCalendar,
   IconCertificate,
   IconHistory,
   IconInfoCircle,
@@ -12,13 +14,14 @@ import {
   IconReload,
   IconTrash,
 } from "@tabler/icons-react";
-import { App, Button, Card, Dropdown, Flex, Skeleton, Space, Tabs, Tag, Typography } from "antd";
+import { App, Avatar, Button, Card, Dropdown, Flex, Skeleton, Space, Tabs, Tag, Typography, theme } from "antd";
 
 import { getDnsErrorMessage, getZone, getZoneCapabilities, refreshZoneRDAP, syncZone, unmanageZones } from "@/api/dns";
 import { formatDateTime } from "@/components/dns/utils";
 import ZoneExpiryTag from "@/components/dns/ZoneExpiryTag";
 import Empty from "@/components/Empty";
 import { type DnsLine, type DnsProviderCapabilities, type DnsZone } from "@/domain/dns";
+import { accessProvidersMap } from "@/domain/provider";
 import { useDnsSidebarStore } from "@/stores/dns";
 
 import DnsZoneAuditTab from "./DnsZoneAuditTab";
@@ -34,6 +37,7 @@ const DnsZoneDetail = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const { t } = useTranslation();
   const { modal, notification } = App.useApp();
+  const { token: themeToken } = theme.useToken();
   const refreshSidebar = useDnsSidebarStore((s) => s.refresh);
 
   const zoneIdSafe = zoneId ?? "";
@@ -191,6 +195,8 @@ const DnsZoneDetail = () => {
     );
   }
 
+  const providerIcon = accessProvidersMap.get(zone.accessProvider)?.icon;
+
   const tabItems = [
     {
       key: "records",
@@ -198,7 +204,7 @@ const DnsZoneDetail = () => {
         <Space size={6}>
           <IconListDetails size="1.1em" />
           <span>{t("dns.records.title")}</span>
-          <Tag className="m-0" bordered={false}>
+          <Tag className="m-0 tabular-nums" variant="filled">
             {zone.recordCount}
           </Tag>
         </Space>
@@ -262,10 +268,11 @@ const DnsZoneDetail = () => {
   return (
     <div className="px-6 py-4">
       <div className="container">
-        <Card className="mb-4" size="small" styles={{ body: { padding: "14px 16px" } }}>
+        <Card className="mb-4 overflow-hidden" size="small" styles={{ body: { padding: "16px 20px" } }}>
           <Flex align="flex-start" gap={12} justify="space-between" wrap>
-            <Flex align="flex-start" className="min-w-0" gap={10}>
-              <Button aria-label={t("dns.action.back_to_list")} icon={<IconArrowLeft size="1.15em" />} onClick={() => navigate("/dns")} />
+            <Flex align="flex-start" className="min-w-0 lg:flex-1" gap={12}>
+              <Button aria-label={t("dns.action.back_to_list")} className="shrink-0" icon={<IconArrowLeft size="1.15em" />} onClick={() => navigate("/dns")} />
+              {providerIcon && <Avatar className="shrink-0 bg-stone-50 shadow-sm max-sm:hidden" shape="square" size={40} src={providerIcon} />}
               <div className="min-w-0">
                 <Flex align="center" gap={8} wrap>
                   <Typography.Title className="m-0 break-all" level={3}>
@@ -273,33 +280,41 @@ const DnsZoneDetail = () => {
                   </Typography.Title>
                   <ZoneExpiryTag zone={zone} />
                   {zone.state === "sync_error" && (
-                    <Tag bordered={false} color="error">
+                    <Tag className={zone.lastErrorKey ? "m-0 max-sm:hidden" : "m-0"} variant="filled" color="error">
                       {t("dns.status.sync_error")}
                     </Tag>
                   )}
                 </Flex>
-                <Flex align="center" className="mt-1" gap={6} wrap>
-                  <Tag bordered={false} color="processing">
-                    {zone.providerName || zone.providerKey}
-                  </Tag>
-                  {zone.accessName && <Tag bordered={false}>{zone.accessName}</Tag>}
-                  {zone.accessDeleted && (
-                    <Tag bordered={false} color="error">
-                      {t("dns.info.access_deleted")}
-                    </Tag>
-                  )}
-                  <Typography.Text type="secondary">
+                <Flex align="center" className="mt-2 text-xs sm:text-[13px]" gap={8} style={{ color: themeToken.colorTextSecondary }} wrap>
+                  <Flex align="center" className="min-w-0" gap={6}>
+                    {providerIcon && <img alt="" className="size-4 shrink-0 object-contain sm:hidden" src={providerIcon} />}
+                    <span className="font-medium" style={{ color: themeToken.colorText }}>
+                      {zone.providerName || zone.providerKey}
+                    </span>
+                    {zone.accessName && (
+                      <span className="text-xs" style={{ color: themeToken.colorTextSecondary }}>
+                        · {zone.accessName}
+                      </span>
+                    )}
+                    {zone.accessDeleted && (
+                      <Tag className="m-0" variant="filled" color="error">
+                        {t("dns.info.access_deleted")}
+                      </Tag>
+                    )}
+                  </Flex>
+                  <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                    <IconCalendar className="shrink-0" size={13} style={{ color: themeToken.colorTextTertiary }} />
                     {t("dns.info.managed_at")}: {formatDateTime(zone.managedAt)}
-                  </Typography.Text>
-                  <Typography.Text type="secondary">·</Typography.Text>
-                  <Typography.Text type="secondary">
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                    <IconRefresh className="shrink-0" size={13} style={{ color: themeToken.colorTextTertiary }} />
                     {t("dns.info.last_sync")}: {formatDateTime(zone.lastSyncAt)}
-                  </Typography.Text>
+                  </span>
                 </Flex>
               </div>
             </Flex>
 
-            <Flex gap={8} wrap>
+            <Flex className="shrink-0" gap={8} wrap>
               <Button icon={<IconRefresh size="1.1em" />} loading={syncing} onClick={handleSync}>
                 {t("dns.action.sync")}
               </Button>
@@ -326,9 +341,19 @@ const DnsZoneDetail = () => {
           </Flex>
 
           {zone.state === "sync_error" && zone.lastErrorKey && (
-            <Typography.Text className="mt-2 block" type="danger">
-              {t("dns.sync.error_with_key", { key: zone.lastErrorKey })}
-            </Typography.Text>
+            <Flex
+              align="flex-start"
+              className="mt-3 rounded-lg border px-3 py-2"
+              gap={8}
+              style={{
+                backgroundColor: themeToken.colorErrorBg,
+                borderColor: themeToken.colorErrorBorder,
+                color: themeToken.colorErrorText,
+              }}
+            >
+              <IconAlertTriangle className="mt-0.5 shrink-0" size="1em" />
+              <span className="min-w-0 text-[13px]/5 font-medium wrap-break-word">{t("dns.sync.error_with_key", { key: zone.lastErrorKey })}</span>
+            </Flex>
           )}
         </Card>
 
