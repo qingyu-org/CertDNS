@@ -259,7 +259,7 @@ jobs:
             exit 1
           fi
           (cd dist/release && sha256sum -- *.tar.gz *.zip | sort > checksums.txt && sha256sum -c checksums.txt)
-          release_title="Qingyu CertDNS $VERSION"
+          release_title="CertDNS $VERSION"
 
           if gh release view "$VERSION" >/dev/null 2>&1; then
             gh release upload "$VERSION" dist/release/* --clobber

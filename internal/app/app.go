@@ -1,11 +1,12 @@
 package app
 
-var (
-	AppName      = "Qingyu CertDNS"
-	AppVersion   = "1.0.0"
-	AppUserAgent string
+const (
+	AppName    = "CertDNS"
+	AppVersion = "1.0.0"
 )
 
+var AppUserAgent string
+
 func init() {
-	AppUserAgent = "QingyuCertDNS/" + AppVersion
+	AppUserAgent = "CertDNS/" + AppVersion
 }

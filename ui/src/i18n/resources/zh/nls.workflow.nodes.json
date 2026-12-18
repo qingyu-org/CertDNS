@@ -1131,7 +1131,7 @@
         "errmsg": {
           "invalid": "无效的证书名称：只能包含字母、数字和连字符（-），长度限制为 1 到 127 个字符"
         },
-        "help": "提示：不填写时，将由 Qingyu CertDNS 自动生成证书名称。"
+        "help": "提示：不填写时，将由 CertDNS 自动生成证书名称。"
       },
       "baiducloud_appblb_region": {
         "label": "百度智能云服务地域",
@@ -1941,7 +1941,7 @@
         "placeholder": "请输入 Linode 对象存储桶名"
       },
       "local": {
-        "guide": "如果你正在使用容器化运行 Qingyu CertDNS，「本地」指的是容器内而非宿主机。"
+        "guide": "如果你正在使用容器化运行 CertDNS，「本地」指的是容器内而非宿主机。"
       },
       "local_shell_env": {
         "label": "命令执行环境",

@@ -157,19 +157,6 @@ func queryInt(q url.Values, key string, def int) int {
 	return v
 }
 
-func parseBoolQuery(q url.Values, key string) *bool {
-	raw := strings.ToLower(strings.TrimSpace(q.Get(key)))
-	if raw == "true" || raw == "1" {
-		v := true
-		return &v
-	}
-	if raw == "false" || raw == "0" {
-		v := false
-		return &v
-	}
-	return nil
-}
-
 func normalizeAuditTime(raw string) string {
 	raw = strings.TrimSpace(raw)
 	if raw == "" {

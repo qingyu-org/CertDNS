@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"sort"
 	"sync"
+
+	xmaps "qingyu-certdns/pkg/utils/maps"
 )
 
 // Provider is implemented by DNS provider adapters that support management.
@@ -101,41 +103,13 @@ func NewProvider(providerKey string, config map[string]any) (Provider, error) {
 	return def.NewProvider(config)
 }
 
-func IsSupportedProvider(providerKey string) bool {
-	def, ok := GetProviderDefinition(providerKey)
-	return ok && def.NewProvider != nil
-}
-
-func stringConfig(config map[string]any, key string) string {
+// populateProviderConfig maps an authorization config into the shared
+// Certimate access-config struct for the provider.
+func populateProviderConfig(config map[string]any, dst any) error {
 	if config == nil {
-		return ""
+		config = map[string]any{}
 	}
-	if v, ok := config[key]; ok {
-		switch t := v.(type) {
-		case string:
-			return t
-		case fmt.Stringer:
-			return t.String()
-		}
-	}
-	return ""
-}
-
-func intConfig(config map[string]any, key string) (int, bool) {
-	if config == nil {
-		return 0, false
-	}
-	switch t := config[key].(type) {
-	case int:
-		return t, true
-	case int32:
-		return int(t), true
-	case int64:
-		return int(t), true
-	case float64:
-		return int(t), true
-	}
-	return 0, false
+	return xmaps.Populate(config, dst)
 }
 
 func containsString(list []string, value string) bool {

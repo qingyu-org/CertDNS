@@ -4,13 +4,15 @@ import (
 	"context"
 	"fmt"
 
+	"qingyu-certdns/internal/app"
 	"qingyu-certdns/internal/domain/dtos"
 )
 
-const (
-	testSubject = "[Qingyu CertDNS] Notification Testing"
-	testMessage = "Welcome to use Qingyu CertDNS!"
-)
+// Send sends a notification through the shared notify client.
+func Send(ctx context.Context, req *SendNotificationRequest) error {
+	_, err := NewClient().SendNotification(ctx, req)
+	return err
+}
 
 type NotifyService struct {
 	accessRepo accessRepository
@@ -34,15 +36,14 @@ func (n *NotifyService) TestPush(ctx context.Context, req *dtos.NotifyTestPushRe
 		accessConfig = access.Config
 	}
 
-	notifier := NewClient()
 	notifyReq := &SendNotificationRequest{
 		Provider:               req.Provider,
 		ProviderAccessConfig:   accessConfig,
 		ProviderExtendedConfig: make(map[string]any),
-		Subject:                testSubject,
-		Message:                testMessage,
+		Subject:                fmt.Sprintf("[%s] Notification Testing", app.AppName),
+		Message:                fmt.Sprintf("Welcome to use %s!", app.AppName),
 	}
-	if _, err := notifier.SendNotification(ctx, notifyReq); err != nil {
+	if err := Send(ctx, notifyReq); err != nil {
 		return nil, err
 	}
 

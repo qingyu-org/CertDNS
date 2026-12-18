@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"net"
 	"net/http"
 	"strings"
 	"sync"
@@ -13,6 +12,9 @@ import (
 	"github.com/alibabacloud-go/tea/dara"
 	"github.com/alibabacloud-go/tea/tea"
 	alidns "github.com/go-acme/alidns-20150109/v5/client"
+
+	"qingyu-certdns/internal/domain"
+	xmaps "qingyu-certdns/pkg/utils/maps"
 )
 
 const aliyunProviderKey = "aliyun"
@@ -53,12 +55,16 @@ type aliyunProvider struct {
 }
 
 func newAliyunProvider(config map[string]any) (Provider, error) {
-	accessKeyID := strings.TrimSpace(stringConfig(config, "accessKeyId"))
-	accessKeySecret := strings.TrimSpace(stringConfig(config, "accessKeySecret"))
+	var accessCfg domain.AccessConfigForAliyun
+	if err := populateProviderConfig(config, &accessCfg); err != nil {
+		return nil, newProviderError("DNS_PROVIDER_CREDENTIALS_INVALID", "阿里云授权配置格式不正确", 422, false)
+	}
+	accessKeyID := strings.TrimSpace(accessCfg.AccessKeyId)
+	accessKeySecret := strings.TrimSpace(accessCfg.AccessKeySecret)
 	if accessKeyID == "" || accessKeySecret == "" {
 		return nil, newProviderError("DNS_PROVIDER_CREDENTIALS_INVALID", "请填写阿里云 AccessKey ID 与 AccessKey Secret", 422, false)
 	}
-	endpoint := strings.TrimSpace(stringConfig(config, "endpoint"))
+	endpoint := strings.TrimSpace(xmaps.GetString(config, "endpoint"))
 	if endpoint == "" {
 		endpoint = "alidns.aliyuncs.com"
 	}
@@ -100,14 +106,7 @@ func aliyunError(err error) error {
 		code = tea.StringValue(teaErr.Code)
 		message = tea.StringValue(teaErr.Message)
 	default:
-		if errors.Is(err, context.DeadlineExceeded) {
-			return &ProviderError{Key: "DNS_PROVIDER_TIMEOUT", Message: "阿里云 DNS 响应超时", HTTPStatus: 504, Retryable: true, Cause: err}
-		}
-		var netErr net.Error
-		if errors.As(err, &netErr) && netErr.Timeout() {
-			return &ProviderError{Key: "DNS_PROVIDER_TIMEOUT", Message: "阿里云 DNS 响应超时", HTTPStatus: 504, Retryable: true, Cause: err}
-		}
-		return &ProviderError{Key: "DNS_PROVIDER_UNAVAILABLE", Message: "无法连接阿里云 DNS", HTTPStatus: 502, Retryable: true, Cause: err}
+		return providerTransportError(err, "阿里云 DNS")
 	}
 	lowerCode := strings.ToLower(code)
 	msg := ""
@@ -128,16 +127,6 @@ func aliyunError(err error) error {
 	default:
 		return &ProviderError{Key: "DNS_PROVIDER_VALIDATION", Message: firstNonEmpty(msg, "阿里云 DNS 拒绝了请求"), HTTPStatus: 422, Cause: err}
 	}
-}
-
-func checkContext(ctx context.Context) error {
-	if err := ctx.Err(); err != nil {
-		if errors.Is(err, context.DeadlineExceeded) {
-			return &ProviderError{Key: "DNS_PROVIDER_TIMEOUT", Message: "请求超时", HTTPStatus: 504, Retryable: true, Cause: err}
-		}
-		return &ProviderError{Key: "DNS_PROVIDER_UNAVAILABLE", Message: "请求已取消", HTTPStatus: 502, Retryable: true, Cause: err}
-	}
-	return nil
 }
 
 func (p *aliyunProvider) ListZones(ctx context.Context) ([]RemoteZone, error) {

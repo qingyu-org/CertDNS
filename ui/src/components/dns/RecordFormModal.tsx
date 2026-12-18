@@ -2,9 +2,10 @@ import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { App, Col, Form, Input, InputNumber, Row, Select, Switch } from "antd";
 
-import { DnsApiError, createRecord, getDnsErrorMessage, updateRecord } from "@/api/dns";
+import { DnsApiError, createRecord, updateRecord } from "@/api/dns";
 import ModalForm from "@/components/ModalForm";
 import { type DnsLine, type DnsProviderCapabilities, type DnsRecord, type DnsRecordInput, type DnsZone } from "@/domain/dns";
+import { unwrapErrMsg } from "@/utils/error";
 
 export interface RecordFormModalProps {
   open: boolean;
@@ -31,7 +32,7 @@ interface RecordFormValues {
 
 const RecordFormModal = ({ open, zone, capabilities, lines, record, onOpenChange, onSubmitted }: RecordFormModalProps) => {
   const { t } = useTranslation();
-  const { notification } = App.useApp();
+  const { message, notification } = App.useApp();
 
   const [formInst] = Form.useForm<RecordFormValues>();
   const fieldType = Form.useWatch<string>("type", { form: formInst }) || record?.type || "";
@@ -126,12 +127,9 @@ const RecordFormModal = ({ open, zone, capabilities, lines, record, onOpenChange
         syncWarning = created.syncWarning;
       }
       if (syncWarning) {
-        notification.warning({
-          title: t("dns.records.sync_pending_title"),
-          description: t("dns.records.sync_pending", { message: syncWarning.message }),
-        });
+        message.warning(t("dns.records.sync_pending", { message: syncWarning.message }));
       } else {
-        notification.success({ title: t("dns.form.submitted") });
+        message.success(t("dns.form.submitted"));
       }
       onSubmitted();
     } catch (err) {
@@ -143,11 +141,11 @@ const RecordFormModal = ({ open, zone, capabilities, lines, record, onOpenChange
           }))
         );
       } else if (err instanceof DnsApiError && err.key === "DNS_RECORD_CONFLICT") {
-        notification.warning({ title: t("dns.records.action_failed"), description: t("dns.records.conflict") });
+        message.warning(t("dns.records.conflict"));
         onSubmitted();
         onOpenChange(false);
       } else {
-        notification.error({ title: t("dns.records.action_failed"), description: getDnsErrorMessage(err) });
+        notification.error({ title: t("common.text.request_error"), description: unwrapErrMsg(err) });
       }
       throw err;
     }

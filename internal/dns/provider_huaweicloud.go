@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"net"
 	"net/http"
 	"os"
 	"strconv"
@@ -17,6 +16,9 @@ import (
 	hwdns "github.com/huaweicloud/huaweicloud-sdk-go-v3/services/dns/v2"
 	hwmodel "github.com/huaweicloud/huaweicloud-sdk-go-v3/services/dns/v2/model"
 	hwregion "github.com/huaweicloud/huaweicloud-sdk-go-v3/services/dns/v2/region"
+
+	"qingyu-certdns/internal/domain"
+	xmaps "qingyu-certdns/pkg/utils/maps"
 )
 
 const (
@@ -59,7 +61,7 @@ type huaweiCloudProvider struct {
 }
 
 func huaweiRegion(config map[string]any) string {
-	if v := strings.TrimSpace(stringConfig(config, "region")); v != "" {
+	if v := strings.TrimSpace(xmaps.GetString(config, "region")); v != "" {
 		return v
 	}
 	if v := strings.TrimSpace(os.Getenv("QINGYU_HUAWEICLOUD_REGION")); v != "" {
@@ -69,8 +71,12 @@ func huaweiRegion(config map[string]any) string {
 }
 
 func newHuaweiCloudProvider(config map[string]any) (Provider, error) {
-	accessKeyID := strings.TrimSpace(stringConfig(config, "accessKeyId"))
-	secretAccessKey := strings.TrimSpace(stringConfig(config, "secretAccessKey"))
+	var cfg domain.AccessConfigForHuaweiCloud
+	if err := populateProviderConfig(config, &cfg); err != nil {
+		return nil, newProviderError("DNS_PROVIDER_CREDENTIALS_INVALID", "华为云授权配置格式不正确", 422, false)
+	}
+	accessKeyID := strings.TrimSpace(cfg.AccessKeyId)
+	secretAccessKey := strings.TrimSpace(cfg.SecretAccessKey)
 	if accessKeyID == "" || secretAccessKey == "" {
 		return nil, newProviderError("DNS_PROVIDER_CREDENTIALS_INVALID", "请填写华为云 AccessKey ID 与 Secret Access Key", 422, false)
 	}
@@ -96,7 +102,7 @@ func newHuaweiCloudProvider(config map[string]any) (Provider, error) {
 	}
 	return &huaweiCloudProvider{
 		client:              hwdns.NewDnsClient(hc),
-		enterpriseProjectID: strings.TrimSpace(stringConfig(config, "enterpriseProjectId")),
+		enterpriseProjectID: strings.TrimSpace(cfg.EnterpriseProjectId),
 	}, nil
 }
 
@@ -127,14 +133,7 @@ func huaweiError(err error) error {
 			return &ProviderError{Key: "DNS_PROVIDER_ERROR", Message: firstNonEmpty(msg, "华为云 DNS 请求失败"), HTTPStatus: 502, Cause: err}
 		}
 	}
-	if errors.Is(err, context.DeadlineExceeded) {
-		return &ProviderError{Key: "DNS_PROVIDER_TIMEOUT", Message: "华为云 DNS 响应超时", HTTPStatus: 504, Retryable: true, Cause: err}
-	}
-	var netErr net.Error
-	if errors.As(err, &netErr) && netErr.Timeout() {
-		return &ProviderError{Key: "DNS_PROVIDER_TIMEOUT", Message: "华为云 DNS 响应超时", HTTPStatus: 504, Retryable: true, Cause: err}
-	}
-	return &ProviderError{Key: "DNS_PROVIDER_UNAVAILABLE", Message: "无法连接华为云 DNS", HTTPStatus: 502, Retryable: true, Cause: err}
+	return providerTransportError(err, "华为云 DNS")
 }
 
 func hwStr(v *string) string {
@@ -333,7 +332,7 @@ func (p *huaweiCloudProvider) ListRecords(ctx context.Context, zone RemoteZoneRe
 				}
 				rec.Value, rec.Priority, rec.Port = huaweiDecodeValue(typ, raw)
 				if typ == "SRV" {
-					if _, w, _, _, ok := parseSRVValueForHuawei(raw); ok {
+					if _, w, _, _, ok := parseSRVValue(raw); ok {
 						rec.Weight = intPtr(w)
 					}
 				}
@@ -381,10 +380,6 @@ func huaweiSplitID(remoteID string) (string, int, bool) {
 		}
 	}
 	return id, idx, hasIdx
-}
-
-func parseSRVValueForHuawei(raw string) (prio, weight, port int, target string, ok bool) {
-	return parseSRVValue(raw)
 }
 
 func huaweiDecodeValue(typ, raw string) (value string, priority, port *int) {

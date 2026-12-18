@@ -4,9 +4,10 @@ import { useNavigate } from "react-router-dom";
 import { IconAlertCircle, IconCheck, IconExternalLink, IconRefresh, IconWorldSearch } from "@tabler/icons-react";
 import { Alert, Button, Flex, Input, Modal, Select, Skeleton, Table, type TableProps, Tag, Typography } from "antd";
 
-import { discoverZones, getAccounts, getDnsErrorMessage, manageZones } from "@/api/dns";
+import { discoverZones, getAccounts, manageZones } from "@/api/dns";
 import Empty from "@/components/Empty";
 import { type DnsAccount, type DnsDiscoveryResult, type DnsDiscoveryZone, type DnsZoneBatchResult } from "@/domain/dns";
+import { unwrapErrMsg } from "@/utils/error";
 
 /* eslint-disable react-hooks/set-state-in-effect */
 
@@ -64,7 +65,7 @@ const ZoneOnboardModal = ({ open, initialAccessId, onOpenChange, onManaged }: Zo
       })
       .catch((err) => {
         if (cancelled) return;
-        setAccountsError(getDnsErrorMessage(err));
+        setAccountsError(unwrapErrMsg(err));
       })
       .finally(() => {
         if (!cancelled) setAccountsLoading(false);
@@ -91,7 +92,7 @@ const ZoneOnboardModal = ({ open, initialAccessId, onOpenChange, onManaged }: Zo
       })
       .catch((err) => {
         if (cancelled) return;
-        setDiscoverError(getDnsErrorMessage(err));
+        setDiscoverError(unwrapErrMsg(err));
       })
       .finally(() => {
         if (!cancelled) setDiscovering(false);
@@ -123,7 +124,7 @@ const ZoneOnboardModal = ({ open, initialAccessId, onOpenChange, onManaged }: Zo
         onManaged?.();
       }
     } catch (err) {
-      setDiscoverError(getDnsErrorMessage(err));
+      setDiscoverError(unwrapErrMsg(err));
     } finally {
       setManaging(false);
     }
@@ -213,7 +214,7 @@ const ZoneOnboardModal = ({ open, initialAccessId, onOpenChange, onManaged }: Zo
                 setAccountsError("");
                 getAccounts()
                   .then((items) => setAccounts(items.filter((a) => !a.accessDeleted)))
-                  .catch((err) => setAccountsError(getDnsErrorMessage(err)))
+                  .catch((err) => setAccountsError(unwrapErrMsg(err)))
                   .finally(() => setAccountsLoading(false));
               }}
             >
