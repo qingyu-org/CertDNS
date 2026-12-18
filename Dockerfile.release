@@ -1,0 +1,14 @@
+# Release image assembled from binaries prebuilt by the release workflow.
+# This avoids compiling the large provider SDK graph inside Docker on hosted
+# runners while keeping the runtime image small and deterministic.
+FROM alpine:3.22
+ARG TARGETARCH
+WORKDIR /app
+RUN apk add --no-cache ca-certificates tzdata && \
+  adduser -D -H -u 10001 certdns && \
+  mkdir -p /app/pb_data && \
+  chown -R certdns:certdns /app
+COPY dist/docker/${TARGETARCH}/qingyu-certdns /app/qingyu-certdns
+USER certdns
+EXPOSE 8090
+ENTRYPOINT ["/app/qingyu-certdns", "serve", "--http", "0.0.0.0:8090"]
