@@ -176,15 +176,30 @@ jobs:
   docker:
     name: Build and push container ${{ needs.validate.outputs.version }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
-    needs: [validate, prepare]
+    timeout-minutes: 30
+    needs: [validate, prepare, binaries]
     permissions:
       contents: read
+      actions: read
       packages: write
     steps:
       - uses: actions/checkout@v5
+      - name: Download linux release archives
+        uses: actions/download-artifact@v4
         with:
-          submodules: recursive
+          path: dist/release_archives
+          pattern: release-linux-*
+      - name: Stage linux binaries for Docker
+        env:
+          VERSION: ${{ needs.validate.outputs.version }}
+        run: |
+          for arch in amd64 arm64; do
+            archive="dist/release_archives/release-linux-${arch}/qingyu-certdns_${VERSION}_linux_${arch}.tar.gz"
+            mkdir -p "dist/docker/${arch}"
+            tar -xzf "$archive" -C /tmp
+            cp "/tmp/qingyu-certdns_${VERSION}_linux_${arch}/qingyu-certdns" "dist/docker/${arch}/qingyu-certdns"
+            rm -rf "/tmp/qingyu-certdns_${VERSION}_linux_${arch}"
+          done
       - name: Set up QEMU
         uses: docker/setup-qemu-action@v3
       - name: Set up Docker Buildx
@@ -206,7 +221,7 @@ jobs:
           fi
           docker buildx build \
             --platform linux/amd64,linux/arm64 \
-            --build-arg VERSION="$VERSION" \
+            --file Dockerfile.release \
             --cache-from type=gha,scope=qingyu-certdns-release \
             --cache-to type=gha,mode=max,scope=qingyu-certdns-release \
             --push \
