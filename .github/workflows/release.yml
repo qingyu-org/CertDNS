@@ -187,17 +187,17 @@ jobs:
       - name: Download linux release archives
         uses: actions/download-artifact@v4
         with:
-          path: dist/release_archives
+          path: container-assets/archives
           pattern: release-linux-*
       - name: Stage linux binaries for Docker
         env:
           VERSION: ${{ needs.validate.outputs.version }}
         run: |
           for arch in amd64 arm64; do
-            archive="dist/release_archives/release-linux-${arch}/qingyu-certdns_${VERSION}_linux_${arch}.tar.gz"
-            mkdir -p "dist/docker/${arch}"
+            archive="container-assets/archives/release-linux-${arch}/qingyu-certdns_${VERSION}_linux_${arch}.tar.gz"
+            mkdir -p "container-assets/binaries/${arch}"
             tar -xzf "$archive" -C /tmp
-            cp "/tmp/qingyu-certdns_${VERSION}_linux_${arch}/qingyu-certdns" "dist/docker/${arch}/qingyu-certdns"
+            cp "/tmp/qingyu-certdns_${VERSION}_linux_${arch}/qingyu-certdns" "container-assets/binaries/${arch}/qingyu-certdns"
             rm -rf "/tmp/qingyu-certdns_${VERSION}_linux_${arch}"
           done
       - name: Set up QEMU

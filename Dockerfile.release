@@ -8,7 +8,7 @@ RUN apk add --no-cache ca-certificates tzdata && \
   adduser -D -H -u 10001 certdns && \
   mkdir -p /app/pb_data && \
   chown -R certdns:certdns /app
-COPY dist/docker/${TARGETARCH}/qingyu-certdns /app/qingyu-certdns
+COPY container-assets/binaries/${TARGETARCH}/qingyu-certdns /app/qingyu-certdns
 USER certdns
 EXPOSE 8090
 ENTRYPOINT ["/app/qingyu-certdns", "serve", "--http", "0.0.0.0:8090"]
