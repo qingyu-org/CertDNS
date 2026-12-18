@@ -268,7 +268,10 @@ const DnsZoneInfoTab = ({ zone, onUpdated }: DnsZoneInfoTabProps) => {
 
           <Descriptions column={1} size="small">
             <Descriptions.Item label={t("dns.info.registration.source_label")}>
-              <Tag bordered={false} color={zone.registration?.source === "rdap" ? "processing" : zone.registration?.source === "manual" ? "gold" : "default"}>
+              <Tag
+                bordered={false}
+                color={zone.registration?.source === "rdap" ? "processing" : zone.registration?.source === "manual" ? "warning" : "default"}
+              >
                 {sourceLabel}
               </Tag>
             </Descriptions.Item>

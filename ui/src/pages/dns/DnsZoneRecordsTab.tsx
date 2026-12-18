@@ -333,7 +333,7 @@ const DnsZoneRecordsTab = ({ zone, capabilities, capsLoading, capsError, lines, 
             {record.type}
           </Tag>
           {capabilities?.supportsProxied && record.proxiable && (
-            <Tag bordered={false} className="m-0" color={record.proxied ? "orange" : "default"}>
+            <Tag bordered={false} className="m-0" color={record.proxied ? "warning" : "default"}>
               {record.proxied ? t("dns.records.proxied") : t("dns.records.dns_only")}
             </Tag>
           )}
