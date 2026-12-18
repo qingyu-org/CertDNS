@@ -26,7 +26,7 @@ interface AuditFilters {
 const actionColor = (action: string): string => {
   if (action.includes("delete") || action.includes("unmanage")) return "error";
   if (action.includes("create") || action.includes("manage")) return "success";
-  if (action.startsWith("reminder")) return "gold";
+  if (action.startsWith("reminder")) return "warning";
   if (action.startsWith("zone")) return "geekblue";
   if (action.startsWith("record")) return "processing";
   return "default";
