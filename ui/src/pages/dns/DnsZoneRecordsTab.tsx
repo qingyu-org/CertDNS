@@ -39,7 +39,6 @@ import {
   setRecordState,
 } from "@/api/dns";
 import RecordFormModal from "@/components/dns/RecordFormModal";
-import { recordTypeAccent } from "@/components/dns/recordTypes";
 import RecordTypeTag from "@/components/dns/RecordTypeTag";
 import Empty from "@/components/Empty";
 import { type DnsLine, type DnsProviderCapabilities, type DnsRecord, type DnsRecordBatchResult, type DnsZone } from "@/domain/dns";
@@ -559,13 +558,7 @@ const DnsZoneRecordsTab = ({ zone, capabilities, capsLoading, capsError, lines, 
   const renderMobileRecordCard = (record: DnsRecord) => {
     const displayValue = renderValue(record);
     return (
-      <Card
-        key={record.id}
-        className="overflow-hidden"
-        size="small"
-        style={{ borderInlineStart: `3px solid ${recordTypeAccent(record.type)}` }}
-        styles={{ body: { padding: "12px 14px" } }}
-      >
+      <Card key={record.id} className="overflow-hidden" size="small" styles={{ body: { padding: "12px 14px" } }}>
         <div className="flex items-start gap-3">
           <Checkbox
             checked={selectedRowKeys.includes(record.id)}
