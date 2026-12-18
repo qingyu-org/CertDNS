@@ -2,9 +2,19 @@
 set -euo pipefail
 
 version="${1:-}"
+targets=(linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64 windows/arm64)
+if [[ -n "${2:-}" ]]; then
+  case " ${targets[*]} " in
+    *" $2 "*) targets=("$2") ;;
+    *)
+      echo "unsupported target: $2" >&2
+      exit 2
+      ;;
+  esac
+fi
 script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 if ! bash "$script_dir/validate-release-version.sh" "$version" >/dev/null; then
-  echo "usage: $0 vMAJOR.MINOR.PATCH[-prerelease][+build]" >&2
+  echo "usage: $0 vMAJOR.MINOR.PATCH[-prerelease][+build] [os/arch]" >&2
   exit 2
 fi
 
@@ -18,7 +28,7 @@ output_dir="dist/release"
 rm -rf "$output_dir"
 mkdir -p "$output_dir"
 
-for target in linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64 windows/arm64; do
+for target in "${targets[@]}"; do
   os="${target%/*}"
   arch="${target#*/}"
   package_name="qingyu-certdns_${version}_${os}_${arch}"
@@ -42,4 +52,11 @@ for target in linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64 wi
   rm -rf "$package_dir"
 done
 
-(cd "$output_dir" && sha256sum -- *.tar.gz *.zip | sort > checksums.txt)
+(
+  cd "$output_dir"
+  shopt -s nullglob
+  archives=(*.tar.gz *.zip)
+  if ((${#archives[@]} > 0)); then
+    sha256sum -- "${archives[@]}" | sort > checksums.txt
+  fi
+)
