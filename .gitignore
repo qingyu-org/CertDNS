@@ -26,3 +26,6 @@ dist
 /_local/
 /qingyu-certdns
 /qingyu-certdns.exe
+
+# Release Docker build staging
+/container-assets/
