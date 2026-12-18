@@ -20,6 +20,7 @@ import {
   Tag,
   Tooltip,
   Typography,
+  theme,
 } from "antd";
 import { ClientResponseError } from "pocketbase";
 
@@ -57,6 +58,7 @@ interface RecordFilters {
 const DnsZoneRecordsTab = ({ zone, capabilities, capsLoading, capsError, lines, onReloadCaps, onZoneChanged }: DnsZoneRecordsTabProps) => {
   const { t } = useTranslation();
   const { modal, notification } = App.useApp();
+  const { token: themeToken } = theme.useToken();
 
   const [filters, setFilters] = useState<RecordFilters>({ keyword: "", type: "", lineId: "", status: "" });
   const [searchInput, setSearchInput] = useState("");
@@ -557,7 +559,7 @@ const DnsZoneRecordsTab = ({ zone, capabilities, capsLoading, capsError, lines, 
       </Flex>
 
       {selectedRowKeys.length > 0 && (
-        <Flex align="center" className="rounded-md px-3 py-2" gap={8} justify="space-between" style={{ backgroundColor: "var(--color-fill-quaternary)" }} wrap>
+        <Flex align="center" className="rounded-md px-3 py-2" gap={8} justify="space-between" style={{ backgroundColor: themeToken.colorFillTertiary }} wrap>
           <Typography.Text strong>{t("dns.batch.selected", { num: selectedRowKeys.length })}</Typography.Text>
           <Space wrap>
             {canNativeToggle && (
