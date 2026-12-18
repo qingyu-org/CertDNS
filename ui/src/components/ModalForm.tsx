@@ -53,11 +53,15 @@ const ModalForm = <T extends NonNullable<unknown> = any>({
   onFinish,
   ...props
 }: ModalFormProps<T>) => {
-  const [open, setOpen] = useControllableValue<boolean>(props, {
-    valuePropName: "open",
-    defaultValuePropName: "defaultOpen",
-    trigger: "onOpenChange",
-  });
+  const { open: openProp, defaultOpen: defaultOpenProp, onOpenChange: onOpenChangeProp, ...restProps } = props;
+  const [open, setOpen] = useControllableValue<boolean>(
+    { open: openProp, defaultOpen: defaultOpenProp, onOpenChange: onOpenChangeProp },
+    {
+      valuePropName: "open",
+      defaultValuePropName: "defaultOpen",
+      trigger: "onOpenChange",
+    }
+  );
 
   const triggerEl = useTriggerElement(trigger, { onClick: () => setOpen(true) });
 
@@ -76,7 +80,7 @@ const ModalForm = <T extends NonNullable<unknown> = any>({
   const mergedFormProps: FormProps = {
     clearOnDestroy: modalProps?.destroyOnHidden ? true : void 0,
     ...formProps,
-    ...props,
+    ...restProps,
   };
 
   const mergedModalProps: ModalProps = {

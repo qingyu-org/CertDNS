@@ -161,7 +161,7 @@ const RecordFormModal = ({ open, zone, capabilities, lines, record, onOpenChange
   return (
     <ModalForm<RecordFormValues>
       form={formInst}
-      modalProps={{ destroyOnHidden: true, maskClosable: false }}
+      modalProps={{ destroyOnHidden: true, mask: { closable: false } }}
       okText={t("dns.form.submit")}
       open={open}
       title={isEdit ? t("dns.form.edit_title") : t("dns.form.create_title")}
