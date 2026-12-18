@@ -19,10 +19,7 @@ import {
   type DnsZoneCapabilities,
   type PageResult,
 } from "@/domain/dns";
-
-import { getPocketBase } from "../repository/_pocketbase";
-
-const pb = getPocketBase();
+import { send as httpSend } from "./_api";
 
 const API_BASE = "/api/dns/v1";
 
@@ -74,19 +71,6 @@ export const isDnsApiError = (err: unknown): err is DnsApiError => {
   return err instanceof DnsApiError;
 };
 
-export const getDnsErrorMessage = (err: unknown): string => {
-  if (err instanceof DnsApiError) {
-    return err.message || err.key;
-  }
-  if (err instanceof Error) {
-    return err.message;
-  }
-  if (typeof err === "string") {
-    return err;
-  }
-  return "Unknown error";
-};
-
 type QueryValue = string | number | boolean | undefined | null;
 
 const buildQuery = (params?: Record<string, QueryValue>): string => {
@@ -102,11 +86,12 @@ const buildQuery = (params?: Record<string, QueryValue>): string => {
 
 async function request<T>(method: "GET" | "POST" | "PATCH" | "DELETE", path: string, payload?: unknown): Promise<T> {
   try {
-    const options: { method: string; body?: unknown; headers?: Record<string, string>; requestKey: null } = { method, requestKey: null };
-    if (payload !== undefined) {
-      options.body = payload;
-    }
-    const resp = await pb.send<ApiEnvelope<T>>(`${API_BASE}${path}`, options);
+    const resp = await httpSend<ApiEnvelope<T>>({
+      url: `${API_BASE}${path}`,
+      method,
+      body: payload,
+      requestKey: null,
+    });
     if (resp.code !== 0) {
       throw new DnsApiError({
         key: resp.error?.key ?? "DNS_REQUEST_FAILED",

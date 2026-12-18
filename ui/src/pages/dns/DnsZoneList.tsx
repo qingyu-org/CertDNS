@@ -24,12 +24,9 @@ import {
   Dropdown,
   Flex,
   Input,
-  Pagination,
   Row,
   Select,
-  Skeleton,
   Space,
-  Spin,
   Statistic,
   Table,
   type TableProps,
@@ -38,18 +35,19 @@ import {
   Typography,
   theme,
 } from "antd";
-import { ClientResponseError } from "pocketbase";
 
-import { type ListZonesParams, getAccounts, getDnsErrorMessage, getSummary, listZones, refreshZoneRDAP, syncZones, unmanageZones } from "@/api/dns";
+import { type ListZonesParams, getAccounts, getSummary, listZones, refreshZoneRDAP, syncZones, unmanageZones } from "@/api/dns";
+import DnsEmptyState from "@/components/dns/DnsEmptyState";
+import DnsMobileList from "@/components/dns/DnsMobileList";
 import DnsSettingsModal from "@/components/dns/DnsSettingsModal";
 import { daysRemainingText, formatDate, formatDateTime } from "@/components/dns/utils";
 import ZoneExpiryTag from "@/components/dns/ZoneExpiryTag";
 import ZoneOnboardModal from "@/components/dns/ZoneOnboardModal";
-import Empty from "@/components/Empty";
 import { DNS_EXPIRY_STATES, type DnsAccount, type DnsSummary, type DnsZone, type DnsZoneBatchResult } from "@/domain/dns";
 import { accessProvidersMap } from "@/domain/provider";
 import { useAppSettings, useIsMobile } from "@/hooks";
 import { useDnsSidebarStore } from "@/stores/dns";
+import { isAbortError, unwrapErrMsg } from "@/utils/error";
 
 interface ZoneFilters {
   keyword: string;
@@ -71,7 +69,7 @@ const DnsZoneList = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { notification, modal } = App.useApp();
+  const { message, notification, modal } = App.useApp();
   const { token: themeToken } = theme.useToken();
   const { appSettings: globalAppSettings } = useAppSettings();
   const isMobile = useIsMobile();
@@ -159,7 +157,7 @@ const DnsZoneList = () => {
     {
       refreshDeps: [filters, page, pageSize, sortBy, sortOrder],
       onError: (err) => {
-        if (err instanceof ClientResponseError && err.isAbort) return;
+        if (isAbortError(err)) return;
         console.error(err);
       },
     }
@@ -197,7 +195,7 @@ const DnsZoneList = () => {
     refreshSidebar();
   };
 
-  const notifyZoneBatch = (res: DnsZoneBatchResult, successKey: string) => {
+  const notifyZoneBatch = (res: DnsZoneBatchResult) => {
     if (res.failed > 0) {
       const failed = res.items.filter((i) => !i.success);
       notification.warning({
@@ -214,7 +212,7 @@ const DnsZoneList = () => {
         ),
       });
     } else {
-      notification.success({ title: t(successKey), description: t("dns.sync_result.batch_result", { succeeded: res.succeeded, failed: res.failed }) });
+      message.success(t("dns.sync_result.batch_result", { succeeded: res.succeeded, failed: res.failed }));
     }
   };
 
@@ -223,10 +221,10 @@ const DnsZoneList = () => {
     setBusy(true);
     try {
       const res = await syncZones(selectedRowKeys);
-      notifyZoneBatch(res, "dns.sync_result.succeeded");
+      notifyZoneBatch(res);
       refreshAll();
     } catch (err) {
-      notification.error({ title: t("common.text.request_error"), description: getDnsErrorMessage(err) });
+      notification.error({ title: t("common.text.request_error"), description: unwrapErrMsg(err) });
     } finally {
       setBusy(false);
     }
@@ -236,10 +234,10 @@ const DnsZoneList = () => {
     setBusy(true);
     try {
       const res = await syncZones([zone.id]);
-      notifyZoneBatch(res, "dns.sync_result.succeeded");
+      notifyZoneBatch(res);
       refreshAll();
     } catch (err) {
-      notification.error({ title: t("common.text.request_error"), description: getDnsErrorMessage(err) });
+      notification.error({ title: t("common.text.request_error"), description: unwrapErrMsg(err) });
     } finally {
       setBusy(false);
     }
@@ -249,10 +247,10 @@ const DnsZoneList = () => {
     setBusy(true);
     try {
       await refreshZoneRDAP(zone.id);
-      notification.success({ title: t("dns.info.registration.rdap_succeeded") });
+      message.success(t("dns.info.registration.rdap_succeeded"));
       refreshAll();
     } catch (err) {
-      notification.error({ title: t("dns.info.registration.rdap_failed"), description: getDnsErrorMessage(err) });
+      notification.error({ title: t("common.text.request_error"), description: unwrapErrMsg(err) });
     } finally {
       setBusy(false);
     }
@@ -285,11 +283,11 @@ const DnsZoneList = () => {
               description: t("dns.unmanage.batch_result", { succeeded: res.succeeded, failed: res.failed }),
             });
           } else {
-            notification.success({ title: t("dns.unmanage.succeeded") });
+            message.success(t("dns.unmanage.succeeded"));
           }
           refreshAll();
         } catch (err) {
-          notification.error({ title: t("common.text.request_error"), description: getDnsErrorMessage(err) });
+          notification.error({ title: t("common.text.request_error"), description: unwrapErrMsg(err) });
           throw err;
         }
       },
@@ -485,7 +483,7 @@ const DnsZoneList = () => {
       key: "records",
       label: t("dns.summary.total_records"),
       value: summary?.totalRecords ?? 0,
-      icon: <IconDots size="1.4em" />,
+      icon: <IconListDetails size="1.4em" />,
       color: "var(--color-info)",
     },
     {
@@ -522,35 +520,10 @@ const DnsZoneList = () => {
     },
   ];
 
-  const emptyContent = loading ? (
-    <Skeleton active />
-  ) : error ? (
-    <Empty
-      description={getDnsErrorMessage(error)}
-      icon={<IconWorld size={24} />}
-      title={t("common.text.nodata_failed")}
-      extra={
-        <Button icon={<IconReload size="1em" />} onClick={() => refreshData()}>
-          {t("common.button.reload")}
-        </Button>
-      }
-    />
-  ) : hasActiveFilters ? (
-    <Empty
-      icon={<IconWorld size={24} />}
-      title={t("common.text.nodata")}
-      description={t("common.text.nodata")}
-      extra={
-        <Button icon={<IconReload size="1em" />} onClick={handleResetFilters}>
-          {t("dns.filter.reset")}
-        </Button>
-      }
-    />
-  ) : (
-    <Empty
-      icon={<IconWorld size={24} />}
-      title={t("dns.page.empty_title")}
+  const emptyContent = (
+    <DnsEmptyState
       description={t("dns.page.empty_description")}
+      error={error}
       extra={
         <Flex gap={8} justify="center" wrap>
           <Button onClick={() => navigate("/accesses/new?usage=dns-hosting")}>{t("dns.action.add_authorization")}</Button>
@@ -565,6 +538,12 @@ const DnsZoneList = () => {
           </Button>
         </Flex>
       }
+      filtered={hasActiveFilters}
+      icon={<IconWorld size={24} />}
+      loading={loading}
+      title={t("dns.page.empty_title")}
+      onReset={handleResetFilters}
+      onRetry={() => refreshData()}
     />
   );
 
@@ -860,35 +839,22 @@ const DnsZoneList = () => {
           )}
 
           {isMobile ? (
-            loading && tableData.length === 0 ? (
-              <Card size="small">
-                <Skeleton active paragraph={{ rows: 4 }} />
-              </Card>
-            ) : tableData.length > 0 ? (
-              <>
-                <Spin spinning={loading}>
-                  <div className="flex flex-col gap-2">{tableData.map(renderMobileZoneCard)}</div>
-                </Spin>
-                <Flex justify="center" className="pt-1">
-                  <Pagination
-                    current={page}
-                    pageSize={pageSize}
-                    total={tableTotal}
-                    showSizeChanger={false}
-                    showTotal={(total) => t("dns.table.total", { total })}
-                    size="small"
-                    onChange={(nextPage, nextSize) => {
-                      setPage(nextPage);
-                      setPageSize(nextSize);
-                    }}
-                  />
-                </Flex>
-              </>
-            ) : (
-              <Card size="small" styles={{ body: { padding: "8px 12px" } }}>
-                {emptyContent}
-              </Card>
-            )
+            <DnsMobileList
+              empty={emptyContent}
+              getKey={(zone) => zone.id}
+              items={tableData}
+              loading={loading}
+              pagination={{
+                current: page,
+                pageSize,
+                total: tableTotal,
+                onChange: (nextPage, nextSize) => {
+                  setPage(nextPage);
+                  setPageSize(nextSize);
+                },
+              }}
+              renderItem={renderMobileZoneCard}
+            />
           ) : (
             <Table<DnsZone>
               columns={columns}

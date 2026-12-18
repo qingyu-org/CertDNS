@@ -59,7 +59,7 @@ func (s *DnsService) UpdateSettings(ctx context.Context, actor Actor, req Update
 		details = append(details, "提醒阈值："+strings.Join(parts, "/")+" 天")
 	}
 	if req.NotificationAccessIDs != nil {
-		accesses, err := s.findAccesses(ctx)
+		accesses, err := s.accessRepository.ListActive(ctx)
 		if err != nil {
 			return nil, err
 		}
@@ -188,10 +188,10 @@ func buildReminderMessage(zone *DnsZone, event string, threshold int, now time.T
 	expires := zone.Registration.ExpiresAt.UTC()
 	days := int(expires.Sub(now).Hours() / 24)
 	statusLine := fmt.Sprintf("剩余约 %d 天（提醒阈值 %d 天）", days, threshold)
-	subject := fmt.Sprintf("[Qingyu CertDNS] 域名到期提醒：%s（剩余 %d 天）", zone.Name, days)
+	subject := fmt.Sprintf("[%s] 域名到期提醒：%s（剩余 %d 天）", app.AppName, zone.Name, days)
 	if event == "expired" {
 		statusLine = "域名已过期"
-		subject = fmt.Sprintf("[Qingyu CertDNS] 域名已过期：%s", zone.Name)
+		subject = fmt.Sprintf("[%s] 域名已过期：%s", app.AppName, zone.Name)
 	}
 	lines := []string{
 		"您好，以下域名即将到期或已经过期：",
@@ -203,7 +203,7 @@ func buildReminderMessage(zone *DnsZone, event string, threshold int, now time.T
 		fmt.Sprintf("当前解析记录：%d 条", zone.RecordCount),
 		"",
 		"请及时续费域名，避免域名解析与 SSL 证书签发受到影响。",
-		"登录 Qingyu CertDNS 可查看该域名的解析记录与关联证书。",
+		"登录 " + app.AppName + " 可查看该域名的解析记录与关联证书。",
 	}
 	return subject, strings.Join(lines, "\n")
 }

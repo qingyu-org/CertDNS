@@ -28,7 +28,7 @@ const SettingsAbout = () => {
 
   return (
     <>
-      <h2>Qingyu CertDNS</h2>
+      <h2>CertDNS</h2>
       <div className="mb-4">
         <div className="flex items-center gap-2">
           <Typography.Text type="secondary">Version: {APP_VERSION}</Typography.Text>
@@ -51,8 +51,8 @@ const SettingsAbout = () => {
 
       <div className="md:max-w-160">
         <Typography.Paragraph type="secondary">
-          Qingyu CertDNS is based on Certimate and extends it with domain DNS management. Certificate issuance, deployment, renewal and monitoring are provided
-          by Certimate.
+          CertDNS is based on Certimate and extends it with domain DNS management. Certificate issuance, deployment, renewal and monitoring are provided by
+          Certimate.
         </Typography.Paragraph>
       </div>
 

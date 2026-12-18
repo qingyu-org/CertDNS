@@ -223,7 +223,7 @@ func (s *CertificateService) RevokeCertificate(ctx context.Context, req *dtos.Ce
 	}
 
 	if certificate.ACMEAccountUrl == "" || certificate.ACMECertificateUrl == "" {
-		return nil, fmt.Errorf("could not revoke a certificate which is not issued in Qingyu CertDNS")
+		return nil, fmt.Errorf("could not revoke a certificate which is not issued in CertDNS")
 	}
 	if certificate.IsRevoked {
 		return nil, fmt.Errorf("could not revoke a certificate which is already revoked")

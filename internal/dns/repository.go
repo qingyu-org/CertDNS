@@ -112,13 +112,6 @@ func dbNullBool(n sql.NullInt64) *bool {
 	return &v
 }
 
-func dbNullString(n sql.NullString) string {
-	if !n.Valid {
-		return ""
-	}
-	return n.String
-}
-
 func dbNullTime(n sql.NullString) *time.Time {
 	if !n.Valid {
 		return nil
@@ -128,37 +121,47 @@ func dbNullTime(n sql.NullString) *time.Time {
 
 // --- accounts ---
 
+const accountColumns = `id, access_id, enabled, last_discovery_at, last_sync_at, last_error_key, created_at, updated_at`
+
+func scanAccount(sc rowScanner) (*DnsAccount, error) {
+	var a DnsAccount
+	var enabled int
+	var lastDiscovery, lastSync, createdAt, updatedAt sql.NullString
+	if err := sc.Scan(&a.ID, &a.AccessID, &enabled, &lastDiscovery, &lastSync, &a.LastErrorKey, &createdAt, &updatedAt); err != nil {
+		return nil, err
+	}
+	a.Enabled = enabled != 0
+	a.LastDiscoveryAt = dbNullTime(lastDiscovery)
+	a.LastSyncAt = dbNullTime(lastSync)
+	if t := dbNullTime(createdAt); t != nil {
+		a.CreatedAt = *t
+	}
+	if t := dbNullTime(updatedAt); t != nil {
+		a.UpdatedAt = *t
+	}
+	return &a, nil
+}
+
 // ListAccounts returns all DNS management account registrations.
 func (r *DnsRepository) ListAccounts(ctx context.Context) ([]DnsAccount, error) {
-	rows, err := r.builder().NewQuery(`SELECT id, access_id, enabled, last_discovery_at, last_sync_at, last_error_key, created_at, updated_at FROM qdns_account ORDER BY created_at ASC`).WithContext(ctx).Rows()
+	rows, err := r.builder().NewQuery(`SELECT ` + accountColumns + ` FROM qdns_account ORDER BY created_at ASC`).WithContext(ctx).Rows()
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
 	out := []DnsAccount{}
 	for rows.Next() {
-		var a DnsAccount
-		var enabled int
-		var lastDiscovery, lastSync, createdAt, updatedAt sql.NullString
-		if err := rows.Scan(&a.ID, &a.AccessID, &enabled, &lastDiscovery, &lastSync, &a.LastErrorKey, &createdAt, &updatedAt); err != nil {
+		a, err := scanAccount(rows)
+		if err != nil {
 			return nil, err
 		}
-		a.Enabled = enabled != 0
-		a.LastDiscoveryAt = dbNullTime(lastDiscovery)
-		a.LastSyncAt = dbNullTime(lastSync)
-		if t := dbNullTime(createdAt); t != nil {
-			a.CreatedAt = *t
-		}
-		if t := dbNullTime(updatedAt); t != nil {
-			a.UpdatedAt = *t
-		}
-		out = append(out, a)
+		out = append(out, *a)
 	}
 	return out, rows.Err()
 }
 
 func (r *DnsRepository) GetAccount(ctx context.Context, id string) (*DnsAccount, error) {
-	rows, err := r.builder().NewQuery(`SELECT id, access_id, enabled, last_discovery_at, last_sync_at, last_error_key, created_at, updated_at FROM qdns_account WHERE id = {:id}`).
+	rows, err := r.builder().NewQuery(`SELECT ` + accountColumns + ` FROM qdns_account WHERE id = {:id}`).
 		Bind(dbx.Params{"id": id}).WithContext(ctx).Rows()
 	if err != nil {
 		return nil, err
@@ -170,26 +173,15 @@ func (r *DnsRepository) GetAccount(ctx context.Context, id string) (*DnsAccount,
 		}
 		return nil, NotFound("DNS 管理账户不存在")
 	}
-	var a DnsAccount
-	var enabled int
-	var lastDiscovery, lastSync, createdAt, updatedAt sql.NullString
-	if err := rows.Scan(&a.ID, &a.AccessID, &enabled, &lastDiscovery, &lastSync, &a.LastErrorKey, &createdAt, &updatedAt); err != nil {
+	a, err := scanAccount(rows)
+	if err != nil {
 		return nil, err
 	}
-	a.Enabled = enabled != 0
-	a.LastDiscoveryAt = dbNullTime(lastDiscovery)
-	a.LastSyncAt = dbNullTime(lastSync)
-	if t := dbNullTime(createdAt); t != nil {
-		a.CreatedAt = *t
-	}
-	if t := dbNullTime(updatedAt); t != nil {
-		a.UpdatedAt = *t
-	}
-	return &a, rows.Err()
+	return a, rows.Err()
 }
 
 func (r *DnsRepository) GetAccountByAccessID(ctx context.Context, accessID string) (*DnsAccount, error) {
-	rows, err := r.builder().NewQuery(`SELECT id, access_id, enabled, last_discovery_at, last_sync_at, last_error_key, created_at, updated_at FROM qdns_account WHERE access_id = {:accessId}`).
+	rows, err := r.builder().NewQuery(`SELECT ` + accountColumns + ` FROM qdns_account WHERE access_id = {:accessId}`).
 		Bind(dbx.Params{"accessId": accessID}).WithContext(ctx).Rows()
 	if err != nil {
 		return nil, err
@@ -201,22 +193,11 @@ func (r *DnsRepository) GetAccountByAccessID(ctx context.Context, accessID strin
 		}
 		return nil, nil
 	}
-	var a DnsAccount
-	var enabled int
-	var lastDiscovery, lastSync, createdAt, updatedAt sql.NullString
-	if err := rows.Scan(&a.ID, &a.AccessID, &enabled, &lastDiscovery, &lastSync, &a.LastErrorKey, &createdAt, &updatedAt); err != nil {
+	a, err := scanAccount(rows)
+	if err != nil {
 		return nil, err
 	}
-	a.Enabled = enabled != 0
-	a.LastDiscoveryAt = dbNullTime(lastDiscovery)
-	a.LastSyncAt = dbNullTime(lastSync)
-	if t := dbNullTime(createdAt); t != nil {
-		a.CreatedAt = *t
-	}
-	if t := dbNullTime(updatedAt); t != nil {
-		a.UpdatedAt = *t
-	}
-	return &a, rows.Err()
+	return a, rows.Err()
 }
 
 // EnsureAccount creates a qdns_account row for the access when missing.
@@ -269,7 +250,6 @@ type rowScanner interface {
 
 func scanZone(sc rowScanner) (*DnsZone, error) {
 	var z DnsZone
-	var databaseID sql.NullString
 	var recordCount int
 	var lastSync, remoteCreated, registeredAt, expiresAt, regChecked sql.NullString
 	var nameserversRaw string
@@ -284,7 +264,6 @@ func scanZone(sc rowScanner) (*DnsZone, error) {
 	); err != nil {
 		return nil, err
 	}
-	_ = databaseID
 	z.RecordCount = recordCount
 	z.LastSyncAt = dbNullTime(lastSync)
 	z.RemoteCreatedAt = dbNullTime(remoteCreated)

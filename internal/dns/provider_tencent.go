@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"net"
 	"strconv"
 	"strings"
 
@@ -12,6 +11,9 @@ import (
 	"github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/common"
 	sdkerrors "github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/common/errors"
 	"github.com/tencentcloud/tencentcloud-sdk-go/tencentcloud/common/profile"
+
+	"qingyu-certdns/internal/domain"
+	xmaps "qingyu-certdns/pkg/utils/maps"
 )
 
 const (
@@ -53,10 +55,12 @@ type tencentCloudProvider struct {
 }
 
 func newTencentCloudProvider(config map[string]any) (Provider, error) {
-	secretID := firstNonEmpty(stringConfig(config, "secretId"), stringConfig(config, "secretID"))
-	secretKey := firstNonEmpty(stringConfig(config, "secretKey"), stringConfig(config, "secretAccessKey"))
-	secretID = strings.TrimSpace(secretID)
-	secretKey = strings.TrimSpace(secretKey)
+	var cfg domain.AccessConfigForTencentCloud
+	if err := populateProviderConfig(config, &cfg); err != nil {
+		return nil, newProviderError("DNS_PROVIDER_CREDENTIALS_INVALID", "腾讯云授权配置格式不正确", 422, false)
+	}
+	secretID := strings.TrimSpace(firstNonEmpty(cfg.SecretId, xmaps.GetString(config, "secretID")))
+	secretKey := strings.TrimSpace(firstNonEmpty(cfg.SecretKey, xmaps.GetString(config, "secretAccessKey")))
 	if secretID == "" || secretKey == "" {
 		return nil, newProviderError("DNS_PROVIDER_CREDENTIALS_INVALID", "请填写腾讯云 SecretId 与 SecretKey", 422, false)
 	}
@@ -87,7 +91,7 @@ func tencentError(err error) error {
 		case strings.HasPrefix(code, "AuthFailure") || strings.Contains(lower, "unauthorized") || strings.Contains(lower, "permission") || strings.Contains(lower, "operationdenied"):
 			pe.Key, pe.HTTPStatus = "DNS_PROVIDER_PERMISSION", 422
 			pe.Message = firstNonEmpty(msg, "腾讯云凭证缺少 DNSPod 管理权限")
-		case strings.Contains(lower, "requestlimit") || strings.Contains(lower, "limitExceeded") && strings.Contains(lower, "request"):
+		case strings.Contains(lower, "requestlimit") || (strings.Contains(lower, "limitexceeded") && strings.Contains(lower, "request")):
 			pe.Key, pe.HTTPStatus, pe.Retryable = "DNS_RATE_LIMITED", 429, true
 			pe.Message = firstNonEmpty(msg, "腾讯云 DNSPod 请求过于频繁")
 		case strings.Contains(lower, "notfound"):
@@ -105,14 +109,7 @@ func tencentError(err error) error {
 		}
 		return pe
 	}
-	if errors.Is(err, context.DeadlineExceeded) {
-		return &ProviderError{Key: "DNS_PROVIDER_TIMEOUT", Message: "腾讯云 DNSPod 响应超时", HTTPStatus: 504, Retryable: true, Cause: err}
-	}
-	var netErr net.Error
-	if errors.As(err, &netErr) && netErr.Timeout() {
-		return &ProviderError{Key: "DNS_PROVIDER_TIMEOUT", Message: "腾讯云 DNSPod 响应超时", HTTPStatus: 504, Retryable: true, Cause: err}
-	}
-	return &ProviderError{Key: "DNS_PROVIDER_UNAVAILABLE", Message: "无法连接腾讯云 DNSPod", HTTPStatus: 502, Retryable: true, Cause: err}
+	return providerTransportError(err, "腾讯云 DNSPod")
 }
 
 func tdStr(v *string) string {

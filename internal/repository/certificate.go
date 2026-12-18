@@ -5,6 +5,8 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"strings"
+	"time"
 
 	"github.com/pocketbase/dbx"
 	"github.com/pocketbase/pocketbase/core"
@@ -16,6 +18,59 @@ type CertificateRepository struct{}
 
 func NewCertificateRepository() *CertificateRepository {
 	return &CertificateRepository{}
+}
+
+// ListMetadata returns non-deleted certificate metadata without PEM payloads.
+func (r *CertificateRepository) ListMetadata(ctx context.Context) ([]*domain.Certificate, error) {
+	rows, err := app.GetDB().NewQuery(fmt.Sprintf(
+		"SELECT id, subjectName, subjectAltNames, issuerName, validityNotAfter, isRevoked, workflowRef FROM %s WHERE deleted = '' ORDER BY validityNotAfter DESC",
+		domain.CollectionNameCertificate,
+	)).WithContext(ctx).Rows()
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	out := make([]*domain.Certificate, 0)
+	for rows.Next() {
+		var certificate domain.Certificate
+		var sans string
+		var notAfter, workflowRef sql.NullString
+		var revoked int
+		if err := rows.Scan(&certificate.Id, &certificate.SubjectName, &sans, &certificate.IssuerName, &notAfter, &revoked, &workflowRef); err != nil {
+			return nil, err
+		}
+		certificate.SubjectAltNames = sans
+		certificate.IsRevoked = revoked != 0
+		certificate.WorkflowId = workflowRef.String
+		if notAfter.Valid {
+			certificate.ValidityNotAfter = parseCertificateTime(notAfter.String)
+		}
+		out = append(out, &certificate)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func parseCertificateTime(value string) time.Time {
+	value = strings.TrimSpace(value)
+	if value == "" {
+		return time.Time{}
+	}
+	layouts := []string{
+		time.RFC3339Nano,
+		"2006-01-02 15:04:05.999999999Z07:00",
+		"2006-01-02 15:04:05.999999999",
+		"2006-01-02 15:04:05",
+	}
+	for _, layout := range layouts {
+		if t, err := time.Parse(layout, value); err == nil {
+			return t.UTC()
+		}
+	}
+	return time.Time{}
 }
 
 func (r *CertificateRepository) GetById(ctx context.Context, id string) (*domain.Certificate, error) {
