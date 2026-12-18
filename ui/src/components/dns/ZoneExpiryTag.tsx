@@ -18,13 +18,19 @@ const ZoneExpiryTag = ({ zone, detailed }: ZoneExpiryTagProps) => {
   const expiresAt = zone.registration?.expiresAt;
 
   if (!detailed) {
-    return <Tag color={expiryStateColor(state)}>{t(expiryStateLabelKey(state))}</Tag>;
+    return (
+      <Tag color={expiryStateColor(state)} variant="filled">
+        {t(expiryStateLabelKey(state))}
+      </Tag>
+    );
   }
 
   return (
     <div className="flex max-w-full flex-col gap-1">
       <div>
-        <Tag color={expiryStateColor(state)}>{t(expiryStateLabelKey(state))}</Tag>
+        <Tag color={expiryStateColor(state)} variant="filled">
+          {t(expiryStateLabelKey(state))}
+        </Tag>
       </div>
       <Typography.Text ellipsis type="secondary">
         {expiresAt ? formatDate(expiresAt) : t("dns.expiry.no_expiry")}
