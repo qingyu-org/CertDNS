@@ -130,28 +130,30 @@
     background: color-mix(in srgb, var(--color-primary) 22%, transparent);
   }
 
-  /* Sorted columns keep the header tint neutral and only emphasize the label. */
-  .ant-table-wrapper .ant-table-thead > tr > th.ant-table-column-sort {
-    font-weight: 700;
-  }
-
-  .ant-table-wrapper .ant-table-tbody > tr > td {
-    transition: background-color 0.18s ease;
-  }
-
-  .ant-card {
-    transition:
-      border-color 0.2s ease,
-      box-shadow 0.2s ease;
-  }
-
-  .ant-card-hoverable:hover {
-    box-shadow: 0 10px 28px -18px color-mix(in srgb, #000 26%, transparent);
-  }
 }
 
 @layer components {
   .container {
     @apply mx-auto max-w-320;
   }
+}
+
+/* Ant Design injects unlayered CSS-in-JS styles, so component overrides live
+   outside @layer to win the cascade without !important. */
+.ant-table-wrapper .ant-table-thead > tr > th.ant-table-column-sort {
+  font-weight: 700;
+}
+
+.ant-table-wrapper .ant-table-tbody > tr > td {
+  transition: background-color 0.18s ease;
+}
+
+.ant-card {
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.ant-card-hoverable:hover {
+  box-shadow: 0 10px 28px -18px color-mix(in srgb, #000 26%, transparent);
 }

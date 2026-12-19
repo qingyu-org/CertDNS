@@ -179,6 +179,7 @@ const RootApp = () => {
           },
           Table: {
             ...antdTheme?.components?.Table,
+            headerBg: "transparent",
             headerSortActiveBg: "transparent",
             headerSortHoverBg: "transparent",
             bodySortBg: "transparent",

@@ -40,8 +40,7 @@ var baselineIncludedMigrations = []string{
 	"1780934400_upgrade_v0.4.25.go",
 	"1785384000_upgrade_v0.4.29.go",
 	"1788364800_upgrade_v0.4.33.go",
-	"1797292800_upgrade_v0.4.41.go",
-	"1797415200_upgrade_v0.4.41.go",
+	"1797652800_upgrade_v0.4.41.go",
 	"1797552000_init_dns_management.go",
 }
 
@@ -86,7 +85,14 @@ func isFreshDatabase(app core.App) (bool, error) {
 			return false, nil
 		}
 	}
-	return true, nil
+	// Guard against legacy/partially initialized databases whose old migration
+	// markers were cleaned: PocketBase bootstrap only creates the default
+	// `users` collection, every CertDNS installation has additional collections.
+	var existing int
+	if err := app.DB().NewQuery("SELECT COUNT(*) FROM _collections WHERE system = 0 AND name != 'users'").Row(&existing); err != nil {
+		return false, err
+	}
+	return existing == 0, nil
 }
 
 // markBaselineMigrationsApplied records every migration represented by the

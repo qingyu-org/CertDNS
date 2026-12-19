@@ -180,6 +180,8 @@ func queryWHOIS(ctx context.Context, server, query string) (string, error) {
 		deadline = time.Now().Add(whoisQueryTimeout)
 	}
 	_ = conn.SetDeadline(deadline)
+	stopCancel := context.AfterFunc(queryCtx, func() { _ = conn.SetDeadline(time.Now()) })
+	defer stopCancel()
 	if _, err := io.WriteString(conn, strings.TrimSpace(query)+"\r\n"); err != nil {
 		return "", err
 	}
@@ -255,6 +257,8 @@ func parseWhoisTime(value string) (time.Time, bool) {
 		"02-Jan-2006",
 		"2-Jan-2006",
 		"2006-01-02 15:04:05 MST",
+		"2006-01-02 15:04:05 -0700",
+		"2006-01-02 15:04:05Z07:00",
 		"2006-01-02T15:04:05Z0700",
 		time.RFC1123,
 		time.RFC1123Z,
