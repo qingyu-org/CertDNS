@@ -55,11 +55,18 @@ func TestParseWHOISRegistration(t *testing.T) {
 
 func TestParseWhoisTime(t *testing.T) {
 	cases := map[string]time.Time{
-		"2028-04-26 15:16:23":         time.Date(2028, 4, 26, 15, 16, 23, 0, time.UTC),
-		"2028-04-26 15:16:23 (UTC+8)": time.Date(2028, 4, 26, 15, 16, 23, 0, time.UTC),
-		"2028.04.26":                  time.Date(2028, 4, 26, 0, 0, 0, 0, time.UTC),
-		"26-Apr-2028":                 time.Date(2028, 4, 26, 0, 0, 0, 0, time.UTC),
-		"2028/04/26 01:02":            time.Date(2028, 4, 26, 1, 2, 0, 0, time.UTC),
+		"2028-04-26 15:16:23":             time.Date(2028, 4, 26, 15, 16, 23, 0, time.UTC),
+		"2028-04-26 15:16:23 (UTC+8)":     time.Date(2028, 4, 26, 7, 16, 23, 0, time.UTC),
+		"2028-04-26 15:16:23 (UTC+08:00)": time.Date(2028, 4, 26, 7, 16, 23, 0, time.UTC),
+		"2028-04-26 15:16:23 UTC+8":       time.Date(2028, 4, 26, 7, 16, 23, 0, time.UTC),
+		"2028-04-26 15:16:23 +0800":       time.Date(2028, 4, 26, 7, 16, 23, 0, time.UTC),
+		"2028-04-26 15:16:23 +08:00":      time.Date(2028, 4, 26, 7, 16, 23, 0, time.UTC),
+		"2028-04-26 15:16:23 CST":         time.Date(2028, 4, 26, 7, 16, 23, 0, time.UTC),
+		"2028-04-26 15:16:23 (UTC-5)":     time.Date(2028, 4, 26, 20, 16, 23, 0, time.UTC),
+		"2028-04-26 15:16:23 (some note)": time.Date(2028, 4, 26, 15, 16, 23, 0, time.UTC),
+		"2028.04.26":                      time.Date(2028, 4, 26, 0, 0, 0, 0, time.UTC),
+		"26-Apr-2028":                     time.Date(2028, 4, 26, 0, 0, 0, 0, time.UTC),
+		"2028/04/26 01:02":                time.Date(2028, 4, 26, 1, 2, 0, 0, time.UTC),
 	}
 	for input, want := range cases {
 		got, ok := parseWhoisTime(input)
@@ -69,6 +76,9 @@ func TestParseWhoisTime(t *testing.T) {
 	}
 	if _, ok := parseWhoisTime("not-a-date"); ok {
 		t.Fatal("expected invalid date")
+	}
+	if _, ok := parseWhoisTime("2028-04-26 15:16:23 FOO"); ok {
+		t.Fatal("unknown timezone abbreviation must not be treated as UTC")
 	}
 }
 

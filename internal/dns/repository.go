@@ -432,14 +432,16 @@ func (r *DnsRepository) UpdateZone(ctx context.Context, z *DnsZone) error {
 
 // UpdateZoneRegistration updates only registration fields and bumps the zone
 // version so background refresh jobs cannot overwrite concurrent edits.
-// When preserveManual is true, rows that are locked or manually maintained are
-// left untouched and updated reports false.
+// Empty dates in reg leave the existing database values intact so partial
+// registry responses never erase known registration dates. When preserveManual
+// is true, rows that are locked or manually maintained are left untouched and
+// updated reports false.
 func (r *DnsRepository) UpdateZoneRegistration(ctx context.Context, zoneID string, reg RegistrationInfo, updatedAt time.Time, preserveManual bool) (updated bool, err error) {
 	where := `id = {:id} AND registration_locked = 0`
 	if preserveManual {
 		where += ` AND registration_source != 'manual'`
 	}
-	res, err := r.builder().NewQuery(`UPDATE qdns_zone SET registered_at = {:registeredAt}, expires_at = {:expiresAt}, registration_source = {:registrationSource}, registration_checked_at = {:registrationCheckedAt}, version = version + 1, updated_at = {:updatedAt} WHERE ` + where).
+	res, err := r.builder().NewQuery(`UPDATE qdns_zone SET registered_at = CASE WHEN {:registeredAt} != '' THEN {:registeredAt} ELSE registered_at END, expires_at = CASE WHEN {:expiresAt} != '' THEN {:expiresAt} ELSE expires_at END, registration_source = {:registrationSource}, registration_checked_at = {:registrationCheckedAt}, version = version + 1, updated_at = {:updatedAt} WHERE ` + where).
 		Bind(dbx.Params{
 			"id":                    zoneID,
 			"registeredAt":          dbFormatTimePtr(reg.RegisteredAt),

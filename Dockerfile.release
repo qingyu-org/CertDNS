@@ -6,9 +6,10 @@ ARG TARGETARCH
 WORKDIR /app
 RUN apk add --no-cache ca-certificates tzdata && \
   adduser -D -H -u 10001 certdns && \
-  mkdir -p /app/pb_data && \
+  mkdir -p /app/pb_data /app/licenses && \
   chown -R certdns:certdns /app
 COPY container-assets/binaries/${TARGETARCH}/qingyu-certdns /app/qingyu-certdns
+COPY LICENSE THIRD_PARTY_LICENSES.md /app/licenses/
 USER certdns
 EXPOSE 8090
 ENTRYPOINT ["/app/qingyu-certdns", "serve", "--http", "0.0.0.0:8090"]

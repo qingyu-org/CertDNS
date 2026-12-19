@@ -439,9 +439,10 @@ func (s *DnsService) refreshManagedZoneRegistration(ctx context.Context, actor *
 		return
 	}
 	now := s.now()
-	info.CheckedAt = &now
-	info.Locked = zone.Registration.Locked
-	updated, err := s.repo.UpdateZoneRegistration(ctx, zone.ID, *info, now, false)
+	merged := mergeRegistrationInfo(*info, zone.Registration)
+	merged.CheckedAt = &now
+	merged.Locked = zone.Registration.Locked
+	updated, err := s.repo.UpdateZoneRegistration(ctx, zone.ID, merged, now, true)
 	if err != nil || !updated {
 		return
 	}
@@ -961,9 +962,10 @@ func (s *DnsService) UpdateZone(ctx context.Context, actor Actor, zoneID string,
 			return nil, &APIError{Status: 502, Key: "DNS_RDAP_UNAVAILABLE", Message: "暂时无法通过 RDAP 或 WHOIS 获取该域名的注册信息，请稍后重试或手动填写"}
 		}
 		ts := now
-		info.CheckedAt = &ts
-		info.Locked = zone.Registration.Locked
-		zone.Registration = *info
+		merged := mergeRegistrationInfo(*info, zone.Registration)
+		merged.CheckedAt = &ts
+		merged.Locked = zone.Registration.Locked
+		zone.Registration = merged
 		details = append(details, "刷新域名注册信息")
 	}
 	if len(details) > 0 {

@@ -6,6 +6,7 @@ import (
 	"io"
 	"net"
 	"regexp"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -232,18 +233,52 @@ func normalizeWhoisKey(key string) string {
 	return strings.Join(strings.Fields(strings.ToLower(key)), " ")
 }
 
-func parseWhoisTime(value string) (time.Time, bool) {
+var (
+	whoisOffsetPattern = regexp.MustCompile(`^(?:(?:UTC|GMT)\s*)?([+-])(\d{1,2})(?::?(\d{2}))?$`)
+	// Zone abbreviations commonly printed by registries. Unknown abbreviations
+	// are rejected rather than letting Go's MST layout fabricate a zero offset.
+	whoisZoneOffsets = map[string]int{
+		"UTC": 0, "GMT": 0, "Z": 0,
+		"CST": 8 * 3600, "HKT": 8 * 3600, "SGT": 8 * 3600,
+		"JST": 9 * 3600, "KST": 9 * 3600,
+		"EST": -5 * 3600, "EDT": -4 * 3600, "CDT": -5 * 3600,
+		"PST": -8 * 3600, "PDT": -7 * 3600,
+		"CET": 1 * 3600, "CEST": 2 * 3600, "BST": 1 * 3600,
+	}
+)
+
+func parseWhoisZoneOffset(spec string) (int, bool) {
+	spec = strings.ToUpper(strings.TrimSpace(spec))
+	if spec == "" {
+		return 0, false
+	}
+	if offset, ok := whoisZoneOffsets[spec]; ok {
+		return offset, true
+	}
+	match := whoisOffsetPattern.FindStringSubmatch(spec)
+	if match == nil {
+		return 0, false
+	}
+	hours, _ := strconv.Atoi(match[2])
+	minutes := 0
+	if match[3] != "" {
+		minutes, _ = strconv.Atoi(match[3])
+	}
+	if hours > 14 || minutes > 59 || (hours == 14 && minutes > 0) {
+		return 0, false
+	}
+	offset := hours*3600 + minutes*60
+	if match[1] == "-" {
+		offset = -offset
+	}
+	return offset, true
+}
+
+func parseWhoisBaseTime(value string) (time.Time, bool) {
 	value = strings.TrimSpace(value)
 	if value == "" {
 		return time.Time{}, false
 	}
-	if idx := strings.Index(value, " ("); idx > 0 {
-		value = strings.TrimSpace(value[:idx])
-	}
-	if idx := strings.IndexAny(value, "<\t"); idx > 0 {
-		value = strings.TrimSpace(value[:idx])
-	}
-	value = strings.Trim(value, `"'`)
 	if ts, ok := parseTimeFlexible(value); ok {
 		return ts, true
 	}
@@ -256,11 +291,14 @@ func parseWhoisTime(value string) (time.Time, bool) {
 		"02-Jan-2006 15:04:05",
 		"02-Jan-2006",
 		"2-Jan-2006",
-		"2006-01-02 15:04:05 MST",
 		"2006-01-02 15:04:05 -0700",
+		"2006-01-02 15:04:05 -07:00",
 		"2006-01-02 15:04:05Z07:00",
+		"2006-01-02T15:04:05",
+		"2006-01-02T15:04",
 		"2006-01-02T15:04:05Z0700",
-		time.RFC1123,
+		"Mon, 02 Jan 2006 15:04:05",
+		"Mon, 2 Jan 2006 15:04:05",
 		time.RFC1123Z,
 		"02 January 2006",
 		"Jan 2, 2006",
@@ -269,6 +307,58 @@ func parseWhoisTime(value string) (time.Time, bool) {
 	for _, layout := range layouts {
 		if ts, err := time.Parse(layout, value); err == nil {
 			return ts.UTC(), true
+		}
+	}
+	return time.Time{}, false
+}
+
+func applyWhoisOffset(ts time.Time, offsetSeconds int) time.Time {
+	return ts.Add(-time.Duration(offsetSeconds) * time.Second).UTC()
+}
+
+func parseWhoisTime(value string) (time.Time, bool) {
+	value = strings.TrimSpace(value)
+	if value == "" {
+		return time.Time{}, false
+	}
+	// A trailing parenthetical may carry the registry's timezone, e.g.
+	// "2028-04-26 15:16:23 (UTC+8)". Preserve recognized offsets and only
+	// discard ordinary comments.
+	if strings.HasSuffix(value, ")") {
+		if idx := strings.LastIndex(value, "("); idx > 0 {
+			inside := strings.TrimSpace(value[idx+1 : len(value)-1])
+			base := strings.TrimSpace(value[:idx])
+			if offset, ok := parseWhoisZoneOffset(inside); ok {
+				if ts, ok := parseWhoisBaseTime(base); ok {
+					return applyWhoisOffset(ts, offset), true
+				}
+				return time.Time{}, false
+			}
+			value = base
+		}
+	}
+	if idx := strings.IndexAny(value, "<	"); idx > 0 {
+		value = strings.TrimSpace(value[:idx])
+	}
+	value = strings.Trim(value, `"'`)
+
+	// Handle a trailing zone token separated by whitespace, such as
+	// "UTC+8", "+0800", "+08:00", "UTC" or "CST".
+	if idx := strings.LastIndexAny(value, " 	"); idx > 0 {
+		tail := value[idx+1:]
+		if offset, ok := parseWhoisZoneOffset(tail); ok {
+			if ts, ok := parseWhoisBaseTime(strings.TrimSpace(value[:idx])); ok {
+				return applyWhoisOffset(ts, offset), true
+			}
+		}
+	}
+
+	if ts, ok := parseWhoisBaseTime(value); ok {
+		return ts, true
+	}
+	if idx := strings.Index(value, " ("); idx > 0 {
+		if ts, ok := parseWhoisBaseTime(strings.TrimSpace(value[:idx])); ok {
+			return ts, true
 		}
 	}
 	return time.Time{}, false

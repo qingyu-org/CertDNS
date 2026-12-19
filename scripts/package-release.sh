@@ -42,7 +42,7 @@ for target in "${targets[@]}"; do
   GOOS="$os" GOARCH="$arch" CGO_ENABLED=0 go build -trimpath \
     -ldflags="-s -w -X qingyu-certdns/internal/app.AppVersion=${release_version}" \
     -o "$package_dir/qingyu-certdns$extension" .
-  cp LICENSE README.md README_zh.md "$package_dir"
+  cp LICENSE THIRD_PARTY_LICENSES.md README.md README_zh.md "$package_dir"
 
   if [[ "$os" == "windows" ]]; then
     (cd "$output_dir" && zip -qr "${package_name}.zip" "$package_name")

@@ -117,3 +117,28 @@ func TestFetchRDAPRegistrationErrors(t *testing.T) {
 		t.Fatal("expected error for 404")
 	}
 }
+
+func TestMergeRegistrationInfoPreservesKnownDates(t *testing.T) {
+	registered := time.Date(2020, 1, 2, 3, 4, 5, 0, time.UTC)
+	expires := time.Date(2028, 4, 26, 7, 16, 23, 0, time.UTC)
+	existing := RegistrationInfo{RegisteredAt: &registered, ExpiresAt: &expires, Source: "rdap"}
+
+	onlyRegistered := RegistrationInfo{RegisteredAt: &registered, Source: "rdap"}
+	merged := mergeRegistrationInfo(onlyRegistered, existing)
+	if merged.ExpiresAt == nil || !merged.ExpiresAt.Equal(expires) {
+		t.Fatalf("expiry should be preserved, got %+v", merged)
+	}
+	if merged.RegisteredAt == nil || !merged.RegisteredAt.Equal(registered) {
+		t.Fatalf("registration should be preserved, got %+v", merged)
+	}
+
+	newExpires := time.Date(2029, 1, 1, 0, 0, 0, 0, time.UTC)
+	onlyExpires := RegistrationInfo{ExpiresAt: &newExpires, Source: "whois"}
+	merged = mergeRegistrationInfo(onlyExpires, existing)
+	if merged.RegisteredAt == nil || !merged.RegisteredAt.Equal(registered) {
+		t.Fatalf("registration should be preserved, got %+v", merged)
+	}
+	if merged.ExpiresAt == nil || !merged.ExpiresAt.Equal(newExpires) || merged.Source != "whois" {
+		t.Fatalf("incoming expiry should win, got %+v", merged)
+	}
+}

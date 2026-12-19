@@ -39,7 +39,7 @@ func TestProviderTTLDefaults(t *testing.T) {
 		"aliyun":       600,
 		"cloudflare":   60,
 		"huaweicloud":  1,
-		"tencentcloud": 600,
+		"tencentcloud": 1,
 	}
 	for key, min := range wantMin {
 		caps, ok := GetProviderCapabilities(key)
@@ -52,6 +52,9 @@ func TestProviderTTLDefaults(t *testing.T) {
 	}
 	if caps, _ := GetProviderCapabilities("cloudflare"); !caps.SupportsAutoTTL {
 		t.Fatal("cloudflare should support auto TTL")
+	}
+	if caps, _ := GetProviderCapabilities("tencentcloud"); caps.DefaultTTL != 600 {
+		t.Fatalf("tencentcloud DefaultTTL = %d, want 600", caps.DefaultTTL)
 	}
 }
 

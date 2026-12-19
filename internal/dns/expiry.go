@@ -176,6 +176,20 @@ func fetchRDAPRegistration(ctx context.Context, zoneName string) (*RegistrationI
 	return info, nil
 }
 
+// mergeRegistrationInfo keeps previously known dates when a registry lookup
+// only returns a partial response (for example, registration time without an
+// expiry date). Fields present in incoming always win.
+func mergeRegistrationInfo(incoming, existing RegistrationInfo) RegistrationInfo {
+	merged := incoming
+	if merged.RegisteredAt == nil {
+		merged.RegisteredAt = existing.RegisteredAt
+	}
+	if merged.ExpiresAt == nil {
+		merged.ExpiresAt = existing.ExpiresAt
+	}
+	return merged
+}
+
 // fetchRegistration resolves domain registration dates, preferring RDAP and
 // falling back to WHOIS for TLDs or registries without RDAP coverage.
 func fetchRegistration(ctx context.Context, zoneName string) (*RegistrationInfo, error) {

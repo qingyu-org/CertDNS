@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { IconClock, IconDots, IconEdit, IconListDetails, IconPlus, IconRefresh, IconReload, IconRoute, IconTrash } from "@tabler/icons-react";
 import { useRequest } from "ahooks";
@@ -86,24 +86,58 @@ const DnsZoneRecordsTab = ({ zone, capabilities, capsLoading, capsError, lines, 
   const [liveLines, setLiveLines] = useState<DnsLine[] | null>(null);
   const [linesLoading, setLinesLoading] = useState(false);
   const linesPromiseRef = useRef<Promise<void> | null>(null);
+  const linesLoadedRef = useRef(false);
+  const linesRequestIdRef = useRef(0);
   const recordLines = liveLines ?? lines;
+
+  useEffect(() => {
+    linesRequestIdRef.current += 1;
+    linesPromiseRef.current = null;
+    linesLoadedRef.current = false;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setLiveLines(null);
+  }, [zone.id]);
+
+  const sameLineList = (a: DnsLine[], b: DnsLine[]) =>
+    a.length === b.length &&
+    a.every((line, index) => line.id === b[index].id && line.name === b[index].name && (line.parent ?? "") === (b[index].parent ?? ""));
 
   const ensureRecordLines = (): Promise<void> => {
     if (!capabilities?.supportsLine) return Promise.resolve();
+    if (linesLoadedRef.current) return Promise.resolve();
     if (!linesPromiseRef.current) {
+      const requestId = ++linesRequestIdRef.current;
       setLinesLoading(true);
-      linesPromiseRef.current = getZoneLines(zone.id)
+      const promise = getZoneLines(zone.id)
         .then((fetched) => {
-          if (fetched.length > 0) setLiveLines(fetched);
+          if (linesRequestIdRef.current !== requestId) return;
+          if (fetched.length > 0) {
+            setLiveLines(fetched);
+            // Cache only a response that differs from the static fallback so a
+            // later open can retry the live provider lookup after a failure.
+            linesLoadedRef.current = !sameLineList(fetched, lines);
+          }
         })
         .catch(() => {
-          linesPromiseRef.current = null;
+          if (linesRequestIdRef.current === requestId) linesLoadedRef.current = false;
         })
         .finally(() => {
+          if (linesRequestIdRef.current !== requestId) return;
           setLinesLoading(false);
+          linesPromiseRef.current = null;
         });
+      linesPromiseRef.current = promise;
     }
     return linesPromiseRef.current;
+  };
+
+  const handleReloadCaps = () => {
+    linesRequestIdRef.current += 1;
+    linesPromiseRef.current = null;
+    linesLoadedRef.current = false;
+    setLiveLines(null);
+    setLinesLoading(false);
+    onReloadCaps();
   };
 
   const {
@@ -516,7 +550,7 @@ const DnsZoneRecordsTab = ({ zone, capabilities, capsLoading, capsError, lines, 
         title={t("dns.records.load_caps_failed")}
         type="error"
         action={
-          <Button icon={<IconReload size="1em" />} size="small" onClick={onReloadCaps}>
+          <Button icon={<IconReload size="1em" />} size="small" onClick={handleReloadCaps}>
             {t("common.button.reload")}
           </Button>
         }
@@ -690,9 +724,13 @@ const DnsZoneRecordsTab = ({ zone, capabilities, capsLoading, capsError, lines, 
                 aria-label={t("dns.records.all_lines")}
                 className="w-full sm:w-44"
                 lines={recordLines}
+                loading={linesLoading}
                 placeholder={t("dns.records.all_lines")}
                 value={filters.lineId || undefined}
                 onChange={(value) => applyFilter({ lineId: value ?? "" })}
+                onOpenChange={(open) => {
+                  if (open) void ensureRecordLines();
+                }}
               />
             )}
             <Select
