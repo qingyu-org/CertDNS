@@ -139,7 +139,14 @@ const DnsZoneDetail = () => {
     if (!zone) return;
     modal.confirm({
       title: t("dns.unmanage.confirm_title"),
-      content: <span dangerouslySetInnerHTML={{ __html: t("dns.unmanage.confirm_content", { name: zone.name }) }} />,
+      content: (
+        <div className="flex flex-col gap-1.5">
+          <span>{t("dns.unmanage.confirm_content", { name: zone.name })}</span>
+          <Typography.Text className="text-xs" type="secondary">
+            {t("dns.unmanage.confirm_note")}
+          </Typography.Text>
+        </div>
+      ),
       icon: (
         <span className="anticon" role="img">
           <IconTrash className="text-error" size="1em" />

@@ -26,7 +26,7 @@ func init() {
 		RecordTypes:          []string{"A", "AAAA", "CAA", "CNAME", "MX", "NS", "SRV", "TXT"},
 		WritableRecordTypes:  []string{"A", "AAAA", "CAA", "CNAME", "MX", "NS", "SRV", "TXT"},
 		SupportsAutoTTL:      false,
-		MinTTL:               600,
+		MinTTL:               1,
 		MaxTTL:               604800,
 		DefaultTTL:           600,
 		SupportsNativeToggle: true,

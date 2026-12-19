@@ -25,9 +25,11 @@ FROM alpine:3.22
 WORKDIR /app
 RUN apk add --no-cache ca-certificates tzdata && \
   adduser -D -H -u 10001 certdns && \
-  mkdir -p /app/pb_data && \
+  mkdir -p /app/pb_data /app/licenses && \
   chown -R certdns:certdns /app
 COPY --from=server-builder /qingyu-certdns /app/qingyu-certdns
+COPY --from=server-builder /app/LICENSE /app/licenses/LICENSE
+COPY --from=server-builder /app/THIRD_PARTY_LICENSES.md /app/licenses/THIRD_PARTY_LICENSES.md
 USER certdns
 EXPOSE 8090
 ENTRYPOINT ["/app/qingyu-certdns", "serve", "--http", "0.0.0.0:8090"]

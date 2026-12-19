@@ -9,6 +9,7 @@ export interface LineSelectProps {
   lines: DnsLine[];
   value?: string;
   onChange?: (value?: string) => void;
+  onOpenChange?: (open: boolean) => void;
   placeholder?: string;
   loading?: boolean;
   allowClear?: boolean;
@@ -17,7 +18,19 @@ export interface LineSelectProps {
   "aria-label"?: string;
 }
 
-const LineSelect = ({ id, lines, value, onChange, placeholder, loading, allowClear = false, className, style, "aria-label": ariaLabel }: LineSelectProps) => {
+const LineSelect = ({
+  id,
+  lines,
+  value,
+  onChange,
+  onOpenChange,
+  placeholder,
+  loading,
+  allowClear = false,
+  className,
+  style,
+  "aria-label": ariaLabel,
+}: LineSelectProps) => {
   const treeData = useMemo(() => buildLineTree(lines), [lines]);
   const treeDefaultExpandAll = lines.length <= 60;
 
@@ -38,6 +51,7 @@ const LineSelect = ({ id, lines, value, onChange, placeholder, loading, allowCle
       treeNodeFilterProp="title"
       value={value || undefined}
       onChange={(next) => onChange?.(next === undefined || next === null || next === "" ? undefined : String(next))}
+      onOpenChange={(open) => onOpenChange?.(open)}
     />
   );
 };
