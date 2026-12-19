@@ -34,6 +34,27 @@ func TestProviderRegistry(t *testing.T) {
 	}
 }
 
+func TestProviderTTLDefaults(t *testing.T) {
+	wantMin := map[string]int{
+		"aliyun":       600,
+		"cloudflare":   60,
+		"huaweicloud":  1,
+		"tencentcloud": 600,
+	}
+	for key, min := range wantMin {
+		caps, ok := GetProviderCapabilities(key)
+		if !ok {
+			t.Fatalf("provider %s not registered", key)
+		}
+		if caps.MinTTL != min {
+			t.Fatalf("provider %s MinTTL = %d, want %d", key, caps.MinTTL, min)
+		}
+	}
+	if caps, _ := GetProviderCapabilities("cloudflare"); !caps.SupportsAutoTTL {
+		t.Fatal("cloudflare should support auto TTL")
+	}
+}
+
 func TestNewProviderCredentialValidation(t *testing.T) {
 	if _, err := newCloudflareProvider(map[string]any{}); err == nil {
 		t.Fatal("expected cloudflare credential error")

@@ -31,8 +31,9 @@ type ProviderCapabilities struct {
 
 // Line is a DNS resolution line (e.g. default, telecom, unicom).
 type Line struct {
-	ID   string `json:"id"`
-	Name string `json:"name"`
+	ID     string `json:"id"`
+	Name   string `json:"name"`
+	Parent string `json:"parent,omitempty"`
 }
 
 // RemoteZone is a zone as returned by a provider.
@@ -120,7 +121,7 @@ type DiscoveryZone struct {
 type RegistrationInfo struct {
 	RegisteredAt *time.Time `json:"registeredAt"`
 	ExpiresAt    *time.Time `json:"expiresAt"`
-	Source       string     `json:"source"` // unknown | rdap | manual
+	Source       string     `json:"source"` // unknown | rdap | whois | manual
 	CheckedAt    *time.Time `json:"checkedAt"`
 	Locked       bool       `json:"locked"`
 }

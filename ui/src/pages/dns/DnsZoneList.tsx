@@ -258,14 +258,16 @@ const DnsZoneList = () => {
 
   const confirmUnmanage = (zoneIds: string[], zoneName?: string) => {
     const isBatch = zoneIds.length > 1;
+    const selectedName = zoneName || tableData.find((zone) => zone.id === zoneIds[0])?.name || "";
     modal.confirm({
       title: isBatch ? t("dns.unmanage.confirm_batch_title") : t("dns.unmanage.confirm_title"),
       content: (
-        <span
-          dangerouslySetInnerHTML={{
-            __html: isBatch ? t("dns.unmanage.confirm_batch_content", { num: zoneIds.length }) : t("dns.unmanage.confirm_content", { name: zoneName ?? "" }),
-          }}
-        />
+        <div className="flex flex-col gap-1.5">
+          <span>{isBatch ? t("dns.unmanage.confirm_batch_content", { num: zoneIds.length }) : t("dns.unmanage.confirm_content", { name: selectedName })}</span>
+          <Typography.Text className="text-xs" type="secondary">
+            {t("dns.unmanage.confirm_note")}
+          </Typography.Text>
+        </div>
       ),
       icon: (
         <span className="anticon" role="img">

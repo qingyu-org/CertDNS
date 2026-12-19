@@ -4,6 +4,7 @@ import {
   type DnsAccount,
   type DnsAuditLog,
   type DnsDiscoveryResult,
+  type DnsLine,
   type DnsMaintenanceResult,
   type DnsNotificationAccount,
   type DnsProviderCapabilities,
@@ -221,6 +222,11 @@ export const unmanageZones = (zoneIds: string[]): Promise<DnsZoneBatchResult> =>
 
 export const getZoneCapabilities = (zoneId: string): Promise<DnsZoneCapabilities> => {
   return request<DnsZoneCapabilities>("GET", `/zones/${encodeURIComponent(zoneId)}/capabilities`);
+};
+
+export const getZoneLines = async (zoneId: string): Promise<DnsLine[]> => {
+  const res = await request<{ lines: DnsLine[] }>("GET", `/zones/${encodeURIComponent(zoneId)}/lines`);
+  return res.lines ?? [];
 };
 
 export const getZoneCertificates = async (zoneId: string): Promise<DnsRelatedCertificate[]> => {

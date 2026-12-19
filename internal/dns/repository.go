@@ -430,6 +430,34 @@ func (r *DnsRepository) UpdateZone(ctx context.Context, z *DnsZone) error {
 	return err
 }
 
+// UpdateZoneRegistration updates only registration fields and bumps the zone
+// version so background refresh jobs cannot overwrite concurrent edits.
+// When preserveManual is true, rows that are locked or manually maintained are
+// left untouched and updated reports false.
+func (r *DnsRepository) UpdateZoneRegistration(ctx context.Context, zoneID string, reg RegistrationInfo, updatedAt time.Time, preserveManual bool) (updated bool, err error) {
+	where := `id = {:id} AND registration_locked = 0`
+	if preserveManual {
+		where += ` AND registration_source != 'manual'`
+	}
+	res, err := r.builder().NewQuery(`UPDATE qdns_zone SET registered_at = {:registeredAt}, expires_at = {:expiresAt}, registration_source = {:registrationSource}, registration_checked_at = {:registrationCheckedAt}, version = version + 1, updated_at = {:updatedAt} WHERE ` + where).
+		Bind(dbx.Params{
+			"id":                    zoneID,
+			"registeredAt":          dbFormatTimePtr(reg.RegisteredAt),
+			"expiresAt":             dbFormatTimePtr(reg.ExpiresAt),
+			"registrationSource":    reg.Source,
+			"registrationCheckedAt": dbFormatTimePtr(reg.CheckedAt),
+			"updatedAt":             dbFormatTime(updatedAt),
+		}).WithContext(ctx).Execute()
+	if err != nil {
+		return false, err
+	}
+	affected, err := res.RowsAffected()
+	if err != nil {
+		return false, err
+	}
+	return affected > 0, nil
+}
+
 func (r *DnsRepository) DeleteZone(ctx context.Context, id string) error {
 	if _, err := r.builder().NewQuery(`DELETE FROM qdns_record WHERE zone_id = {:id}`).Bind(dbx.Params{"id": id}).WithContext(ctx).Execute(); err != nil {
 		return err

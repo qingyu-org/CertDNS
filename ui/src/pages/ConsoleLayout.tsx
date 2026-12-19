@@ -4,6 +4,8 @@ import { Navigate, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
   IconBrandGithub,
   IconCertificate,
+  IconChevronDown,
+  IconChevronUp,
   IconCodeDots,
   IconFingerprint,
   IconHelpCircle,
@@ -203,9 +205,11 @@ const SiderMenu = memo(({ collapsed, onSelect }: { collapsed?: boolean; onSelect
   }, [location.pathname]);
 
   const MAX_SIDEBAR_ZONES = 8;
+  const [showAllZones, setShowAllZones] = useState(false);
   const activeZoneId = location.pathname.startsWith("/dns/") ? location.pathname.slice("/dns/".length) : "";
-  const sidebarZones = zones.slice(0, MAX_SIDEBAR_ZONES);
-  if (activeZoneId && !sidebarZones.some((zone) => zone.id === activeZoneId)) {
+  const hasMoreZones = zones.length > MAX_SIDEBAR_ZONES;
+  const sidebarZones = showAllZones ? zones : zones.slice(0, MAX_SIDEBAR_ZONES);
+  if (!showAllZones && activeZoneId && !sidebarZones.some((zone) => zone.id === activeZoneId)) {
     const activeZone = zones.find((zone) => zone.id === activeZoneId);
     if (activeZone) {
       sidebarZones.splice(MAX_SIDEBAR_ZONES - 1, 1, activeZone);
@@ -243,18 +247,18 @@ const SiderMenu = memo(({ collapsed, onSelect }: { collapsed?: boolean; onSelect
         ),
       };
     }),
-    ...(zones.length > MAX_SIDEBAR_ZONES
+    ...(hasMoreZones
       ? [
           {
             key: "dns-more",
             icon: (
               <span className="anticon" role="img">
-                <IconWorld size="1em" />
+                {showAllZones ? <IconChevronUp size="1em" /> : <IconChevronDown size="1em" />}
               </span>
             ),
             label: (
               <span className="text-xs" style={{ color: themeToken.colorTextTertiary }}>
-                {t("dns.menu.more")}
+                {showAllZones ? t("dns.menu.collapse") : t("dns.menu.more_count", { count: zones.length - MAX_SIDEBAR_ZONES })}
               </span>
             ),
           },
@@ -395,8 +399,7 @@ const SiderMenu = memo(({ collapsed, onSelect }: { collapsed?: boolean; onSelect
           onOpenChange={(keys) => setOpenKeys(keys as string[])}
           onSelect={({ key }) => {
             if (key === "dns-more") {
-              navigate(MENU_KEY_DNS);
-              onSelect?.(MENU_KEY_DNS);
+              setShowAllZones((prev) => !prev);
               return;
             }
             setMenuSelectedKey(key);

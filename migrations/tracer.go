@@ -18,5 +18,5 @@ func NewTracer(flag string) *Tracer {
 }
 
 func (l *Tracer) Printf(format string, args ...any) {
-	l.logger.Info("[CERTIMATE] migration " + l.flag + ": " + fmt.Sprintf(format, args...))
+	l.logger.Info("[CertDNS] migration " + l.flag + ": " + fmt.Sprintf(format, args...))
 }

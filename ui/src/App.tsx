@@ -177,6 +177,13 @@ const RootApp = () => {
             ...antdTheme?.components?.Form,
             itemMarginBottom: 28,
           },
+          Table: {
+            ...antdTheme?.components?.Table,
+            headerSortActiveBg: "transparent",
+            headerSortHoverBg: "transparent",
+            bodySortBg: "transparent",
+            fixedHeaderSortActiveBg: "transparent",
+          },
         },
       }}
       alert={{

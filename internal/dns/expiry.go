@@ -3,6 +3,7 @@ package dns
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -122,7 +123,7 @@ func fetchRDAPRegistration(ctx context.Context, zoneName string) (*RegistrationI
 		return nil, fmt.Errorf("empty domain")
 	}
 	endpoint := rdapBaseURL + url.PathEscape(zoneName)
-	reqCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	reqCtx, cancel := context.WithTimeout(ctx, 6*time.Second)
 	defer cancel()
 	req, err := http.NewRequestWithContext(reqCtx, http.MethodGet, endpoint, nil)
 	if err != nil {
@@ -130,7 +131,7 @@ func fetchRDAPRegistration(ctx context.Context, zoneName string) (*RegistrationI
 	}
 	req.Header.Set("Accept", "application/rdap+json, application/json")
 	req.Header.Set("User-Agent", app.AppUserAgent)
-	resp, err := (&http.Client{Timeout: 12 * time.Second}).Do(req)
+	resp, err := (&http.Client{Timeout: 7 * time.Second}).Do(req)
 	if err != nil {
 		return nil, err
 	}
@@ -173,4 +174,35 @@ func fetchRDAPRegistration(ctx context.Context, zoneName string) (*RegistrationI
 		return nil, fmt.Errorf("no registration events in rdap response")
 	}
 	return info, nil
+}
+
+// fetchRegistration resolves domain registration dates, preferring RDAP and
+// falling back to WHOIS for TLDs or registries without RDAP coverage.
+func fetchRegistration(ctx context.Context, zoneName string) (*RegistrationInfo, error) {
+	rdapInfo, rdapErr := fetchRDAPRegistration(ctx, zoneName)
+	if rdapInfo != nil && rdapInfo.ExpiresAt != nil {
+		return rdapInfo, nil
+	}
+	whoisInfo, whoisErr := fetchWHOISRegistration(ctx, zoneName)
+	if whoisInfo != nil {
+		if rdapInfo != nil {
+			if whoisInfo.RegisteredAt == nil {
+				whoisInfo.RegisteredAt = rdapInfo.RegisteredAt
+			}
+			if whoisInfo.ExpiresAt == nil {
+				whoisInfo.ExpiresAt = rdapInfo.ExpiresAt
+			}
+		}
+		return whoisInfo, nil
+	}
+	if rdapInfo != nil {
+		return rdapInfo, nil
+	}
+	if rdapErr != nil && whoisErr != nil {
+		return nil, errors.Join(rdapErr, whoisErr)
+	}
+	if rdapErr != nil {
+		return nil, rdapErr
+	}
+	return nil, whoisErr
 }

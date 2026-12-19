@@ -3,6 +3,7 @@ import { ACCESS_PROVIDERS } from "./provider";
 export interface DnsLine {
   id: string;
   name: string;
+  parent?: string | null;
 }
 
 export interface DnsProviderCapabilities {
@@ -69,7 +70,7 @@ export interface DnsDiscoveryResult {
 export interface DnsRegistrationInfo {
   registeredAt?: ISO8601String | null;
   expiresAt?: ISO8601String | null;
-  source: "unknown" | "rdap" | "manual" | string;
+  source: "unknown" | "rdap" | "whois" | "manual" | string;
   checkedAt?: ISO8601String | null;
   locked: boolean;
 }
@@ -331,5 +332,6 @@ export const DNS_SOURCE_LABEL_KEYS: Record<string, string> = {
 export const DNS_REGISTRATION_SOURCE_LABEL_KEYS: Record<string, string> = {
   unknown: "dns.info.registration.source.unknown",
   rdap: "dns.info.registration.source.rdap",
+  whois: "dns.info.registration.source.whois",
   manual: "dns.info.registration.source.manual",
 };

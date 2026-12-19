@@ -59,6 +59,7 @@ func NewDnsHandler(router *router.RouterGroup[*core.RequestEvent], service *DnsS
 	group.POST("/zones/{zoneId}/sync", h.syncZone)
 	group.POST("/zones/{zoneId}/refresh-rdap", h.refreshRDAP)
 	group.GET("/zones/{zoneId}/capabilities", h.zoneCapabilities)
+	group.GET("/zones/{zoneId}/lines", h.zoneLines)
 	group.GET("/zones/{zoneId}/records", h.listRecords)
 	group.POST("/zones/{zoneId}/records", h.createRecord)
 	group.PATCH("/zones/{zoneId}/records/{recordId}", h.updateRecord)
@@ -362,6 +363,14 @@ func (h *DnsHandler) zoneCapabilities(e *core.RequestEvent) error {
 		return respondError(e, err, requestIDFrom(e))
 	}
 	return respondOK(e, res)
+}
+
+func (h *DnsHandler) zoneLines(e *core.RequestEvent) error {
+	lines, err := h.service.ZoneLines(e.Request.Context(), e.Request.PathValue("zoneId"))
+	if err != nil {
+		return respondError(e, err, requestIDFrom(e))
+	}
+	return respondOK(e, &ZoneLinesResponse{Lines: lines})
 }
 
 func (h *DnsHandler) listRecords(e *core.RequestEvent) error {

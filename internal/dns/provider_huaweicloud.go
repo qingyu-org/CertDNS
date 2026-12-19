@@ -23,7 +23,7 @@ import (
 
 const (
 	huaweicloudProviderKey = "huaweicloud"
-	huaweiDefaultLineID    = "DefaultView"
+	huaweiDefaultLineID    = "default_view"
 )
 
 func init() {
@@ -31,7 +31,7 @@ func init() {
 		RecordTypes:          []string{"A", "AAAA", "CAA", "CNAME", "MX", "NS", "SRV", "TXT"},
 		WritableRecordTypes:  []string{"A", "AAAA", "CAA", "CNAME", "MX", "NS", "SRV", "TXT"},
 		SupportsAutoTTL:      false,
-		MinTTL:               60,
+		MinTTL:               1,
 		MaxTTL:               86400,
 		DefaultTTL:           300,
 		SupportsNativeToggle: true,
@@ -43,7 +43,7 @@ func init() {
 		PriorityTypes:        []string{"MX", "SRV"},
 		ProxyTypes:           []string{},
 		DefaultLineID:        huaweiDefaultLineID,
-		Lines:                []Line{{ID: huaweiDefaultLineID, Name: "默认"}},
+		Lines:                []Line{{ID: huaweiDefaultLineID, Name: "全网默认"}},
 	}
 	registerProvider(ProviderDefinition{
 		ProviderKey:    huaweicloudProviderKey,
@@ -219,39 +219,7 @@ func (p *huaweiCloudProvider) ListLines(ctx context.Context, zone RemoteZoneRef)
 	if err := checkContext(ctx); err != nil {
 		return nil, err
 	}
-	fallback := []Line{{ID: huaweiDefaultLineID, Name: "默认"}}
-	var lines []Line
-	offset := int32(0)
-	limit := int32(100)
-	seen := map[string]bool{}
-	for page := 0; page < 50; page++ {
-		req := &hwmodel.ListPublicZoneLinesRequest{ZoneId: zone.ExternalID, Offset: &offset, Limit: &limit}
-		res, err := p.client.ListPublicZoneLines(req)
-		if err != nil || res == nil || res.Lines == nil || len(*res.Lines) == 0 {
-			break
-		}
-		for _, l := range *res.Lines {
-			id := strings.TrimSpace(hwStr(l.Line))
-			if id == "" || seen[id] {
-				continue
-			}
-			seen[id] = true
-			name := strings.TrimSpace(hwStr(l.LineName))
-			if name == "" {
-				name = id
-			}
-			lines = append(lines, Line{ID: id, Name: name})
-		}
-		count := len(*res.Lines)
-		offset += int32(count)
-		if count < int(limit) {
-			break
-		}
-	}
-	if len(lines) == 0 {
-		return fallback, nil
-	}
-	return lines, nil
+	return huaweiStaticLines(), nil
 }
 
 func (p *huaweiCloudProvider) ListRecords(ctx context.Context, zone RemoteZoneRef) ([]RemoteRecord, error) {

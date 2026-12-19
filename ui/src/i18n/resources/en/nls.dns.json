@@ -3,7 +3,9 @@
   "menu": {
     "overview": "Overview",
     "heading": "Managed domains",
-    "more": "View all domains"
+    "more": "Show all domains",
+    "more_count": "Show {{count}} more domains",
+    "collapse": "Collapse domains"
   },
   "page": {
     "heading": "DNS",
@@ -273,24 +275,25 @@
       "source": {
         "unknown": "Not fetched",
         "rdap": "RDAP auto",
+        "whois": "WHOIS auto",
         "manual": "Manual"
       },
       "registered_at": "Registered at",
       "expires_at": "Expires at",
       "checked_at": "Last checked",
       "locked": "Lock expiry data",
-      "locked_help": "When locked, automatic RDAP refreshes will not overwrite the values.",
+      "locked_help": "When locked, automatic RDAP / WHOIS refreshes will not overwrite the values.",
       "save_registration": "Save registration",
       "save_settings": "Save settings",
-      "refresh_rdap": "Refresh via RDAP",
-      "refresh_rdap_loading": "Querying RDAP ...",
+      "refresh_rdap": "Refresh registration",
+      "refresh_rdap_loading": "Querying RDAP / WHOIS ...",
       "clear": "Clear expiry data",
       "clear_confirm_title": "Clear expiry data",
       "clear_confirm_content": "Clear registration and expiry dates of this domain?",
       "locked_error": "Expiry data is locked. Unlock it before editing.",
       "saved": "Domain info saved",
-      "rdap_succeeded": "Registration data refreshed via RDAP",
-      "rdap_failed": "RDAP refresh failed",
+      "rdap_succeeded": "Registration data refreshed",
+      "rdap_failed": "Registration refresh failed",
       "expiry_extra": "Current expiry state: {{state}}, {{days}}"
     },
     "domain": "Domain",
@@ -333,9 +336,10 @@
   },
   "unmanage": {
     "confirm_title": "Unmanage domain",
-    "confirm_content": "Stop managing \"{{name}}\"?<br>This only removes the domain and its record snapshot from CertDNS. <b>Domains and records at the provider are not deleted.</b>",
+    "confirm_content": "Stop managing \"{{name}}\"?",
     "confirm_batch_title": "Unmanage domains",
-    "confirm_batch_content": "Stop managing the selected {{num}} domains?<br>This only removes local management data. <b>Domains and records at the provider are not deleted.</b>",
+    "confirm_batch_content": "Stop managing the selected {{num}} domains?",
+    "confirm_note": "Only the local CertDNS management data and record snapshot are removed. Domains and records at the provider are not deleted.",
     "succeeded": "Domain unmanaged",
     "batch_result": "Unmanage finished: {{succeeded}} succeeded, {{failed}} failed."
   },

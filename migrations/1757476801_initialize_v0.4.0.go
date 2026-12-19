@@ -2,8 +2,6 @@ package migrations
 
 import (
 	"errors"
-	"os"
-	"strings"
 
 	"github.com/pocketbase/dbx"
 	"github.com/pocketbase/pocketbase/core"
@@ -1180,35 +1178,9 @@ func init() {
 		}
 
 		// initialize superuser
-		{
-			collection, err := app.FindCollectionByNameOrId(core.CollectionNameSuperusers)
-			if err != nil {
-				return err
-			}
-
-			records, err := app.FindAllRecords(collection)
-			if err != nil {
-				return err
-			}
-
-			if len(records) == 0 {
-				envUsername := strings.TrimSpace(os.Getenv("CERTIMATE_ADMIN_USERNAME"))
-				if envUsername == "" {
-					envUsername = "admin@certimate.fun"
-				}
-
-				envPassword := strings.TrimSpace(os.Getenv("CERTIMATE_ADMIN_PASSWORD"))
-				if envPassword == "" {
-					envPassword = "1234567890"
-				}
-
-				record := core.NewRecord(collection)
-				record.Set("email", envUsername)
-				record.Set("password", envPassword)
-				return app.Save(record)
-			}
+		if err := ensureInitialSuperuser(app); err != nil {
+			return err
 		}
-
 		// clean old migrations
 		{
 			migrations := []string{

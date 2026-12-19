@@ -1,8 +1,9 @@
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { App, Col, Form, Input, InputNumber, Row, Select, Switch } from "antd";
 
 import { DnsApiError, createRecord, updateRecord } from "@/api/dns";
+import LineSelect from "@/components/dns/LineSelect";
 import ModalForm from "@/components/ModalForm";
 import { type DnsLine, type DnsProviderCapabilities, type DnsRecord, type DnsRecordInput, type DnsZone } from "@/domain/dns";
 import { unwrapErrMsg } from "@/utils/error";
@@ -12,6 +13,7 @@ export interface RecordFormModalProps {
   zone: DnsZone;
   capabilities: DnsProviderCapabilities;
   lines: DnsLine[];
+  linesLoading?: boolean;
   record?: DnsRecord | null;
   onOpenChange: (open: boolean) => void;
   onSubmitted: () => void;
@@ -30,7 +32,7 @@ interface RecordFormValues {
   remark?: string;
 }
 
-const RecordFormModal = ({ open, zone, capabilities, lines, record, onOpenChange, onSubmitted }: RecordFormModalProps) => {
+const RecordFormModal = ({ open, zone, capabilities, lines, linesLoading, record, onOpenChange, onSubmitted }: RecordFormModalProps) => {
   const { t } = useTranslation();
   const { message, notification } = App.useApp();
 
@@ -38,7 +40,11 @@ const RecordFormModal = ({ open, zone, capabilities, lines, record, onOpenChange
   const fieldType = Form.useWatch<string>("type", { form: formInst }) || record?.type || "";
   const isEdit = !!record;
   const isTxtLike = fieldType === "TXT" || fieldType === "CAA" || fieldType === "SRV";
-  const showLine = capabilities.supportsLine && lines.length > 0;
+  const lineOptions = useMemo(() => {
+    if (!record?.lineId || lines.some((line) => line.id === record.lineId)) return lines;
+    return [...lines, { id: record.lineId, name: record.lineName || record.lineId }];
+  }, [lines, record]);
+  const showLine = capabilities.supportsLine && (lineOptions.length > 0 || !!linesLoading);
   const showPriority = capabilities.priorityTypes?.includes(fieldType);
   const showWeight = fieldType === "SRV";
   const showPort = fieldType === "SRV" && capabilities.supportsPort;
@@ -56,7 +62,7 @@ const RecordFormModal = ({ open, zone, capabilities, lines, record, onOpenChange
       type: initialType,
       name: record?.name ?? "@",
       value: record?.value ?? "",
-      lineId: record?.lineId || capabilities.defaultLineId || lines[0]?.id || "default",
+      lineId: record?.lineId || capabilities.defaultLineId || lineOptions[0]?.id || "default",
       ttl: record?.ttl ?? Math.min(Math.max(capabilities.defaultTtl || 600, minTtl), maxTtl),
       priority: record?.priority ?? (initialType === "MX" ? 10 : initialType === "SRV" ? 0 : undefined),
       weight: record?.weight ?? (initialType === "SRV" ? 0 : undefined),
@@ -64,7 +70,7 @@ const RecordFormModal = ({ open, zone, capabilities, lines, record, onOpenChange
       proxied: record?.proxied ?? false,
       remark: capabilities.supportsRemark ? (record?.remark ?? "") : undefined,
     });
-  }, [open, record, capabilities, lines, minTtl, maxTtl, formInst]);
+  }, [open, record, capabilities, lineOptions, minTtl, maxTtl, formInst]);
 
   const valuePlaceholder = (() => {
     switch (fieldType) {
@@ -197,7 +203,7 @@ const RecordFormModal = ({ open, zone, capabilities, lines, record, onOpenChange
 
       {showLine && (
         <Form.Item label={t("dns.form.line")} name="lineId">
-          <Select options={lines.map((line) => ({ value: line.id, label: line.name }))} showSearch optionFilterProp="label" />
+          <LineSelect lines={lineOptions} loading={linesLoading} />
         </Form.Item>
       )}
 
