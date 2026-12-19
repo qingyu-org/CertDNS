@@ -438,7 +438,7 @@ const SiderMenuDrawer = memo(({ trigger }: { trigger: React.ReactNode }) => {
           body: { padding: 0 },
         }}
         onClose={() => setSiderOpen(false)}
-        width="min(82vw, 280px)"
+        size="min(82vw, 280px)"
       >
         <SiderMenu onSelect={handleMenuSelect} />
       </Drawer>

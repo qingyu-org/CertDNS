@@ -315,6 +315,7 @@ func (s *DnsService) ManageZones(ctx context.Context, actor Actor, req ManageZon
 		}
 	}
 	result := &ZoneBatchResult{Operation: "manage", Items: []ZoneBatchItemResult{}}
+	managedZones := make([]*DnsZone, 0, len(req.Zones))
 	seen := map[string]bool{}
 	for _, ref := range req.Zones {
 		refName := NormalizeZoneName(ref.Name)
@@ -377,12 +378,53 @@ func (s *DnsService) ManageZones(ctx context.Context, actor Actor, req ManageZon
 		result.Succeeded++
 		result.Items = append(result.Items, ZoneBatchItemResult{ZoneID: zone.ID, Name: name, Success: true})
 		s.recordAudit(ctx, &actor, DnsAuditLog{Action: "zone.manage", AccountID: access.Id, ZoneID: zone.ID, ZoneName: name, Result: "success", Detail: "纳管域名 " + name + "（" + providerDisplayName(providerDisplayForAccess(access)) + "）"})
-		// Best-effort registration refresh and initial sync; failures are
-		// reflected on the zone state and must not fail the manage request.
-		s.refreshManagedZoneRegistration(ctx, &actor, zone)
+		managedZones = append(managedZones, zone)
+		// Best-effort initial sync; failures are reflected on the zone state.
 		_, _ = s.syncZoneInternal(ctx, actor, zone, "web")
 	}
+	// Registration lookups do not block onboarding the rest of the batch and
+	// are bounded in concurrency and total time.
+	s.refreshManagedZoneRegistrations(ctx, &actor, managedZones)
 	return result, nil
+}
+
+// refreshManagedZoneRegistrations refreshes newly managed zones with a small
+// worker pool. The total wait is capped so a large batch or slow registry
+// never holds the manage request indefinitely; remaining zones are picked up
+// by the scheduled refresh job.
+func (s *DnsService) refreshManagedZoneRegistrations(ctx context.Context, actor *Actor, zones []*DnsZone) {
+	if len(zones) == 0 {
+		return
+	}
+	refreshCtx, cancel := context.WithTimeout(ctx, 20*time.Second)
+	defer cancel()
+	workers := min(4, len(zones))
+	jobs := make(chan *DnsZone)
+	var wg sync.WaitGroup
+	wg.Add(workers)
+	for i := 0; i < workers; i++ {
+		go func() {
+			defer wg.Done()
+			for zone := range jobs {
+				if refreshCtx.Err() != nil {
+					continue
+				}
+				s.refreshManagedZoneRegistration(refreshCtx, actor, zone)
+			}
+		}()
+	}
+	for _, zone := range zones {
+		select {
+		case jobs <- zone:
+		case <-refreshCtx.Done():
+			break
+		}
+		if refreshCtx.Err() != nil {
+			break
+		}
+	}
+	close(jobs)
+	wg.Wait()
 }
 
 // refreshManagedZoneRegistration fills registration and expiry dates for a

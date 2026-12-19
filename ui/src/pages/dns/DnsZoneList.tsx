@@ -180,16 +180,19 @@ const DnsZoneList = () => {
 
   const applyFilters = (patch: Partial<ZoneFilters>) => {
     setFilters((prev) => ({ ...prev, ...patch }));
+    setSelectedRowKeys([]);
     setPage(1);
   };
 
   const handleResetFilters = () => {
     setSearchInput("");
     setFilters({ keyword: "", accountId: "", providerKey: "", state: "", expiry: "" });
+    setSelectedRowKeys([]);
     setPage(1);
   };
 
   const refreshAll = () => {
+    setSelectedRowKeys([]);
     refreshData();
     loadAccounts();
     refreshSidebar();
@@ -851,6 +854,7 @@ const DnsZoneList = () => {
                 pageSize,
                 total: tableTotal,
                 onChange: (nextPage, nextSize) => {
+                  setSelectedRowKeys([]);
                   setPage(nextPage);
                   setPageSize(nextSize);
                 },
@@ -870,6 +874,7 @@ const DnsZoneList = () => {
                 showSizeChanger: true,
                 showTotal: (total) => t("dns.table.total", { total }),
                 onChange: (nextPage, nextSize) => {
+                  setSelectedRowKeys([]);
                   setPage(nextPage);
                   setPageSize(nextSize);
                 },
@@ -908,6 +913,7 @@ const DnsZoneList = () => {
                   setSortBy("name");
                   setSortOrder("asc");
                 }
+                setSelectedRowKeys([]);
                 setPage(1);
               }}
             />
