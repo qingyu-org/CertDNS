@@ -27,7 +27,7 @@ import (
 func main() {
 	pb := app.GetApp().(*pocketbase.PocketBase)
 	if len(os.Args) < 2 {
-		slog.Error("[QINGYU-CERTDNS] missing exec args, maybe you forgot the 'serve' command?")
+		slog.Error("[CertDNS] missing exec args, maybe you forgot the 'serve' command?")
 		os.Exit(1)
 		return
 	}
@@ -72,7 +72,7 @@ func main() {
 				return err
 			}
 
-			slog.Info("[QINGYU-CERTDNS] Serving on " + e.Server.Addr)
+			app.PrintStartupBanner(e.Server.Addr, e.App.DataDir())
 			return nil
 		})
 
@@ -87,9 +87,9 @@ func main() {
 
 	if err := cmd.Serve(pb); err != nil {
 		if isServeCmd {
-			slog.Error("[QINGYU-CERTDNS] Serve failed.", slog.Any("error", err))
+			slog.Error("[CertDNS] Serve failed.", slog.Any("error", err))
 		} else {
-			slog.Error("[QINGYU-CERTDNS] Start failed.", slog.Any("error", err))
+			slog.Error("[CertDNS] Start failed.", slog.Any("error", err))
 		}
 	}
 }

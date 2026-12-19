@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { IconClock, IconDots, IconEdit, IconListDetails, IconPlus, IconRefresh, IconReload, IconRoute, IconTrash } from "@tabler/icons-react";
 import { useRequest } from "ahooks";
@@ -25,9 +25,19 @@ import {
   theme,
 } from "antd";
 
-import { DnsApiError, type DnsRecordBatchOperation, type ListRecordsParams, batchRecords, deleteRecord, listRecords, setRecordState } from "@/api/dns";
+import {
+  DnsApiError,
+  type DnsRecordBatchOperation,
+  type ListRecordsParams,
+  batchRecords,
+  deleteRecord,
+  getZoneLines,
+  listRecords,
+  setRecordState,
+} from "@/api/dns";
 import DnsEmptyState from "@/components/dns/DnsEmptyState";
 import DnsMobileList from "@/components/dns/DnsMobileList";
+import LineSelect from "@/components/dns/LineSelect";
 import RecordFormModal from "@/components/dns/RecordFormModal";
 import RecordTypeTag from "@/components/dns/RecordTypeTag";
 import Tips from "@/components/Tips";
@@ -73,6 +83,28 @@ const DnsZoneRecordsTab = ({ zone, capabilities, capsLoading, capsError, lines, 
   const [batchBusy, setBatchBusy] = useState(false);
   const [ttlModalOpen, setTtlModalOpen] = useState(false);
   const [ttlValue, setTtlValue] = useState<number | null>(null);
+  const [liveLines, setLiveLines] = useState<DnsLine[] | null>(null);
+  const [linesLoading, setLinesLoading] = useState(false);
+  const linesPromiseRef = useRef<Promise<void> | null>(null);
+  const recordLines = liveLines ?? lines;
+
+  const ensureRecordLines = (): Promise<void> => {
+    if (!capabilities?.supportsLine) return Promise.resolve();
+    if (!linesPromiseRef.current) {
+      setLinesLoading(true);
+      linesPromiseRef.current = getZoneLines(zone.id)
+        .then((fetched) => {
+          if (fetched.length > 0) setLiveLines(fetched);
+        })
+        .catch(() => {
+          linesPromiseRef.current = null;
+        })
+        .finally(() => {
+          setLinesLoading(false);
+        });
+    }
+    return linesPromiseRef.current;
+  };
 
   const {
     loading,
@@ -134,14 +166,18 @@ const DnsZoneRecordsTab = ({ zone, capabilities, capsLoading, capsError, lines, 
     setPage(1);
   };
 
-  const openCreateModal = () => {
-    setEditingRecord(null);
+  const openRecordForm = async (record: DnsRecord | null) => {
+    await ensureRecordLines();
+    setEditingRecord(record);
     setFormOpen(true);
   };
 
+  const openCreateModal = () => {
+    void openRecordForm(null);
+  };
+
   const openEditModal = (record: DnsRecord) => {
-    setEditingRecord(record);
-    setFormOpen(true);
+    void openRecordForm(record);
   };
 
   const notifyBatchResult = (res: DnsRecordBatchResult, successTitle: string) => {
@@ -649,13 +685,12 @@ const DnsZoneRecordsTab = ({ zone, capabilities, capsLoading, capsError, lines, 
               onChange={(value) => applyFilter({ type: value ?? "" })}
             />
             {showLine && (
-              <Select
+              <LineSelect
                 allowClear
-                className="w-full sm:w-36"
-                options={lines.map((line) => ({ value: line.id, label: line.name }))}
+                aria-label={t("dns.records.all_lines")}
+                className="w-full sm:w-44"
+                lines={recordLines}
                 placeholder={t("dns.records.all_lines")}
-                showSearch
-                optionFilterProp="label"
                 value={filters.lineId || undefined}
                 onChange={(value) => applyFilter({ lineId: value ?? "" })}
               />
@@ -803,7 +838,8 @@ const DnsZoneRecordsTab = ({ zone, capabilities, capsLoading, capsError, lines, 
 
       <RecordFormModal
         capabilities={capabilities}
-        lines={lines}
+        lines={recordLines}
+        linesLoading={linesLoading}
         open={formOpen}
         record={editingRecord}
         zone={zone}

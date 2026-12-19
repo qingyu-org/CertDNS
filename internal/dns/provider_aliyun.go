@@ -231,7 +231,11 @@ func (p *aliyunProvider) linesForZone(ctx context.Context, zoneName string) []Li
 		if name == "" {
 			name = id
 		}
-		lines = append(lines, Line{ID: id, Name: name})
+		parent := strings.TrimSpace(dara.StringValue(l.GetFatherCode()))
+		if parent == id {
+			parent = ""
+		}
+		lines = append(lines, Line{ID: id, Name: name, Parent: parent})
 	}
 	if len(lines) == 0 {
 		lines = fallback

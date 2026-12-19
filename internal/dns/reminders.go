@@ -208,8 +208,11 @@ func buildReminderMessage(zone *DnsZone, event string, threshold int, now time.T
 	return subject, strings.Join(lines, "\n")
 }
 
-// RunRDAPRefresh refreshes registration dates for zones with missing or stale RDAP data.
+// RunRDAPRefresh refreshes registration dates for zones with missing or stale
+// registration data. RDAP is tried first with a WHOIS fallback.
 func (s *DnsService) RunRDAPRefresh(ctx context.Context) (checked, updated, failed int) {
+	s.rdapRefreshMu.Lock()
+	defer s.rdapRefreshMu.Unlock()
 	zones, err := s.repo.ListZones(ctx)
 	if err != nil {
 		return 0, 0, 0
@@ -228,27 +231,28 @@ func (s *DnsService) RunRDAPRefresh(ctx context.Context) (checked, updated, fail
 			break
 		}
 		checked++
-		info, err := s.fetchRDAP(ctx, zone.Name)
+		info, err := s.fetchRegistration(ctx, zone.Name)
 		if err != nil || info == nil {
 			failed++
 			continue
 		}
 		ts := now
 		info.CheckedAt = &ts
-		info.Locked = zone.Registration.Locked
+		info.Locked = false
 		changed := zone.Registration.ExpiresAt == nil || info.ExpiresAt == nil || !zone.Registration.ExpiresAt.Equal(*info.ExpiresAt)
-		zone.Registration = *info
-		zone.Version++
-		zone.UpdatedAt = now
-		if err := s.repo.UpdateZone(ctx, &zone); err != nil {
+		saved, err := s.repo.UpdateZoneRegistration(ctx, zone.ID, *info, now, true)
+		if err != nil {
 			failed++
+			continue
+		}
+		if !saved {
 			continue
 		}
 		updated++
 		if changed {
 			s.recordAudit(ctx, &actor, DnsAuditLog{
 				Action: "zone.rdap_refresh", AccountID: zone.AccessID, ZoneID: zone.ID, ZoneName: zone.Name,
-				Source: "schedule", Result: "success", Detail: "通过 RDAP 更新域名注册信息",
+				Source: "schedule", Result: "success", Detail: "通过 RDAP / WHOIS 更新域名注册信息",
 			})
 		}
 	}
@@ -320,5 +324,18 @@ func (s *DnsService) InitSchedule(ctx context.Context) error {
 		defer cancel()
 		s.RunScheduledSync(runCtx)
 	})
+	// Populate missing registration dates immediately after startup instead of
+	// waiting for the daily maintenance window.
+	go s.refreshRegistrationsOnStartup()
 	return nil
+}
+
+func (s *DnsService) refreshRegistrationsOnStartup() {
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
+	defer cancel()
+	checked, updated, failed := s.RunRDAPRefresh(ctx)
+	if checked > 0 {
+		app.GetLogger().Info("dns registration refresh on startup",
+			"checked", checked, "updated", updated, "failed", failed)
+	}
 }

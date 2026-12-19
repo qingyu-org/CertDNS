@@ -31,9 +31,10 @@ type DnsService struct {
 	certificateRepository certificateRepository
 	now                   func() time.Time
 	newProvider           func(providerKey string, config map[string]any) (Provider, error)
-	fetchRDAP             func(ctx context.Context, zoneName string) (*RegistrationInfo, error)
+	fetchRegistration     func(ctx context.Context, zoneName string) (*RegistrationInfo, error)
 	sendNotify            func(ctx context.Context, req *notify.SendNotificationRequest) error
 	syncLocks             sync.Map // zoneId -> *sync.Mutex
+	rdapRefreshMu         sync.Mutex
 }
 
 // NewDnsService creates a DNS management service backed by SQLite.
@@ -50,7 +51,7 @@ func NewDnsService(repo *DnsRepository, accessRepo accessRepository) *DnsService
 		certificateRepository: repository.NewCertificateRepository(),
 		now:                   func() time.Time { return time.Now().UTC() },
 		newProvider:           NewProvider,
-		fetchRDAP:             fetchRDAPRegistration,
+		fetchRegistration:     fetchRegistration,
 		sendNotify:            notify.Send,
 	}
 }
@@ -376,10 +377,36 @@ func (s *DnsService) ManageZones(ctx context.Context, actor Actor, req ManageZon
 		result.Succeeded++
 		result.Items = append(result.Items, ZoneBatchItemResult{ZoneID: zone.ID, Name: name, Success: true})
 		s.recordAudit(ctx, &actor, DnsAuditLog{Action: "zone.manage", AccountID: access.Id, ZoneID: zone.ID, ZoneName: name, Result: "success", Detail: "纳管域名 " + name + "（" + providerDisplayName(providerDisplayForAccess(access)) + "）"})
-		// Best-effort initial sync; failures are reflected on the zone state.
+		// Best-effort registration refresh and initial sync; failures are
+		// reflected on the zone state and must not fail the manage request.
+		s.refreshManagedZoneRegistration(ctx, &actor, zone)
 		_, _ = s.syncZoneInternal(ctx, actor, zone, "web")
 	}
 	return result, nil
+}
+
+// refreshManagedZoneRegistration fills registration and expiry dates for a
+// newly managed zone. Failures are best-effort because the zone can still be
+// refreshed manually or by the scheduled job.
+func (s *DnsService) refreshManagedZoneRegistration(ctx context.Context, actor *Actor, zone *DnsZone) {
+	if zone == nil || actor == nil {
+		return
+	}
+	info, err := s.fetchRegistration(ctx, zone.Name)
+	if err != nil || info == nil {
+		return
+	}
+	now := s.now()
+	info.CheckedAt = &now
+	info.Locked = zone.Registration.Locked
+	updated, err := s.repo.UpdateZoneRegistration(ctx, zone.ID, *info, now, false)
+	if err != nil || !updated {
+		return
+	}
+	s.recordAudit(ctx, actor, DnsAuditLog{
+		Action: "zone.rdap_refresh", AccountID: zone.AccessID, ZoneID: zone.ID, ZoneName: zone.Name,
+		Source: "web", Result: "success", Detail: "纳管时获取域名注册信息",
+	})
 }
 
 // UnmanageZones removes zones from local management without touching remote DNS data.
@@ -887,15 +914,15 @@ func (s *DnsService) UpdateZone(ctx context.Context, actor Actor, zoneID string,
 		if zone.Registration.Locked {
 			return nil, InvalidField("registration", "到期信息已锁定，请先解锁后再刷新")
 		}
-		info, err := s.fetchRDAP(ctx, zone.Name)
+		info, err := s.fetchRegistration(ctx, zone.Name)
 		if err != nil || info == nil {
-			return nil, &APIError{Status: 502, Key: "DNS_RDAP_UNAVAILABLE", Message: "暂时无法从 RDAP 获取该域名的注册信息，请稍后重试或手动填写"}
+			return nil, &APIError{Status: 502, Key: "DNS_RDAP_UNAVAILABLE", Message: "暂时无法通过 RDAP 或 WHOIS 获取该域名的注册信息，请稍后重试或手动填写"}
 		}
 		ts := now
 		info.CheckedAt = &ts
 		info.Locked = zone.Registration.Locked
 		zone.Registration = *info
-		details = append(details, "通过 RDAP 刷新注册信息")
+		details = append(details, "刷新域名注册信息")
 	}
 	if len(details) > 0 {
 		zone.Version++

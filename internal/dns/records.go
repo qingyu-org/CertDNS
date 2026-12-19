@@ -299,22 +299,37 @@ func (s *DnsService) ListRecords(ctx context.Context, zoneID string, filter Reco
 	return &PageResult[DnsRecord]{Items: items, Page: page, PerPage: perPage, TotalItems: total, TotalPages: totalPages(total, perPage)}, nil
 }
 
-// ZoneCapabilities returns capabilities and live lines for a zone.
+// ZoneCapabilities returns static capabilities and fallback lines for a zone.
+// Live lines are loaded separately by ZoneLines when the record form opens.
 func (s *DnsService) ZoneCapabilities(ctx context.Context, zoneID string) (*ZoneCapabilitiesResponse, error) {
+	_, _, _, caps, err := s.zoneProvider(ctx, zoneID)
+	if err != nil {
+		return nil, err
+	}
+	lines := append([]Line{}, caps.Lines...)
+	if lines == nil {
+		lines = []Line{}
+	}
+	return &ZoneCapabilitiesResponse{Capabilities: caps, Lines: lines}, nil
+}
+
+// ZoneLines returns live resolution lines for a zone, falling back to the
+// provider's static defaults when the lookup fails.
+func (s *DnsService) ZoneLines(ctx context.Context, zoneID string) ([]Line, error) {
 	zone, _, provider, caps, err := s.zoneProvider(ctx, zoneID)
 	if err != nil {
 		return nil, err
 	}
-	resp := &ZoneCapabilitiesResponse{Capabilities: caps, Lines: append([]Line{}, caps.Lines...)}
+	lines := append([]Line{}, caps.Lines...)
 	if caps.SupportsLine && provider != nil {
-		if lines, err := provider.ListLines(ctx, RemoteZoneRef{ExternalID: zone.ExternalID, Name: zone.Name}); err == nil && len(lines) > 0 {
-			resp.Lines = lines
+		if live, err := provider.ListLines(ctx, RemoteZoneRef{ExternalID: zone.ExternalID, Name: zone.Name}); err == nil && len(live) > 0 {
+			lines = live
 		}
 	}
-	if resp.Lines == nil {
-		resp.Lines = []Line{}
+	if lines == nil {
+		lines = []Line{}
 	}
-	return resp, nil
+	return lines, nil
 }
 
 // CreateRecord creates a remote DNS record and refreshes the zone snapshot.

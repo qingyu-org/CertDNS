@@ -26,7 +26,7 @@ func init() {
 		RecordTypes:          []string{"A", "AAAA", "CAA", "CNAME", "MX", "NS", "SRV", "TXT"},
 		WritableRecordTypes:  []string{"A", "AAAA", "CAA", "CNAME", "MX", "NS", "SRV", "TXT"},
 		SupportsAutoTTL:      false,
-		MinTTL:               1,
+		MinTTL:               600,
 		MaxTTL:               604800,
 		DefaultTTL:           600,
 		SupportsNativeToggle: true,
@@ -196,6 +196,22 @@ func (p *tencentCloudProvider) ListLines(ctx context.Context, zone RemoteZoneRef
 	if err != nil {
 		return nil, err
 	}
+	lines := []Line{{ID: tencentDefaultLineID, Name: "默认"}}
+	seen := map[string]bool{tencentDefaultLineID: true}
+
+	// The category endpoint returns the plan-aware line hierarchy (for example
+	// province-level lines on paid plans). Older accounts may not have access to
+	// it, so fall back to the flat line list below.
+	categoryReq := &dnspod.DescribeRecordLineCategoryListRequest{
+		Domain:   tdStrPtr(zone.Name),
+		DomainId: domainID,
+	}
+	categoryRes, categoryErr := dnspod.DescribeRecordLineCategoryListWithContext(ctx, p.client, categoryReq)
+	if categoryErr == nil && categoryRes != nil && categoryRes.Response != nil && len(categoryRes.Response.LineList) > 0 {
+		flattenTencentLineItems(&lines, seen, "", categoryRes.Response.LineList)
+		return lines, nil
+	}
+
 	req := &dnspod.DescribeRecordLineListRequest{
 		Domain:   tdStrPtr(zone.Name),
 		DomainId: domainID,
@@ -204,26 +220,60 @@ func (p *tencentCloudProvider) ListLines(ctx context.Context, zone RemoteZoneRef
 	if err != nil {
 		return nil, tencentError(err)
 	}
-	lines := []Line{{ID: tencentDefaultLineID, Name: "默认"}}
-	seen := map[string]bool{tencentDefaultLineID: true}
 	if res != nil && res.Response != nil {
-		for _, l := range res.Response.LineList {
-			if l == nil {
-				continue
-			}
-			id := strings.TrimSpace(tdStr(l.LineId))
+		appendTencentLine := func(id, name string) {
+			id = strings.TrimSpace(id)
 			if id == "" || seen[id] {
-				continue
+				return
 			}
 			seen[id] = true
-			name := strings.TrimSpace(tdStr(l.Name))
+			name = strings.TrimSpace(name)
 			if name == "" {
 				name = id
 			}
 			lines = append(lines, Line{ID: id, Name: name})
 		}
+		for _, l := range res.Response.LineList {
+			if l == nil {
+				continue
+			}
+			appendTencentLine(tdStr(l.LineId), tdStr(l.Name))
+		}
+		for _, g := range res.Response.LineGroupList {
+			if g == nil {
+				continue
+			}
+			appendTencentLine(tdStr(g.LineId), tdStr(g.Name))
+		}
 	}
 	return lines, nil
+}
+
+func flattenTencentLineItems(out *[]Line, seen map[string]bool, parent string, items []*dnspod.LineItem) {
+	for _, item := range items {
+		if item == nil {
+			continue
+		}
+		// Useful=false marks lines unavailable for the current domain plan.
+		if item.Useful != nil && !*item.Useful {
+			continue
+		}
+		id := strings.TrimSpace(tdStr(item.LineId))
+		if id == "" {
+			continue
+		}
+		if !seen[id] {
+			seen[id] = true
+			name := strings.TrimSpace(tdStr(item.LineName))
+			if name == "" {
+				name = id
+			}
+			*out = append(*out, Line{ID: id, Name: name, Parent: parent})
+		}
+		if len(item.SubGroup) > 0 {
+			flattenTencentLineItems(out, seen, id, item.SubGroup)
+		}
+	}
 }
 
 func tencentDecodeRecord(zoneName string, r *dnspod.RecordListItem) RemoteRecord {

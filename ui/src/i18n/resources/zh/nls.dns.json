@@ -3,7 +3,9 @@
   "menu": {
     "overview": "域名总览",
     "heading": "纳管域名",
-    "more": "查看全部域名"
+    "more": "展开全部域名",
+    "more_count": "展开其余 {{count}} 个域名",
+    "collapse": "收起域名列表"
   },
   "page": {
     "heading": "域名解析",
@@ -273,24 +275,25 @@
       "source": {
         "unknown": "尚未获取",
         "rdap": "RDAP 自动获取",
+        "whois": "WHOIS 自动获取",
         "manual": "手动维护"
       },
       "registered_at": "注册时间",
       "expires_at": "到期时间",
       "checked_at": "最近核验时间",
       "locked": "锁定到期信息",
-      "locked_help": "锁定后自动 RDAP 刷新不会覆盖手动维护的时间。",
+      "locked_help": "锁定后自动 RDAP / WHOIS 刷新不会覆盖手动维护的时间。",
       "save_registration": "保存注册信息",
       "save_settings": "保存设置",
-      "refresh_rdap": "通过 RDAP 刷新",
-      "refresh_rdap_loading": "正在查询 RDAP……",
+      "refresh_rdap": "刷新注册信息",
+      "refresh_rdap_loading": "正在查询 RDAP / WHOIS……",
       "clear": "清空到期信息",
       "clear_confirm_title": "清空到期信息",
       "clear_confirm_content": "确定要清空该域名的注册与到期时间吗？",
       "locked_error": "到期信息已锁定，请先解锁后再修改。",
       "saved": "域名信息已保存",
-      "rdap_succeeded": "已通过 RDAP 更新到期信息",
-      "rdap_failed": "刷新 RDAP 失败",
+      "rdap_succeeded": "已更新域名注册信息",
+      "rdap_failed": "刷新注册信息失败",
       "expiry_extra": "当前到期状态：{{state}}，{{days}}"
     },
     "domain": "域名",
@@ -333,9 +336,10 @@
   },
   "unmanage": {
     "confirm_title": "取消纳管域名",
-    "confirm_content": "确定要取消纳管「{{name}}」吗？<br>仅从 CertDNS 中移除该域名及其解析快照，<b>不会删除服务商上的域名或解析记录</b>。",
+    "confirm_content": "确定要取消纳管「{{name}}」吗？",
     "confirm_batch_title": "批量取消纳管",
-    "confirm_batch_content": "确定要取消纳管选中的 {{num}} 个域名吗？<br>仅从本地移除纳管关系与快照，<b>不会删除服务商上的域名或解析记录</b>。",
+    "confirm_batch_content": "确定要取消纳管选中的 {{num}} 个域名吗？",
+    "confirm_note": "仅移除本地 CertDNS 的纳管信息与解析快照，不会删除服务商上的域名或解析记录。",
     "succeeded": "已取消纳管",
     "batch_result": "取消纳管完成：成功 {{succeeded}} 个，失败 {{failed}} 个。"
   },

@@ -115,6 +115,11 @@ type ZoneCapabilitiesResponse struct {
 	Lines        []Line               `json:"lines"`
 }
 
+// ZoneLinesResponse is returned by the zone lines endpoint.
+type ZoneLinesResponse struct {
+	Lines []Line `json:"lines"`
+}
+
 // NotificationAccount is a simplified notification access suitable for selection.
 type NotificationAccount struct {
 	ID       string `json:"id"`
