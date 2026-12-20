@@ -28,6 +28,9 @@ interface RegistrationFormValues {
   expiresAt: Dayjs | null;
 }
 
+const settingsValuesEqual = (a: SettingsFormValues, b: SettingsFormValues): boolean =>
+  a.reminderEnabled === b.reminderEnabled && (a.reminderDays ?? 0) === (b.reminderDays ?? 0) && (a.remark ?? "") === (b.remark ?? "");
+
 const DnsZoneInfoTab = ({ zone, onUpdated }: DnsZoneInfoTabProps) => {
   const { t } = useTranslation();
   const { message, modal, notification } = App.useApp();
@@ -94,7 +97,9 @@ const DnsZoneInfoTab = ({ zone, onUpdated }: DnsZoneInfoTabProps) => {
         remark: values.remark ?? "",
       });
       message.success(t("dns.info.registration.saved"));
-      settingsDirtyRef.current = false;
+      // Keep edits made while the request was in flight instead of letting
+      // the zone update effect overwrite them with the saved values.
+      settingsDirtyRef.current = !settingsValuesEqual(settingsForm.getFieldsValue(), values);
       onUpdated(updated);
     } catch (err) {
       notification.error({ title: t("common.text.request_error"), description: unwrapErrMsg(err) });
