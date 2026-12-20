@@ -246,7 +246,7 @@ const DnsZoneList = () => {
     }
   };
 
-  const handleRefreshRDAP = async (zone: DnsZone) => {
+  const refreshRDAP = async (zone: DnsZone) => {
     setBusy(true);
     try {
       await refreshZoneRDAP(zone.id);
@@ -257,6 +257,21 @@ const DnsZoneList = () => {
     } finally {
       setBusy(false);
     }
+  };
+
+  const handleRefreshRDAP = (zone: DnsZone) => {
+    if (zone.registration?.source === "manual") {
+      modal.confirm({
+        title: t("dns.info.registration.restore_auto_confirm_title"),
+        content: t("dns.info.registration.restore_auto_confirm_content"),
+        okText: t("common.button.confirm"),
+        onOk: async () => {
+          await refreshRDAP(zone);
+        },
+      });
+      return;
+    }
+    void refreshRDAP(zone);
   };
 
   const confirmUnmanage = (zoneIds: string[], zoneName?: string) => {

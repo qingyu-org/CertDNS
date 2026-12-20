@@ -33,7 +33,7 @@ func huaweiStaticLines() []Line {
 // {"lineId":{"name":"...","parent":null|"parentId"}} into lines while
 // preserving the source order.
 func parseHuaweiLines(raw []byte) []Line {
-	fallback := []Line{{ID: huaweiDefaultLineID, Name: "全网默认"}}
+	fallback := []Line{{ID: huaweiDefaultLineID, Name: huaweiDefaultLineName}}
 	dec := json.NewDecoder(bytes.NewReader(raw))
 	tok, err := dec.Token()
 	if err != nil {
@@ -84,7 +84,7 @@ func parseHuaweiLines(raw []byte) []Line {
 		}
 	}
 	if !seen[huaweiDefaultLineID] {
-		lines = append([]Line{{ID: huaweiDefaultLineID, Name: "全网默认"}}, lines...)
+		lines = append([]Line{{ID: huaweiDefaultLineID, Name: huaweiDefaultLineName}}, lines...)
 	}
 	return lines
 }

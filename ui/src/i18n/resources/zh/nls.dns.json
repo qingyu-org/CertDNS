@@ -276,12 +276,14 @@
         "unknown": "尚未获取",
         "rdap": "RDAP 自动获取",
         "whois": "WHOIS 自动获取",
-        "manual": "手动维护"
+        "manual": "手动维护",
+        "rdap_parent": "上级域名 RDAP",
+        "whois_parent": "上级域名 WHOIS"
       },
       "registered_at": "注册时间",
       "expires_at": "到期时间",
       "checked_at": "最近核验时间",
-      "locked": "锁定到期信息",
+      "locked": "到期信息已锁定",
       "locked_help": "锁定后自动 RDAP / WHOIS 刷新不会覆盖手动维护的时间。",
       "save_registration": "保存注册信息",
       "save_settings": "保存设置",
@@ -294,7 +296,15 @@
       "saved": "域名信息已保存",
       "rdap_succeeded": "已更新域名注册信息",
       "rdap_failed": "刷新注册信息失败",
-      "expiry_extra": "当前到期状态：{{state}}，{{days}}"
+      "expiry_extra": "当前到期状态：{{state}}，{{days}}",
+      "manual_edit": "手动编辑",
+      "editing_help": "保存后将标记为手动维护，后续自动 RDAP / WHOIS 刷新不会覆盖这些日期。可随时点击“恢复自动获取”重新开启自动更新。",
+      "restore_auto": "恢复自动获取",
+      "restore_auto_confirm_title": "恢复自动获取",
+      "restore_auto_confirm_content": "将立即通过 RDAP / WHOIS 查询并覆盖当前手动维护的注册信息，是否继续？",
+      "unlock": "解除锁定",
+      "parent_help": "该后缀未提供独立的 WHOIS / RDAP 记录，当前显示的是上级分发域名的注册与到期时间。",
+      "denic_help": "DENIC 不公开 .de 域名的到期时间，请使用“手动编辑”填写并保存，保存后不会被自动刷新覆盖。"
     },
     "domain": "域名",
     "provider": "服务商",

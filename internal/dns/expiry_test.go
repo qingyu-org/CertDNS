@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 )
@@ -140,5 +141,89 @@ func TestMergeRegistrationInfoPreservesKnownDates(t *testing.T) {
 	}
 	if merged.ExpiresAt == nil || !merged.ExpiresAt.Equal(newExpires) || merged.Source != "whois" {
 		t.Fatalf("incoming expiry should win, got %+v", merged)
+	}
+}
+
+func TestFetchRegistrationDigitalPlatSubdomain(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/domain/whut.dpdns.org" {
+			http.NotFound(w, r)
+			return
+		}
+		if !strings.Contains(r.Header.Get("User-Agent"), "Mozilla/5.0") {
+			http.Error(w, "forbidden", http.StatusForbidden)
+			return
+		}
+		w.Header().Set("Content-Type", "application/rdap+json")
+		_, _ = w.Write([]byte(`{
+			"ldhName": "whut.dpdns.org",
+			"events": [
+				{"eventAction": "registration", "eventDate": "2024-08-23T00:00:00Z"},
+				{"eventAction": "expiration", "eventDate": "2027-08-23T00:00:00Z"}
+			]
+		}`))
+	}))
+	defer server.Close()
+	old := rdapDigitalPlatBaseURL
+	rdapDigitalPlatBaseURL = server.URL + "/domain/"
+	defer func() { rdapDigitalPlatBaseURL = old }()
+
+	info, err := fetchRegistration(context.Background(), "whut.dpdns.org")
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if info.Source != "rdap" || info.ExpiresAt == nil || info.ExpiresAt.Year() != 2027 {
+		t.Fatalf("unexpected info: %+v", info)
+	}
+}
+
+func TestFetchRegistrationParentFallback(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/rdap+json")
+		switch r.URL.Path {
+		case "/domain/eu.org":
+			_, _ = w.Write([]byte(`{"ldhName":"eu.org","events":[{"eventAction":"registration","eventDate":"1995-08-09T04:00:00Z"},{"eventAction":"expiration","eventDate":"2030-08-08T04:00:00Z"}]}`))
+		case "/domain/de5.net":
+			_, _ = w.Write([]byte(`{"ldhName":"de5.net","events":[{"eventAction":"registration","eventDate":"2024-11-29T05:08:08Z"},{"eventAction":"expiration","eventDate":"2028-11-29T05:08:08Z"}]}`))
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer server.Close()
+	old := rdapBaseURL
+	rdapBaseURL = server.URL + "/domain/"
+	defer func() { rdapBaseURL = old }()
+
+	euInfo, err := fetchRegistration(context.Background(), "qingyang.eu.org")
+	if err != nil {
+		t.Fatalf("eu.org fallback error: %v", err)
+	}
+	if euInfo.Source != "rdap-parent" || euInfo.ExpiresAt == nil || euInfo.ExpiresAt.Year() != 2030 {
+		t.Fatalf("unexpected eu.org info: %+v", euInfo)
+	}
+	de5Info, err := fetchRegistration(context.Background(), "qingyang.de5.net")
+	if err != nil {
+		t.Fatalf("de5.net fallback error: %v", err)
+	}
+	if de5Info.Source != "rdap-parent" || de5Info.ExpiresAt == nil || de5Info.ExpiresAt.Year() != 2028 {
+		t.Fatalf("unexpected de5.net info: %+v", de5Info)
+	}
+}
+
+func TestRegistrationParentFallbackResolution(t *testing.T) {
+	if got := registrationParentFallback("qingyang.eu.org"); got != "eu.org" {
+		t.Fatalf("parent fallback = %q, want eu.org", got)
+	}
+	if got := registrationParentFallback("qingyang.de5.net"); got != "de5.net" {
+		t.Fatalf("parent fallback = %q, want de5.net", got)
+	}
+	if got := registrationParentFallback("eu.org"); got != "" {
+		t.Fatalf("root suffix should not fall back, got %q", got)
+	}
+	if !isDigitalPlatRDAPDomain("whut.dpdns.org") || !isDigitalPlatRDAPDomain("lius.xx.kg") {
+		t.Fatal("DigitalPlat suffixes should use the dedicated RDAP endpoint")
+	}
+	if isDigitalPlatRDAPDomain("example.org") {
+		t.Fatal("unrelated domain should not use DigitalPlat RDAP")
 	}
 }

@@ -40,6 +40,7 @@ import DnsMobileList from "@/components/dns/DnsMobileList";
 import LineSelect from "@/components/dns/LineSelect";
 import RecordFormModal from "@/components/dns/RecordFormModal";
 import RecordTypeTag from "@/components/dns/RecordTypeTag";
+import { resolveLineName } from "@/components/dns/utils";
 import Tips from "@/components/Tips";
 import { type DnsLine, type DnsProviderCapabilities, type DnsRecord, type DnsRecordBatchResult, type DnsZone } from "@/domain/dns";
 import { useIsMobile } from "@/hooks";
@@ -456,7 +457,7 @@ const DnsZoneRecordsTab = ({ zone, capabilities, capsLoading, capsError, lines, 
         <Tooltip title={record.lineId}>
           <Flex align="center" className="min-w-0" gap={4}>
             <IconRoute className="shrink-0" size={13} style={{ color: themeToken.colorTextTertiary }} />
-            <Typography.Text ellipsis>{record.lineName || record.lineId || "—"}</Typography.Text>
+            <Typography.Text ellipsis>{resolveLineName(record.lineId, record.lineName, recordLines)}</Typography.Text>
           </Flex>
         </Tooltip>
       ),
@@ -653,7 +654,7 @@ const DnsZoneRecordsTab = ({ zone, capabilities, capsLoading, capsError, lines, 
                 <Tooltip title={record.lineId}>
                   <Tag className="m-0 inline-flex items-center gap-1" variant="filled">
                     <IconRoute size={12} />
-                    {record.lineName || record.lineId}
+                    {resolveLineName(record.lineId, record.lineName, recordLines)}
                   </Tag>
                 </Tooltip>
               )}

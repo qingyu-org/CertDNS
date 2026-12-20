@@ -108,3 +108,16 @@ func TestFlattenTencentLineItems(t *testing.T) {
 		}
 	}
 }
+
+func TestResolveLineName(t *testing.T) {
+	names := map[string]string{"default_view": huaweiDefaultLineName}
+	if got := resolveLineName("default_view", "default_view", names); got != huaweiDefaultLineName {
+		t.Fatalf("raw id name not mapped: %q", got)
+	}
+	if got := resolveLineName("default_view", "", names); got != huaweiDefaultLineName {
+		t.Fatalf("empty name not mapped: %q", got)
+	}
+	if got := resolveLineName("Dianxin", "电信", names); got != "电信" {
+		t.Fatalf("explicit name overwritten: %q", got)
+	}
+}

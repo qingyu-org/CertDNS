@@ -204,7 +204,7 @@ const SiderMenu = memo(({ collapsed, onSelect }: { collapsed?: boolean; onSelect
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location.pathname]);
 
-  const MAX_SIDEBAR_ZONES = 8;
+  const MAX_SIDEBAR_ZONES = 5;
   const [showAllZones, setShowAllZones] = useState(false);
   const activeZoneId = location.pathname.startsWith("/dns/") ? location.pathname.slice("/dns/".length) : "";
   const hasMoreZones = zones.length > MAX_SIDEBAR_ZONES;

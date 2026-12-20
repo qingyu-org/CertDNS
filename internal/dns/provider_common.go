@@ -56,6 +56,24 @@ func lowerAll(values []string) []string {
 	return out
 }
 
+// resolveLineName returns a human-readable line name. Provider APIs sometimes
+// echo the raw line ID in the name field; prefer the mapped display name in
+// that case so records never display internal IDs such as "default_view".
+func resolveLineName(lineID, lineName string, lineNames map[string]string) string {
+	lineID = strings.TrimSpace(lineID)
+	lineName = strings.TrimSpace(lineName)
+	if mapped := lineNames[lineID]; mapped != "" && (lineName == "" || strings.EqualFold(lineName, lineID)) {
+		return mapped
+	}
+	if lineName != "" {
+		return lineName
+	}
+	if mapped := lineNames[lineID]; mapped != "" {
+		return mapped
+	}
+	return lineID
+}
+
 func parseTimeFlexible(value string) (time.Time, bool) {
 	value = strings.TrimSpace(value)
 	if value == "" {

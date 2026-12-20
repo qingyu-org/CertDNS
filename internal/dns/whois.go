@@ -93,7 +93,7 @@ func fetchWHOISRegistration(ctx context.Context, zoneName string) (*Registration
 	if err != nil {
 		return nil, err
 	}
-	raw, err := queryWHOIS(ctx, server, zoneName)
+	raw, err := queryWHOIS(ctx, server, whoisQueryForDomain(zoneName))
 	if err != nil {
 		return nil, err
 	}
@@ -104,6 +104,16 @@ func fetchWHOISRegistration(ctx context.Context, zoneName string) (*Registration
 	now := time.Now().UTC()
 	info.CheckedAt = &now
 	return info, nil
+}
+
+// whoisQueryForDomain formats the query expected by the registry WHOIS server.
+// DENIC requires the display flags to return the full record syntax.
+func whoisQueryForDomain(zoneName string) string {
+	tld := zoneName[strings.LastIndex(zoneName, ".")+1:]
+	if tld == "de" {
+		return "-T dn,ace " + zoneName
+	}
+	return zoneName
 }
 
 func whoisServerForTLD(ctx context.Context, tld string) (string, error) {

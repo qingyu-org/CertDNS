@@ -276,12 +276,14 @@
         "unknown": "Not fetched",
         "rdap": "RDAP auto",
         "whois": "WHOIS auto",
-        "manual": "Manual"
+        "manual": "Manual",
+        "rdap_parent": "RDAP (parent domain)",
+        "whois_parent": "WHOIS (parent domain)"
       },
       "registered_at": "Registered at",
       "expires_at": "Expires at",
       "checked_at": "Last checked",
-      "locked": "Lock expiry data",
+      "locked": "Expiry data is locked",
       "locked_help": "When locked, automatic RDAP / WHOIS refreshes will not overwrite the values.",
       "save_registration": "Save registration",
       "save_settings": "Save settings",
@@ -294,7 +296,15 @@
       "saved": "Domain info saved",
       "rdap_succeeded": "Registration data refreshed",
       "rdap_failed": "Registration refresh failed",
-      "expiry_extra": "Current expiry state: {{state}}, {{days}}"
+      "expiry_extra": "Current expiry state: {{state}}, {{days}}",
+      "manual_edit": "Edit manually",
+      "editing_help": "Saving marks the dates as manually maintained. Future automatic RDAP / WHOIS refreshes will not overwrite them. Use \"Restore automatic\" to resume automatic updates.",
+      "restore_auto": "Restore automatic",
+      "restore_auto_confirm_title": "Restore automatic updates",
+      "restore_auto_confirm_content": "This will immediately query RDAP / WHOIS and overwrite the manually maintained registration dates. Continue?",
+      "unlock": "Unlock",
+      "parent_help": "This suffix does not publish individual WHOIS / RDAP records; the parent registry domain registration and expiry dates are shown.",
+      "denic_help": "DENIC does not publish expiry dates for .de domains. Use \"Edit manually\" to enter and save the date; it will not be overwritten by automatic refreshes."
     },
     "domain": "Domain",
     "provider": "Provider",

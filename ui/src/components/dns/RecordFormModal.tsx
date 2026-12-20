@@ -4,6 +4,7 @@ import { App, Col, Form, Input, InputNumber, Row, Select, Switch } from "antd";
 
 import { DnsApiError, createRecord, updateRecord } from "@/api/dns";
 import LineSelect from "@/components/dns/LineSelect";
+import { resolveLineName } from "@/components/dns/utils";
 import ModalForm from "@/components/ModalForm";
 import { type DnsLine, type DnsProviderCapabilities, type DnsRecord, type DnsRecordInput, type DnsZone } from "@/domain/dns";
 import { unwrapErrMsg } from "@/utils/error";
@@ -42,7 +43,7 @@ const RecordFormModal = ({ open, zone, capabilities, lines, linesLoading, record
   const isTxtLike = fieldType === "TXT" || fieldType === "CAA" || fieldType === "SRV";
   const lineOptions = useMemo(() => {
     if (!record?.lineId || lines.some((line) => line.id === record.lineId)) return lines;
-    return [...lines, { id: record.lineId, name: record.lineName || record.lineId }];
+    return [...lines, { id: record.lineId, name: resolveLineName(record.lineId, record.lineName, lines) }];
   }, [lines, record]);
   const showLine = capabilities.supportsLine && (lineOptions.length > 0 || !!linesLoading);
   const showPriority = capabilities.priorityTypes?.includes(fieldType);

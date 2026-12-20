@@ -647,12 +647,7 @@ func (s *DnsService) syncZoneLocked(ctx context.Context, actor Actor, zone *DnsZ
 		if rec.LineID == "" {
 			rec.LineID = caps.DefaultLineID
 		}
-		if rec.LineName == "" {
-			rec.LineName = lineNames[rec.LineID]
-		}
-		if rec.LineName == "" {
-			rec.LineName = rec.LineID
-		}
+		rec.LineName = resolveLineName(rec.LineID, rec.LineName, lineNames)
 		if prev, ok := existingByExt[ext]; ok {
 			rec.ID = prev.ID
 			rec.Version = prev.Version
@@ -914,6 +909,7 @@ func (s *DnsService) UpdateZone(ctx context.Context, actor Actor, zoneID string,
 			hadInfo := zone.Registration.RegisteredAt != nil || zone.Registration.ExpiresAt != nil || zone.Registration.Source != "manual"
 			zone.Registration.RegisteredAt = nil
 			zone.Registration.ExpiresAt = nil
+			zone.Registration.CheckedAt = nil
 			zone.Registration.Source = "manual"
 			if hadInfo {
 				details = append(details, "清空到期信息")
@@ -945,6 +941,7 @@ func (s *DnsService) UpdateZone(ctx context.Context, actor Actor, zoneID string,
 			}
 			if reg.RegisteredAt != nil || reg.ExpiresAt != nil {
 				zone.Registration.Source = "manual"
+				zone.Registration.CheckedAt = nil
 			}
 			if prevSource != zone.Registration.Source || !timePtrEqual(prevRegisteredAt, zone.Registration.RegisteredAt) || !timePtrEqual(prevExpiresAt, zone.Registration.ExpiresAt) {
 				details = append(details, "更新注册信息")
@@ -959,7 +956,11 @@ func (s *DnsService) UpdateZone(ctx context.Context, actor Actor, zoneID string,
 		}
 		info, err := s.fetchRegistration(ctx, zone.Name)
 		if err != nil || info == nil {
-			return nil, &APIError{Status: 502, Key: "DNS_RDAP_UNAVAILABLE", Message: "暂时无法通过 RDAP 或 WHOIS 获取该域名的注册信息，请稍后重试或手动填写"}
+			message := "暂时无法通过 RDAP 或 WHOIS 获取该域名的注册信息，请稍后重试或手动填写"
+			if strings.HasSuffix(NormalizeZoneName(zone.Name), ".de") {
+				message = "DENIC 不公开 .de 域名的到期时间，请使用手动编辑填写"
+			}
+			return nil, &APIError{Status: 502, Key: "DNS_RDAP_UNAVAILABLE", Message: message}
 		}
 		ts := now
 		merged := mergeRegistrationInfo(*info, zone.Registration)
