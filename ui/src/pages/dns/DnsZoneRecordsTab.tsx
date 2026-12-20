@@ -92,26 +92,34 @@ const recordValueTooltipProps = (value: string): TooltipProps => ({
 
 const RecordValueCell = ({ value }: { value: string }) => {
   const { text, truncated } = previewRecordValue(value);
-  const [overflowedValue, setOverflowedValue] = useState<string | null>(null);
-  const overflowed = !truncated && overflowedValue === value;
+  const textRef = useRef<HTMLSpanElement>(null);
+  const [overflowed, setOverflowed] = useState(false);
+  useEffect(() => {
+    const el = textRef.current;
+    if (!el) return;
+    const measure = () => setOverflowed(el.scrollWidth > el.clientWidth);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [text]);
   const hasPreview = truncated || overflowed;
   const tooltipProps = recordValueTooltipProps(value);
   const valueNode = (
     <Typography.Text
       aria-label={value}
-      className="block max-w-full rounded-sm font-mono text-xs focus-visible:outline-2 focus-visible:outline-offset-2"
+      className="flex max-w-full min-w-0 items-center gap-1 rounded-sm font-mono text-xs focus-visible:outline-2 focus-visible:outline-offset-2"
       copyable={{ text: value }}
-      ellipsis={
-        truncated ? { tooltip: false } : { tooltip: tooltipProps, onEllipsis: (nextOverflow: boolean) => setOverflowedValue(nextOverflow ? value : null) }
-      }
+      styles={{ actions: { flexShrink: 0 } }}
       tabIndex={hasPreview ? 0 : undefined}
     >
-      {text}
+      <span ref={textRef} className="min-w-0 flex-1 truncate">
+        {text}
+      </span>
     </Typography.Text>
   );
-  if (!truncated) return valueNode;
   return (
-    <Tooltip {...tooltipProps} trigger={["hover", "focus"]}>
+    <Tooltip {...tooltipProps} disabled={!hasPreview}>
       {valueNode}
     </Tooltip>
   );
