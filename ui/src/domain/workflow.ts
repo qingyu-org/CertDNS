@@ -121,6 +121,7 @@ export type WorkflowNodeConfigForBizApply = {
 export const defaultNodeConfigForBizApply = (): Partial<WorkflowNodeConfigForBizApply> => {
   return {
     challengeType: "dns-01" as const,
+    dnsPropagationWait: 60,
     keySource: "auto" as const,
     keyAlgorithm: "EC384" as const,
     skipBeforeExpiryDays: 30,

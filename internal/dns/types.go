@@ -29,6 +29,14 @@ type ProviderCapabilities struct {
 	Lines                []Line   `json:"lines,omitempty"`
 }
 
+// ZoneTTLPolicy describes provider-reported TTL limits for a managed zone.
+// Zero values mean that the provider capability default is kept.
+type ZoneTTLPolicy struct {
+	MinTTL     int `json:"minTtl,omitempty"`
+	MaxTTL     int `json:"maxTtl,omitempty"`
+	DefaultTTL int `json:"defaultTtl,omitempty"`
+}
+
 // Line is a DNS resolution line (e.g. default, telecom, unicom).
 type Line struct {
 	ID     string `json:"id"`

@@ -21,12 +21,14 @@ const (
 	tencentDefaultLineID = "0"
 )
 
+var _ ZoneTTLPolicyProvider = (*tencentCloudProvider)(nil)
+
 func init() {
 	caps := ProviderCapabilities{
 		RecordTypes:          []string{"A", "AAAA", "CAA", "CNAME", "MX", "NS", "SRV", "TXT"},
 		WritableRecordTypes:  []string{"A", "AAAA", "CAA", "CNAME", "MX", "NS", "SRV", "TXT"},
 		SupportsAutoTTL:      false,
-		MinTTL:               1,
+		MinTTL:               600,
 		MaxTTL:               604800,
 		DefaultTTL:           600,
 		SupportsNativeToggle: true,
@@ -136,6 +138,49 @@ func tencentDomainID(zone RemoteZoneRef) (*uint64, error) {
 		return nil, newProviderError("DNS_PROVIDER_VALIDATION", "域名标识无效", 422, false)
 	}
 	return &id, nil
+}
+
+// ZoneTTLPolicy reports the minimum TTL allowed for the domain's DNSPod plan
+// and the account's default record TTL. DNSPod exposes the plan grade rather
+// than a numeric minimum TTL.
+func (p *tencentCloudProvider) ZoneTTLPolicy(ctx context.Context, zone RemoteZoneRef) (ZoneTTLPolicy, error) {
+	if err := checkContext(ctx); err != nil {
+		return ZoneTTLPolicy{}, err
+	}
+	id, err := tencentDomainID(zone)
+	if err != nil {
+		return ZoneTTLPolicy{}, err
+	}
+	req := &dnspod.DescribeDomainRequest{DomainId: id}
+	res, err := dnspod.DescribeDomainWithContext(ctx, p.client, req)
+	if err != nil {
+		return ZoneTTLPolicy{}, tencentError(err)
+	}
+	if res == nil || res.Response == nil || res.Response.DomainInfo == nil {
+		return ZoneTTLPolicy{}, nil
+	}
+	info := res.Response.DomainInfo
+	policy := ZoneTTLPolicy{DefaultTTL: int(tdU64(info.TTL))}
+	if minTTL := tencentMinTTLForGrade(tdStr(info.Grade)); minTTL > 0 {
+		policy.MinTTL = minTTL
+	}
+	return policy, nil
+}
+
+// tencentMinTTLForGrade maps DNSPod plan grades to their documented minimum
+// TTL values: free 600s, professional 60s, enterprise/ultimate 1s. Legacy
+// personal-advanced plans allow 1s while legacy enterprise I plans allow 60s.
+func tencentMinTTLForGrade(grade string) int {
+	switch strings.ToUpper(strings.TrimSpace(grade)) {
+	case "DP_FREE", "D_FREE":
+		return 600
+	case "DP_PLUS", "D_EXTRA":
+		return 60
+	case "D_PLUS", "DP_EXTRA", "DP_EXPERT", "DP_ULTRA", "D_EXPERT", "D_ULTRA":
+		return 1
+	default:
+		return 0
+	}
 }
 
 func (p *tencentCloudProvider) ListZones(ctx context.Context) ([]RemoteZone, error) {

@@ -237,9 +237,9 @@
       },
       "dns_propagation_wait": {
         "label": "DNS 传播等待时间（可选）",
-        "placeholder": "请输入 DNS 传播等待时间",
+        "placeholder": "留空默认等待 60 秒",
         "unit": "秒",
-        "tooltip": "表示在 ACME DNS-01 质询时 DNS 传播的等待时间。如果你不了解此选项的用途，保持默认即可。"
+        "tooltip": "表示在 ACME DNS-01 质询时跳过本地主动传播检查、直接等待 DNS 传播的秒数。留空时默认等待 60 秒，让各地区递归 DNS 和 CA 验证节点有足够时间看到 TXT 记录；填写 0 可恢复本地主动传播检查。"
       },
       "dns_propagation_timeout": {
         "label": "DNS 传播检查超时时间（可选）",
@@ -251,7 +251,7 @@
         "label": "DNS 解析记录 TTL（可选）",
         "placeholder": "请输入 DNS 解析记录 TTL",
         "unit": "秒",
-        "help": "提示：不填写时，将使用 DNS 提供商指定的默认值。",
+        "help": "提示：不填写时，将使用 DNS 提供商指定的默认值（阿里云/腾讯云通常为 600 秒，其他服务商常见为 300 秒）。手动填写时请勿低于域名套餐允许的最小 TTL（例如阿里云、腾讯云免费版通常为 600 秒，专业版/企业版可能更低）。",
         "tooltip": "表示在 ACME DNS-01 质询时 DNS 解析记录的 TTL。如果你不了解此选项的用途，保持默认即可。"
       },
       "http_delay_wait": {

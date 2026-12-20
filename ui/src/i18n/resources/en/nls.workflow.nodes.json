@@ -238,9 +238,9 @@
       },
       "dns_propagation_wait": {
         "label": "DNS propagation waiting time (Optional)",
-        "placeholder": "Please enter DNS propagation waiting time",
+        "placeholder": "Leave blank to wait 60 seconds by default",
         "unit": "seconds",
-        "tooltip": "It determines the waiting time for DNS propagation during ACME DNS-01 challenge. If you don't understand this option, just keep it by default."
+        "tooltip": "It determines how many seconds to wait for DNS propagation by skipping the local active propagation check during ACME DNS-01 challenge. Leave it blank to wait 60 seconds by default so recursive DNS servers and CA validation nodes have time to see the TXT record; enter 0 to restore the local active propagation check."
       },
       "dns_propagation_timeout": {
         "label": "DNS propagation checks timeout (Optional)",
@@ -252,7 +252,7 @@
         "label": "DNS TTL (Optional)",
         "placeholder": "Please enter DNS TTL",
         "unit": "seconds",
-        "help": "Notes: Leave it blank to use the default value provided by the DNS provider.",
+        "help": "Notes: Leave it blank to use the default value provided by the DNS provider (usually 600 seconds for Alibaba Cloud/Tencent Cloud and 300 seconds for many other providers). If set manually, do not use a value below the minimum TTL allowed by the domain's plan (for example, 600 seconds for free Alibaba Cloud/Tencent Cloud plans; paid plans may allow lower values).",
         "tooltip": "It determines the TTL for DNS record during ACME DNS-01 challenge. If you don't understand this option, just keep it by default."
       },
       "http_delay_wait": {

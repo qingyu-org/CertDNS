@@ -95,6 +95,49 @@ func (s *DnsService) providerFor(access *domain.Access) (Provider, ProviderCapab
 	return provider, cloneCapabilities(def.Capabilities), nil
 }
 
+// applyZoneTTLPolicy merges provider-reported TTL limits into a copy of the
+// static capabilities and keeps the TTL range internally consistent.
+func applyZoneTTLPolicy(caps ProviderCapabilities, policy ZoneTTLPolicy) ProviderCapabilities {
+	if policy.MinTTL > 0 {
+		caps.MinTTL = policy.MinTTL
+	}
+	if policy.MaxTTL > 0 {
+		caps.MaxTTL = policy.MaxTTL
+	}
+	if policy.DefaultTTL > 0 {
+		caps.DefaultTTL = policy.DefaultTTL
+	}
+	if caps.MinTTL <= 0 {
+		caps.MinTTL = 1
+	}
+	if caps.MaxTTL < caps.MinTTL {
+		caps.MaxTTL = caps.MinTTL
+	}
+	if !(caps.SupportsAutoTTL && caps.DefaultTTL == 1) {
+		if caps.DefaultTTL < caps.MinTTL {
+			caps.DefaultTTL = caps.MinTTL
+		} else if caps.DefaultTTL > caps.MaxTTL {
+			caps.DefaultTTL = caps.MaxTTL
+		}
+	}
+	return caps
+}
+
+// resolveZoneCapabilities queries the provider's optional live TTL policy for
+// the zone and falls back to the static provider capabilities on failure.
+func resolveZoneCapabilities(ctx context.Context, provider Provider, zone RemoteZoneRef, caps ProviderCapabilities) ProviderCapabilities {
+	resolved := cloneCapabilities(caps)
+	resolver, ok := provider.(ZoneTTLPolicyProvider)
+	if !ok || resolver == nil {
+		return resolved
+	}
+	policy, err := resolver.ZoneTTLPolicy(ctx, zone)
+	if err != nil {
+		return resolved
+	}
+	return applyZoneTTLPolicy(resolved, policy)
+}
+
 func (s *DnsService) accessMap(ctx context.Context) map[string]*domain.Access {
 	out := map[string]*domain.Access{}
 	accesses, err := s.accessRepository.ListActive(ctx)

@@ -39,7 +39,7 @@ func TestProviderTTLDefaults(t *testing.T) {
 		"aliyun":       600,
 		"cloudflare":   60,
 		"huaweicloud":  1,
-		"tencentcloud": 1,
+		"tencentcloud": 600,
 	}
 	for key, min := range wantMin {
 		caps, ok := GetProviderCapabilities(key)
