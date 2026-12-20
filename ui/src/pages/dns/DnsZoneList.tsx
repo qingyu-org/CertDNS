@@ -40,7 +40,7 @@ import { type ListZonesParams, getAccounts, getSummary, listZones, refreshZoneRD
 import DnsEmptyState from "@/components/dns/DnsEmptyState";
 import DnsMobileList from "@/components/dns/DnsMobileList";
 import DnsSettingsModal from "@/components/dns/DnsSettingsModal";
-import { daysRemainingText, formatDate, formatDateTime } from "@/components/dns/utils";
+import { daysRemainingText, dnsErrorMessage, formatDate, formatDateTime } from "@/components/dns/utils";
 import ZoneExpiryTag from "@/components/dns/ZoneExpiryTag";
 import ZoneOnboardModal from "@/components/dns/ZoneOnboardModal";
 import { DNS_EXPIRY_STATES, type DnsAccount, type DnsSummary, type DnsZone, type DnsZoneBatchResult } from "@/domain/dns";
@@ -253,7 +253,7 @@ const DnsZoneList = () => {
       message.success(t("dns.info.registration.rdap_succeeded"));
       refreshAll();
     } catch (err) {
-      notification.error({ title: t("common.text.request_error"), description: unwrapErrMsg(err) });
+      notification.error({ title: t("common.text.request_error"), description: dnsErrorMessage(err, t) });
     } finally {
       setBusy(false);
     }

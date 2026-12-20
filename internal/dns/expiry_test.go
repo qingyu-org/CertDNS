@@ -144,6 +144,35 @@ func TestMergeRegistrationInfoPreservesKnownDates(t *testing.T) {
 	}
 }
 
+func TestMergeRegistrationInfoDoesNotMixParentAndChildDates(t *testing.T) {
+	registered := time.Date(2020, 1, 2, 3, 4, 5, 0, time.UTC)
+	expires := time.Date(2028, 4, 26, 7, 16, 23, 0, time.UTC)
+	child := RegistrationInfo{RegisteredAt: &registered, ExpiresAt: &expires, Source: "rdap"}
+
+	parentPartial := RegistrationInfo{RegisteredAt: &registered, Source: "rdap-parent"}
+	merged := mergeRegistrationInfo(parentPartial, child)
+	if merged.ExpiresAt != nil {
+		t.Fatalf("child expiry must not be relabeled as parent data, got %+v", merged)
+	}
+	if merged.RegisteredAt == nil || !merged.RegisteredAt.Equal(registered) {
+		t.Fatalf("parent registration should be kept, got %+v", merged)
+	}
+
+	manual := RegistrationInfo{ExpiresAt: &expires, Source: "manual"}
+	directPartial := RegistrationInfo{RegisteredAt: &registered, Source: "rdap"}
+	merged = mergeRegistrationInfo(directPartial, manual)
+	if merged.ExpiresAt != nil || merged.Source != "rdap" {
+		t.Fatalf("manual expiry must not be relabeled as automatic data, got %+v", merged)
+	}
+
+	parentExisting := RegistrationInfo{RegisteredAt: &registered, ExpiresAt: &expires, Source: "rdap-parent"}
+	parentWhoisPartial := RegistrationInfo{RegisteredAt: &registered, Source: "whois-parent"}
+	merged = mergeRegistrationInfo(parentWhoisPartial, parentExisting)
+	if merged.ExpiresAt == nil || !merged.ExpiresAt.Equal(expires) || merged.Source != "whois-parent" {
+		t.Fatalf("partial parent response may reuse parent dates, got %+v", merged)
+	}
+}
+
 func TestFetchRegistrationDigitalPlatSubdomain(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/domain/whut.dpdns.org" {
@@ -167,6 +196,44 @@ func TestFetchRegistrationDigitalPlatSubdomain(t *testing.T) {
 	old := rdapDigitalPlatBaseURL
 	rdapDigitalPlatBaseURL = server.URL + "/domain/"
 	defer func() { rdapDigitalPlatBaseURL = old }()
+
+	info, err := fetchRegistration(context.Background(), "whut.dpdns.org")
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if info.Source != "rdap" || info.ExpiresAt == nil || info.ExpiresAt.Year() != 2027 {
+		t.Fatalf("unexpected info: %+v", info)
+	}
+}
+
+func TestFetchRegistrationDigitalPlatFallback(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/digital/domain/whut.dpdns.org":
+			http.Error(w, "upstream error", http.StatusBadGateway)
+		case "/public/domain/whut.dpdns.org":
+			if strings.Contains(r.Header.Get("User-Agent"), "Mozilla/5.0") {
+				t.Errorf("public RDAP fallback should use the standard user agent, got %q", r.Header.Get("User-Agent"))
+			}
+			w.Header().Set("Content-Type", "application/rdap+json")
+			_, _ = w.Write([]byte(`{
+				"ldhName": "whut.dpdns.org",
+				"events": [
+					{"eventAction": "registration", "eventDate": "2024-08-23T00:00:00Z"},
+					{"eventAction": "expiration", "eventDate": "2027-08-23T00:00:00Z"}
+				]
+			}`))
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer server.Close()
+	oldBase, oldDigitalPlat := rdapBaseURL, rdapDigitalPlatBaseURL
+	rdapBaseURL = server.URL + "/public/domain/"
+	rdapDigitalPlatBaseURL = server.URL + "/digital/domain/"
+	defer func() {
+		rdapBaseURL, rdapDigitalPlatBaseURL = oldBase, oldDigitalPlat
+	}()
 
 	info, err := fetchRegistration(context.Background(), "whut.dpdns.org")
 	if err != nil {

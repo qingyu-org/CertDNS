@@ -430,25 +430,37 @@ func (r *DnsRepository) UpdateZone(ctx context.Context, z *DnsZone) error {
 	return err
 }
 
+// ZoneRegistrationUpdate describes a background registration refresh write.
+type ZoneRegistrationUpdate struct {
+	Registration   RegistrationInfo
+	UpdatedAt      time.Time
+	PreserveManual bool
+	// ReplaceDates clears stored dates that are absent from Registration
+	// instead of keeping them, used when the date source/scope changes.
+	ReplaceDates bool
+}
+
 // UpdateZoneRegistration updates only registration fields and bumps the zone
 // version so background refresh jobs cannot overwrite concurrent edits.
-// Empty dates in reg leave the existing database values intact so partial
-// registry responses never erase known registration dates. When preserveManual
-// is true, rows that are locked or manually maintained are left untouched and
-// updated reports false.
-func (r *DnsRepository) UpdateZoneRegistration(ctx context.Context, zoneID string, reg RegistrationInfo, updatedAt time.Time, preserveManual bool) (updated bool, err error) {
+// Empty dates in Registration leave the existing database values intact so
+// partial registry responses never erase known registration dates, unless
+// ReplaceDates is set. When PreserveManual is true, rows that are locked or
+// manually maintained are left untouched and updated reports false.
+func (r *DnsRepository) UpdateZoneRegistration(ctx context.Context, zoneID string, update ZoneRegistrationUpdate) (updated bool, err error) {
 	where := `id = {:id} AND registration_locked = 0`
-	if preserveManual {
+	if update.PreserveManual {
 		where += ` AND registration_source != 'manual'`
 	}
-	res, err := r.builder().NewQuery(`UPDATE qdns_zone SET registered_at = CASE WHEN {:registeredAt} != '' THEN {:registeredAt} ELSE registered_at END, expires_at = CASE WHEN {:expiresAt} != '' THEN {:expiresAt} ELSE expires_at END, registration_source = {:registrationSource}, registration_checked_at = {:registrationCheckedAt}, version = version + 1, updated_at = {:updatedAt} WHERE ` + where).
+	reg := update.Registration
+	res, err := r.builder().NewQuery(`UPDATE qdns_zone SET registered_at = CASE WHEN {:registeredAt} != '' THEN {:registeredAt} WHEN {:replaceDates} = 1 THEN '' ELSE registered_at END, expires_at = CASE WHEN {:expiresAt} != '' THEN {:expiresAt} WHEN {:replaceDates} = 1 THEN '' ELSE expires_at END, registration_source = {:registrationSource}, registration_checked_at = {:registrationCheckedAt}, version = version + 1, updated_at = {:updatedAt} WHERE ` + where).
 		Bind(dbx.Params{
 			"id":                    zoneID,
 			"registeredAt":          dbFormatTimePtr(reg.RegisteredAt),
 			"expiresAt":             dbFormatTimePtr(reg.ExpiresAt),
 			"registrationSource":    reg.Source,
 			"registrationCheckedAt": dbFormatTimePtr(reg.CheckedAt),
-			"updatedAt":             dbFormatTime(updatedAt),
+			"replaceDates":          dbBoolInt(update.ReplaceDates),
+			"updatedAt":             dbFormatTime(update.UpdatedAt),
 		}).WithContext(ctx).Execute()
 	if err != nil {
 		return false, err

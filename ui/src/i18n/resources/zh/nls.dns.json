@@ -304,7 +304,8 @@
       "restore_auto_confirm_content": "将立即通过 RDAP / WHOIS 查询并覆盖当前手动维护的注册信息，是否继续？",
       "unlock": "解除锁定",
       "parent_help": "该后缀未提供独立的 WHOIS / RDAP 记录，当前显示的是上级分发域名的注册与到期时间。",
-      "denic_help": "DENIC 不公开 .de 域名的到期时间，请使用“手动编辑”填写并保存，保存后不会被自动刷新覆盖。"
+      "denic_help": "DENIC 不公开 .de 域名的到期时间，请使用“手动编辑”填写并保存，保存后不会被自动刷新覆盖。",
+      "denic_refresh_failed": "DENIC 不公开 .de 域名的到期时间，请使用“手动编辑”填写并保存。"
     },
     "domain": "域名",
     "provider": "服务商",

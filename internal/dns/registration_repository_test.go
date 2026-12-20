@@ -52,11 +52,15 @@ func TestUpdateZoneRegistrationPreservesPartialDates(t *testing.T) {
 	now := time.Now().UTC()
 	registered := time.Date(2020, 1, 2, 3, 4, 5, 0, time.UTC)
 
-	updated, err := repo.UpdateZoneRegistration(ctx, zone.ID, RegistrationInfo{
-		RegisteredAt: &registered,
-		Source:       "rdap",
-		CheckedAt:    &now,
-	}, now, true)
+	updated, err := repo.UpdateZoneRegistration(ctx, zone.ID, ZoneRegistrationUpdate{
+		Registration: RegistrationInfo{
+			RegisteredAt: &registered,
+			Source:       "rdap",
+			CheckedAt:    &now,
+		},
+		UpdatedAt:      now,
+		PreserveManual: true,
+	})
 	if err != nil {
 		t.Fatalf("update registration: %v", err)
 	}
@@ -73,6 +77,56 @@ func TestUpdateZoneRegistrationPreservesPartialDates(t *testing.T) {
 	}
 	if saved.Registration.RegisteredAt == nil || !saved.Registration.RegisteredAt.Equal(registered) {
 		t.Fatalf("registration date not saved: %+v", saved.Registration)
+	}
+}
+
+func TestRunRDAPRefreshParentPartialClearsChildDates(t *testing.T) {
+	repo, zone := newDNSRepositoryTestApp(t)
+	ctx := context.Background()
+	service := NewDnsService(repo, nil)
+	parentRegistered := time.Date(1995, 8, 9, 0, 0, 0, 0, time.UTC)
+	service.fetchRegistration = func(context.Context, string) (*RegistrationInfo, error) {
+		return &RegistrationInfo{Source: "rdap-parent", RegisteredAt: &parentRegistered}, nil
+	}
+
+	checked, updated, failed := service.RunRDAPRefresh(ctx)
+	if checked != 1 || updated != 1 || failed != 0 {
+		t.Fatalf("unexpected refresh counts: checked=%d updated=%d failed=%d", checked, updated, failed)
+	}
+
+	saved, err := repo.GetZone(ctx, zone.ID)
+	if err != nil {
+		t.Fatalf("get zone: %v", err)
+	}
+	if saved.Registration.Source != "rdap-parent" {
+		t.Fatalf("source = %q, want rdap-parent", saved.Registration.Source)
+	}
+	if saved.Registration.RegisteredAt == nil || !saved.Registration.RegisteredAt.Equal(parentRegistered) {
+		t.Fatalf("parent registration date not saved: %+v", saved.Registration)
+	}
+	if saved.Registration.ExpiresAt != nil {
+		t.Fatalf("stale child expiry kept under parent source: %+v", saved.Registration)
+	}
+}
+
+func TestRefreshRDAPParentPartialClearsChildDates(t *testing.T) {
+	repo, zone := newDNSRepositoryTestApp(t)
+	ctx := context.Background()
+	service := NewDnsService(repo, testAccessRepository{})
+	parentRegistered := time.Date(1995, 8, 9, 0, 0, 0, 0, time.UTC)
+	service.fetchRegistration = func(context.Context, string) (*RegistrationInfo, error) {
+		return &RegistrationInfo{Source: "rdap-parent", RegisteredAt: &parentRegistered}, nil
+	}
+
+	updated, err := service.UpdateZone(ctx, Actor{Type: "web", ID: "test"}, zone.ID, UpdateZoneRequest{RefreshRDAP: true})
+	if err != nil {
+		t.Fatalf("refresh: %v", err)
+	}
+	if updated.Registration.Source != "rdap-parent" || updated.Registration.RegisteredAt == nil || !updated.Registration.RegisteredAt.Equal(parentRegistered) {
+		t.Fatalf("parent registration not applied: %+v", updated.Registration)
+	}
+	if updated.Registration.ExpiresAt != nil {
+		t.Fatalf("stale child expiry kept under parent source: %+v", updated.Registration)
 	}
 }
 

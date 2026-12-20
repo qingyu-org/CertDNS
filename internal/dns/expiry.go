@@ -234,11 +234,46 @@ func fetchRDAPRegistration(ctx context.Context, zoneName string) (*RegistrationI
 	return fetchRDAPRegistrationAt(ctx, zoneName, rdapBaseURL, app.AppUserAgent)
 }
 
+// registrationDateScope distinguishes dates that describe the queried domain
+// itself from dates inherited from a parent registry domain.
+func registrationDateScope(source string) string {
+	switch source {
+	case "rdap", "whois":
+		return "direct"
+	case "rdap-parent", "whois-parent":
+		return "parent"
+	default:
+		return ""
+	}
+}
+
+// canMergeRegistrationDates reports whether missing dates in a lookup response
+// may be filled from previously stored data. Manual values and dates from a
+// different scope (child domain versus parent domain) must never be reused.
+func canMergeRegistrationDates(incoming, existing RegistrationInfo) bool {
+	if existing.Source == "manual" {
+		return false
+	}
+	incomingScope := registrationDateScope(incoming.Source)
+	existingScope := registrationDateScope(existing.Source)
+	switch {
+	case incomingScope == "parent":
+		return existingScope == "parent"
+	case existingScope == "parent":
+		return false
+	default:
+		return true
+	}
+}
+
 // mergeRegistrationInfo keeps previously known dates when a registry lookup
 // only returns a partial response (for example, registration time without an
 // expiry date). Fields present in incoming always win.
 func mergeRegistrationInfo(incoming, existing RegistrationInfo) RegistrationInfo {
 	merged := incoming
+	if !canMergeRegistrationDates(incoming, existing) {
+		return merged
+	}
 	if merged.RegisteredAt == nil {
 		merged.RegisteredAt = existing.RegisteredAt
 	}

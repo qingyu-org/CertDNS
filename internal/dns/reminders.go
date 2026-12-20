@@ -237,11 +237,17 @@ func (s *DnsService) RunRDAPRefresh(ctx context.Context) (checked, updated, fail
 			continue
 		}
 		ts := now
+		canMerge := canMergeRegistrationDates(*info, zone.Registration)
 		merged := mergeRegistrationInfo(*info, zone.Registration)
 		merged.CheckedAt = &ts
 		merged.Locked = false
 		changed := !timePtrEqual(zone.Registration.RegisteredAt, merged.RegisteredAt) || !timePtrEqual(zone.Registration.ExpiresAt, merged.ExpiresAt)
-		saved, err := s.repo.UpdateZoneRegistration(ctx, zone.ID, merged, now, true)
+		saved, err := s.repo.UpdateZoneRegistration(ctx, zone.ID, ZoneRegistrationUpdate{
+			Registration:   merged,
+			UpdatedAt:      now,
+			PreserveManual: true,
+			ReplaceDates:   !canMerge,
+		})
 		if err != nil {
 			failed++
 			continue

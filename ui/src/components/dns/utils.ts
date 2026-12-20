@@ -1,6 +1,8 @@
 import dayjs from "dayjs";
 
+import { DnsApiError } from "@/api/dns";
 import { DNS_EXPIRY_STATES, type DnsLine, type DnsRegistrationInfo } from "@/domain/dns";
+import { unwrapErrMsg } from "@/utils/error";
 
 export const expiryStateColor = (state?: string | null): string => {
   switch (state) {
@@ -90,4 +92,12 @@ export const resolveLineName = (lineId: string | undefined, lineName: string | u
   }
   if (name && name !== id) return name;
   return id || name || "—";
+};
+
+/** Maps known DNS API error keys to localized messages, falling back to the server message. */
+export const dnsErrorMessage = (err: unknown, t: (key: string) => string): string => {
+  if (err instanceof DnsApiError && err.key === "DNS_RDAP_UNAVAILABLE_DENIC") {
+    return t("dns.info.registration.denic_refresh_failed");
+  }
+  return unwrapErrMsg(err);
 };
