@@ -1,4 +1,4 @@
-ARG VERSION=1.3.1
+ARG VERSION=1.4.0
 
 FROM --platform=$BUILDPLATFORM node:26-alpine AS webui-builder
 ARG VERSION
