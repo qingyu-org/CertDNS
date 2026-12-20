@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { IconDeviceFloppy, IconEdit, IconRefresh, IconX } from "@tabler/icons-react";
 import { Alert, App, Button, Card, Col, DatePicker, Descriptions, Flex, Form, Input, InputNumber, Row, Skeleton, Switch, Tag, Typography } from "antd";
@@ -55,16 +55,26 @@ const DnsZoneInfoTab = ({ zone, onUpdated }: DnsZoneInfoTabProps) => {
     };
   };
 
+  const settingsDirtyRef = useRef(false);
+  const zoneIdRef = useRef(zone.id);
+
   const syncSettingsForm = () => {
     settingsForm.setFieldsValue({
       reminderEnabled: zone.reminderEnabled,
       reminderDays: zone.reminderDays ?? 0,
       remark: zone.remark ?? "",
     });
+    settingsDirtyRef.current = false;
   };
 
   useEffect(() => {
-    syncSettingsForm();
+    const zoneChanged = zoneIdRef.current !== zone.id;
+    zoneIdRef.current = zone.id;
+    // Keep unsaved reminder/remark edits when the same zone is updated from
+    // another action, such as saving manual registration dates.
+    if (zoneChanged || !settingsDirtyRef.current) {
+      syncSettingsForm();
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [zone.id, zone.version, zone.updatedAt]);
 
@@ -84,6 +94,7 @@ const DnsZoneInfoTab = ({ zone, onUpdated }: DnsZoneInfoTabProps) => {
         remark: values.remark ?? "",
       });
       message.success(t("dns.info.registration.saved"));
+      settingsDirtyRef.current = false;
       onUpdated(updated);
     } catch (err) {
       notification.error({ title: t("common.text.request_error"), description: unwrapErrMsg(err) });
@@ -220,7 +231,13 @@ const DnsZoneInfoTab = ({ zone, onUpdated }: DnsZoneInfoTabProps) => {
 
           <div className="mt-4">
             <Typography.Title level={5}>{t("dns.info.reminder")}</Typography.Title>
-            <Form<SettingsFormValues> colon={false} form={settingsForm} layout="vertical" preserve={false}>
+            <Form<SettingsFormValues>
+              colon={false}
+              form={settingsForm}
+              layout="vertical"
+              onValuesChange={() => (settingsDirtyRef.current = true)}
+              preserve={false}
+            >
               <Row gutter={[16, 0]}>
                 <Col xs={24} sm={8}>
                   <Form.Item label={t("dns.info.reminder_enabled")} name="reminderEnabled" valuePropName="checked">
