@@ -66,8 +66,16 @@ interface RecordFilters {
 
 const RECORD_VALUE_PREVIEW_CHARS = 40;
 
+const splitGraphemes = (value: string): string[] => {
+  if (typeof Intl !== "undefined" && "Segmenter" in Intl) {
+    const segmenter = new Intl.Segmenter(undefined, { granularity: "grapheme" });
+    return Array.from(segmenter.segment(value), (part) => part.segment);
+  }
+  return Array.from(value);
+};
+
 const previewRecordValue = (value: string): { text: string; truncated: boolean } => {
-  const chars = Array.from(value);
+  const chars = splitGraphemes(value);
   if (chars.length <= RECORD_VALUE_PREVIEW_CHARS) {
     return { text: value, truncated: false };
   }
@@ -77,9 +85,37 @@ const previewRecordValue = (value: string): { text: string; truncated: boolean }
 const recordValueTooltipProps = (value: string): TooltipProps => ({
   mouseEnterDelay: 0.2,
   placement: "topLeft",
+  trigger: ["hover", "focus"],
   styles: { root: { maxWidth: "min(560px, calc(100vw - 32px))" } },
   title: <span className="block font-mono text-xs/5 break-all whitespace-pre-wrap">{value}</span>,
 });
+
+const RecordValueCell = ({ value }: { value: string }) => {
+  const { text, truncated } = previewRecordValue(value);
+  const [overflowedValue, setOverflowedValue] = useState<string | null>(null);
+  const overflowed = !truncated && overflowedValue === value;
+  const hasPreview = truncated || overflowed;
+  const tooltipProps = recordValueTooltipProps(value);
+  const valueNode = (
+    <Typography.Text
+      aria-label={value}
+      className="block max-w-full rounded-sm font-mono text-xs focus-visible:outline-2 focus-visible:outline-offset-2"
+      copyable={{ text: value }}
+      ellipsis={
+        truncated ? { tooltip: false } : { tooltip: tooltipProps, onEllipsis: (nextOverflow: boolean) => setOverflowedValue(nextOverflow ? value : null) }
+      }
+      tabIndex={hasPreview ? 0 : undefined}
+    >
+      {text}
+    </Typography.Text>
+  );
+  if (!truncated) return valueNode;
+  return (
+    <Tooltip {...tooltipProps} trigger={["hover", "focus"]}>
+      {valueNode}
+    </Tooltip>
+  );
+};
 
 const DnsZoneRecordsTab = ({ zone, capabilities, capsLoading, capsError, lines, onReloadCaps, onZoneChanged }: DnsZoneRecordsTabProps) => {
   const { t } = useTranslation();
@@ -452,22 +488,7 @@ const DnsZoneRecordsTab = ({ zone, capabilities, capsLoading, capsError, lines, 
       sorter: true,
       sortOrder: sortBy === "value" ? (sortOrder === "asc" ? "ascend" : "descend") : undefined,
       width: 312,
-      render: (_, record) => {
-        const displayValue = renderValue(record);
-        const { text, truncated } = previewRecordValue(displayValue);
-        const tooltipProps = recordValueTooltipProps(displayValue);
-        const valueNode = (
-          <Typography.Text
-            className="block max-w-full font-mono text-xs"
-            copyable={{ text: displayValue }}
-            ellipsis={truncated ? { tooltip: false } : { tooltip: tooltipProps }}
-          >
-            {text}
-          </Typography.Text>
-        );
-        if (!truncated) return valueNode;
-        return <Tooltip {...tooltipProps}>{valueNode}</Tooltip>;
-      },
+      render: (_, record) => <RecordValueCell value={renderValue(record)} />,
     },
   ];
 
