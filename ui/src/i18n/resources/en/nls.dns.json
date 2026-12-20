@@ -304,7 +304,8 @@
       "restore_auto_confirm_content": "This will immediately query RDAP / WHOIS and overwrite the manually maintained registration dates. Continue?",
       "unlock": "Unlock",
       "parent_help": "This suffix does not publish individual WHOIS / RDAP records; the parent registry domain registration and expiry dates are shown.",
-      "denic_help": "DENIC does not publish expiry dates for .de domains. Use \"Edit manually\" to enter and save the date; it will not be overwritten by automatic refreshes."
+      "denic_help": "DENIC does not publish expiry dates for .de domains. Use \"Edit manually\" to enter and save the date; it will not be overwritten by automatic refreshes.",
+      "denic_refresh_failed": "DENIC does not publish expiry dates for .de domains. Use \"Edit manually\" to enter and save the date."
     },
     "domain": "Domain",
     "provider": "Provider",

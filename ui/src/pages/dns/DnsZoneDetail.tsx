@@ -16,7 +16,7 @@ import {
 import { Alert, App, Avatar, Button, Card, Dropdown, Flex, Skeleton, Space, Tabs, Tag, Typography, theme } from "antd";
 
 import { getZone, getZoneCapabilities, refreshZoneRDAP, syncZone, unmanageZones } from "@/api/dns";
-import { formatDateTime } from "@/components/dns/utils";
+import { dnsErrorMessage, formatDateTime } from "@/components/dns/utils";
 import ZoneExpiryTag from "@/components/dns/ZoneExpiryTag";
 import Empty from "@/components/Empty";
 import { type DnsLine, type DnsProviderCapabilities, type DnsZone } from "@/domain/dns";
@@ -129,7 +129,7 @@ const DnsZoneDetail = () => {
       setZone(updated);
       message.success(t("dns.info.registration.rdap_succeeded"));
     } catch (err) {
-      notification.error({ title: t("common.text.request_error"), description: unwrapErrMsg(err) });
+      notification.error({ title: t("common.text.request_error"), description: dnsErrorMessage(err, t) });
     } finally {
       setRefreshingRDAP(false);
     }

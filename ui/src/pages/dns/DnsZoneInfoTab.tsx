@@ -5,7 +5,7 @@ import { Alert, App, Button, Card, Col, DatePicker, Descriptions, Flex, Form, In
 import dayjs, { type Dayjs } from "dayjs";
 
 import { refreshZoneRDAP, updateZone } from "@/api/dns";
-import { daysRemainingText, expiryStateLabelKey, formatDateTime } from "@/components/dns/utils";
+import { daysRemainingText, dnsErrorMessage, expiryStateLabelKey, formatDateTime } from "@/components/dns/utils";
 import ZoneExpiryTag from "@/components/dns/ZoneExpiryTag";
 import Tips from "@/components/Tips";
 import { DNS_REGISTRATION_SOURCE_LABEL_KEYS, type DnsZone } from "@/domain/dns";
@@ -55,17 +55,16 @@ const DnsZoneInfoTab = ({ zone, onUpdated }: DnsZoneInfoTabProps) => {
     };
   };
 
-  const syncForms = () => {
+  const syncSettingsForm = () => {
     settingsForm.setFieldsValue({
       reminderEnabled: zone.reminderEnabled,
       reminderDays: zone.reminderDays ?? 0,
       remark: zone.remark ?? "",
     });
-    registrationForm.setFieldsValue(registrationFormValues());
   };
 
   useEffect(() => {
-    syncForms();
+    syncSettingsForm();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [zone.id, zone.version, zone.updatedAt]);
 
@@ -94,12 +93,10 @@ const DnsZoneInfoTab = ({ zone, onUpdated }: DnsZoneInfoTabProps) => {
   };
 
   const startEditingRegistration = () => {
-    syncForms();
     setEditingRegistration(true);
   };
 
   const cancelEditingRegistration = () => {
-    syncForms();
     setEditingRegistration(false);
   };
 
@@ -139,7 +136,7 @@ const DnsZoneInfoTab = ({ zone, onUpdated }: DnsZoneInfoTabProps) => {
       setEditingRegistration(false);
       onUpdated(updated);
     } catch (err) {
-      notification.error({ title: t("common.text.request_error"), description: unwrapErrMsg(err) });
+      notification.error({ title: t("common.text.request_error"), description: dnsErrorMessage(err, t) });
     } finally {
       setRefreshingRDAP(false);
     }

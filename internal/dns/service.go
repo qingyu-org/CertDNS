@@ -439,10 +439,16 @@ func (s *DnsService) refreshManagedZoneRegistration(ctx context.Context, actor *
 		return
 	}
 	now := s.now()
+	canMerge := canMergeRegistrationDates(*info, zone.Registration)
 	merged := mergeRegistrationInfo(*info, zone.Registration)
 	merged.CheckedAt = &now
 	merged.Locked = zone.Registration.Locked
-	updated, err := s.repo.UpdateZoneRegistration(ctx, zone.ID, merged, now, true)
+	updated, err := s.repo.UpdateZoneRegistration(ctx, zone.ID, ZoneRegistrationUpdate{
+		Registration:   merged,
+		UpdatedAt:      now,
+		PreserveManual: true,
+		ReplaceDates:   !canMerge,
+	})
 	if err != nil || !updated {
 		return
 	}
@@ -956,11 +962,13 @@ func (s *DnsService) UpdateZone(ctx context.Context, actor Actor, zoneID string,
 		}
 		info, err := s.fetchRegistration(ctx, zone.Name)
 		if err != nil || info == nil {
+			key := "DNS_RDAP_UNAVAILABLE"
 			message := "暂时无法通过 RDAP 或 WHOIS 获取该域名的注册信息，请稍后重试或手动填写"
 			if strings.HasSuffix(NormalizeZoneName(zone.Name), ".de") {
+				key = "DNS_RDAP_UNAVAILABLE_DENIC"
 				message = "DENIC 不公开 .de 域名的到期时间，请使用手动编辑填写"
 			}
-			return nil, &APIError{Status: 502, Key: "DNS_RDAP_UNAVAILABLE", Message: message}
+			return nil, &APIError{Status: 502, Key: key, Message: message}
 		}
 		ts := now
 		merged := mergeRegistrationInfo(*info, zone.Registration)
