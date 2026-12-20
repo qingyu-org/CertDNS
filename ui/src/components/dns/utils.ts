@@ -1,6 +1,6 @@
 import dayjs from "dayjs";
 
-import { DNS_EXPIRY_STATES, type DnsRegistrationInfo } from "@/domain/dns";
+import { DNS_EXPIRY_STATES, type DnsLine, type DnsRegistrationInfo } from "@/domain/dns";
 
 export const expiryStateColor = (state?: string | null): string => {
   switch (state) {
@@ -79,4 +79,15 @@ export const daysRemainingText = (
     return t("dns.expiry.today");
   }
   return t("dns.expiry.left_days", { num: leftDays });
+};
+
+export const resolveLineName = (lineId: string | undefined, lineName: string | undefined, lines: DnsLine[] = []): string => {
+  const id = (lineId ?? "").trim();
+  const name = (lineName ?? "").trim();
+  if (id) {
+    const matched = lines.find((line) => line.id === id)?.name?.trim();
+    if (matched && matched !== id) return matched;
+  }
+  if (name && name !== id) return name;
+  return id || name || "—";
 };

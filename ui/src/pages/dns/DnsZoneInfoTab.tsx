@@ -1,26 +1,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { IconDeviceFloppy, IconRefresh, IconTrash } from "@tabler/icons-react";
-import {
-  Alert,
-  App,
-  Button,
-  Card,
-  Col,
-  DatePicker,
-  Descriptions,
-  Flex,
-  Form,
-  Input,
-  InputNumber,
-  Row,
-  Skeleton,
-  Space,
-  Switch,
-  Tag,
-  Tooltip,
-  Typography,
-} from "antd";
+import { IconDeviceFloppy, IconEdit, IconRefresh, IconX } from "@tabler/icons-react";
+import { Alert, App, Button, Card, Col, DatePicker, Descriptions, Flex, Form, Input, InputNumber, Row, Skeleton, Switch, Tag, Typography } from "antd";
 import dayjs, { type Dayjs } from "dayjs";
 
 import { refreshZoneRDAP, updateZone } from "@/api/dns";
@@ -45,7 +26,6 @@ interface SettingsFormValues {
 interface RegistrationFormValues {
   registeredAt: Dayjs | null;
   expiresAt: Dayjs | null;
-  locked: boolean;
 }
 
 const DnsZoneInfoTab = ({ zone, onUpdated }: DnsZoneInfoTabProps) => {
@@ -58,9 +38,22 @@ const DnsZoneInfoTab = ({ zone, onUpdated }: DnsZoneInfoTabProps) => {
   const [savingSettings, setSavingSettings] = useState(false);
   const [savingRegistration, setSavingRegistration] = useState(false);
   const [refreshingRDAP, setRefreshingRDAP] = useState(false);
-  const [clearing, setClearing] = useState(false);
+  const [unlocking, setUnlocking] = useState(false);
+  const [editingRegistration, setEditingRegistration] = useState(false);
 
-  const locked = Form.useWatch<boolean>("locked", { form: registrationForm }) ?? zone.registration?.locked ?? false;
+  const locked = zone.registration?.locked ?? false;
+  const manualMode = zone.registration?.source === "manual";
+  const parentSource = zone.registration?.source === "rdap-parent" || zone.registration?.source === "whois-parent";
+  const denicDomain = zone.name.toLowerCase().endsWith(".de");
+
+  const registrationFormValues = (): RegistrationFormValues => {
+    const registered = zone.registration?.registeredAt ? dayjs(zone.registration.registeredAt) : null;
+    const expires = zone.registration?.expiresAt ? dayjs(zone.registration.expiresAt) : null;
+    return {
+      registeredAt: registered?.isValid() ? registered : null,
+      expiresAt: expires?.isValid() ? expires : null,
+    };
+  };
 
   const syncForms = () => {
     settingsForm.setFieldsValue({
@@ -68,13 +61,7 @@ const DnsZoneInfoTab = ({ zone, onUpdated }: DnsZoneInfoTabProps) => {
       reminderDays: zone.reminderDays ?? 0,
       remark: zone.remark ?? "",
     });
-    const registered = zone.registration?.registeredAt ? dayjs(zone.registration.registeredAt) : null;
-    const expires = zone.registration?.expiresAt ? dayjs(zone.registration.expiresAt) : null;
-    registrationForm.setFieldsValue({
-      registeredAt: registered?.isValid() ? registered : null,
-      expiresAt: expires?.isValid() ? expires : null,
-      locked: zone.registration?.locked ?? false,
-    });
+    registrationForm.setFieldsValue(registrationFormValues());
   };
 
   useEffect(() => {
@@ -106,6 +93,16 @@ const DnsZoneInfoTab = ({ zone, onUpdated }: DnsZoneInfoTabProps) => {
     }
   };
 
+  const startEditingRegistration = () => {
+    syncForms();
+    setEditingRegistration(true);
+  };
+
+  const cancelEditingRegistration = () => {
+    syncForms();
+    setEditingRegistration(false);
+  };
+
   const handleSaveRegistration = async () => {
     let values: RegistrationFormValues;
     try {
@@ -117,16 +114,15 @@ const DnsZoneInfoTab = ({ zone, onUpdated }: DnsZoneInfoTabProps) => {
     try {
       const payload: Parameters<typeof updateZone>[1] = {
         expectedVersion: zone.version,
-        registration: values.locked
-          ? { locked: true }
-          : {
-              locked: false,
-              registeredAt: values.registeredAt ? values.registeredAt.toISOString() : "",
-              expiresAt: values.expiresAt ? values.expiresAt.toISOString() : "",
-            },
+        registration: {
+          locked: false,
+          registeredAt: values.registeredAt ? values.registeredAt.toISOString() : "",
+          expiresAt: values.expiresAt ? values.expiresAt.toISOString() : "",
+        },
       };
       const updated = await updateZone(zone.id, payload);
       message.success(t("dns.info.registration.saved"));
+      setEditingRegistration(false);
       onUpdated(updated);
     } catch (err) {
       notification.error({ title: t("common.text.request_error"), description: unwrapErrMsg(err) });
@@ -140,6 +136,7 @@ const DnsZoneInfoTab = ({ zone, onUpdated }: DnsZoneInfoTabProps) => {
     try {
       const updated = await refreshZoneRDAP(zone.id);
       message.success(t("dns.info.registration.rdap_succeeded"));
+      setEditingRegistration(false);
       onUpdated(updated);
     } catch (err) {
       notification.error({ title: t("common.text.request_error"), description: unwrapErrMsg(err) });
@@ -148,29 +145,31 @@ const DnsZoneInfoTab = ({ zone, onUpdated }: DnsZoneInfoTabProps) => {
     }
   };
 
-  const handleClearRegistration = () => {
+  const handleRestoreAuto = () => {
     modal.confirm({
-      title: t("dns.info.registration.clear_confirm_title"),
-      content: t("dns.info.registration.clear_confirm_content"),
+      title: t("dns.info.registration.restore_auto_confirm_title"),
+      content: t("dns.info.registration.restore_auto_confirm_content"),
       okText: t("common.button.confirm"),
-      okButtonProps: { danger: true },
       onOk: async () => {
-        setClearing(true);
-        try {
-          const updated = await updateZone(zone.id, {
-            expectedVersion: zone.version,
-            registration: { clear: true },
-          });
-          message.success(t("dns.info.registration.saved"));
-          onUpdated(updated);
-        } catch (err) {
-          notification.error({ title: t("common.text.request_error"), description: unwrapErrMsg(err) });
-          throw err;
-        } finally {
-          setClearing(false);
-        }
+        await handleRefreshRDAP();
       },
     });
+  };
+
+  const handleUnlock = async () => {
+    setUnlocking(true);
+    try {
+      const updated = await updateZone(zone.id, {
+        expectedVersion: zone.version,
+        registration: { locked: false },
+      });
+      message.success(t("dns.info.registration.saved"));
+      onUpdated(updated);
+    } catch (err) {
+      notification.error({ title: t("common.text.request_error"), description: unwrapErrMsg(err) });
+    } finally {
+      setUnlocking(false);
+    }
   };
 
   const sourceKey = DNS_REGISTRATION_SOURCE_LABEL_KEYS[zone.registration?.source ?? "unknown"];
@@ -269,7 +268,15 @@ const DnsZoneInfoTab = ({ zone, onUpdated }: DnsZoneInfoTabProps) => {
             <Descriptions.Item label={t("dns.info.registration.source_label")}>
               <Tag
                 variant="filled"
-                color={zone.registration?.source === "rdap" ? "processing" : zone.registration?.source === "manual" ? "warning" : "default"}
+                color={
+                  manualMode
+                    ? "warning"
+                    : zone.registration?.source === "rdap" || zone.registration?.source === "rdap-parent"
+                      ? "processing"
+                      : zone.registration?.source === "whois" || zone.registration?.source === "whois-parent"
+                        ? "cyan"
+                        : "default"
+                }
               >
                 {sourceLabel}
               </Tag>
@@ -277,42 +284,69 @@ const DnsZoneInfoTab = ({ zone, onUpdated }: DnsZoneInfoTabProps) => {
             <Descriptions.Item label={t("dns.info.registration.checked_at")}>{formatDateTime(zone.registration?.checkedAt)}</Descriptions.Item>
           </Descriptions>
 
-          {zone.registration?.locked && <Tips className="my-3" message={t("dns.info.registration.locked_help")} />}
+          {locked && (
+            <Alert
+              action={
+                <Button loading={unlocking} onClick={handleUnlock} size="small">
+                  {t("dns.info.registration.unlock")}
+                </Button>
+              }
+              className="my-3"
+              description={t("dns.info.registration.locked_help")}
+              showIcon
+              title={t("dns.info.registration.locked")}
+              type="warning"
+            />
+          )}
+          {parentSource && <Tips className="mt-3" message={t("dns.info.registration.parent_help")} />}
+          {denicDomain && <Tips className="mt-3" message={t("dns.info.registration.denic_help")} />}
 
-          <Form<RegistrationFormValues> className="mt-3" form={registrationForm} layout="vertical" preserve={false}>
-            <Row gutter={[16, 0]}>
-              <Col xs={24} sm={12}>
-                <Form.Item label={t("dns.info.registration.registered_at")} name="registeredAt">
-                  <DatePicker className="w-full" disabled={locked} format="YYYY-MM-DD HH:mm" showTime={{ format: "HH:mm" }} />
-                </Form.Item>
-              </Col>
-              <Col xs={24} sm={12}>
-                <Form.Item label={t("dns.info.registration.expires_at")} name="expiresAt">
-                  <DatePicker className="w-full" disabled={locked} format="YYYY-MM-DD HH:mm" showTime={{ format: "HH:mm" }} />
-                </Form.Item>
-              </Col>
-            </Row>
-            <Form.Item extra={t("dns.info.registration.locked_help")} label={t("dns.info.registration.locked")} name="locked" valuePropName="checked">
-              <Switch />
-            </Form.Item>
-            <Flex align="center" gap={8} justify="space-between" wrap>
-              <Space wrap>
+          {editingRegistration ? (
+            <Form<RegistrationFormValues> className="mt-3" form={registrationForm} initialValues={registrationFormValues()} layout="vertical" preserve={false}>
+              <Row gutter={[16, 0]}>
+                <Col xs={24} sm={12}>
+                  <Form.Item label={t("dns.info.registration.registered_at")} name="registeredAt">
+                    <DatePicker allowClear className="w-full" format="YYYY-MM-DD HH:mm" showTime={{ format: "HH:mm" }} />
+                  </Form.Item>
+                </Col>
+                <Col xs={24} sm={12}>
+                  <Form.Item label={t("dns.info.registration.expires_at")} name="expiresAt">
+                    <DatePicker allowClear className="w-full" format="YYYY-MM-DD HH:mm" showTime={{ format: "HH:mm" }} />
+                  </Form.Item>
+                </Col>
+              </Row>
+              <Tips className="mb-3" message={t("dns.info.registration.editing_help")} />
+              <Flex gap={8} wrap>
                 <Button icon={<IconDeviceFloppy size="1em" />} loading={savingRegistration} type="primary" onClick={handleSaveRegistration}>
                   {t("dns.info.registration.save_registration")}
                 </Button>
-                {zone.registration?.expiresAt && (
-                  <Tooltip title={locked ? t("dns.info.registration.locked_error") : undefined}>
-                    <Button danger disabled={locked} icon={<IconTrash size="1em" />} loading={clearing} onClick={handleClearRegistration}>
-                      {t("dns.info.registration.clear")}
-                    </Button>
-                  </Tooltip>
+                <Button disabled={savingRegistration} icon={<IconX size="1em" />} onClick={cancelEditingRegistration}>
+                  {t("common.button.cancel")}
+                </Button>
+              </Flex>
+            </Form>
+          ) : (
+            <>
+              <Descriptions bordered className="mt-1" column={1} size="small">
+                <Descriptions.Item label={t("dns.info.registration.registered_at")}>{formatDateTime(zone.registration?.registeredAt)}</Descriptions.Item>
+                <Descriptions.Item label={t("dns.info.registration.expires_at")}>{formatDateTime(zone.registration?.expiresAt)}</Descriptions.Item>
+              </Descriptions>
+              <Flex className="mt-3" gap={8} wrap>
+                <Button disabled={locked} icon={<IconEdit size="1em" />} onClick={startEditingRegistration}>
+                  {t("dns.info.registration.manual_edit")}
+                </Button>
+                {manualMode ? (
+                  <Button disabled={locked} icon={<IconRefresh size="1em" />} loading={refreshingRDAP} onClick={handleRestoreAuto}>
+                    {t("dns.info.registration.restore_auto")}
+                  </Button>
+                ) : (
+                  <Button disabled={locked} icon={<IconRefresh size="1em" />} loading={refreshingRDAP} onClick={handleRefreshRDAP}>
+                    {refreshingRDAP ? t("dns.info.registration.refresh_rdap_loading") : t("dns.info.registration.refresh_rdap")}
+                  </Button>
                 )}
-              </Space>
-              <Button disabled={locked} icon={<IconRefresh size="1em" />} loading={refreshingRDAP} onClick={handleRefreshRDAP}>
-                {refreshingRDAP ? t("dns.info.registration.refresh_rdap_loading") : t("dns.info.registration.refresh_rdap")}
-              </Button>
-            </Flex>
-          </Form>
+              </Flex>
+            </>
+          )}
         </Card>
       </Col>
     </Row>

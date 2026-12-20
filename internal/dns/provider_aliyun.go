@@ -306,10 +306,7 @@ func aliyunRecordToRemote(zoneName string, lineNames map[string]string, rec *ali
 	if lineID == "" {
 		lineID = "default"
 	}
-	lineName := lineNames[lineID]
-	if lineName == "" {
-		lineName = lineID
-	}
+	lineName := resolveLineName(lineID, "", lineNames)
 	r := RemoteRecord{
 		ExternalID: dara.StringValue(rec.GetRecordId()),
 		Name:       RelativeRecordName(zoneName, dara.StringValue(rec.GetRR())),

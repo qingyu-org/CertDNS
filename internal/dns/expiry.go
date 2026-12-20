@@ -105,8 +105,27 @@ func (z *DnsZone) ReminderThresholds(global []int) []int {
 
 // --- RDAP ---
 
-// rdapBaseURL is a variable so tests can point at a local server.
-var rdapBaseURL = "https://rdap.org/domain/"
+// RDAP endpoint variables so tests can point them at local servers.
+var (
+	rdapBaseURL            = "https://rdap.org/domain/"
+	rdapDigitalPlatBaseURL = "https://rdap.digitalplat.org/domain/"
+)
+
+// Private suffixes operated by DigitalPlat FreeDomain expose their delegated
+// subdomains through DigitalPlat's own RDAP endpoint.
+var digitalPlatRDAPSuffixes = []string{
+	"dpdns.org",
+	"us.kg",
+	"xx.kg",
+	"qzz.io",
+}
+
+// These shared suffixes do not publish per-subdomain registration data through
+// WHOIS/RDAP; show the parent registry domain's registration dates instead.
+var parentRegistrationFallbackSuffixes = []string{
+	"eu.org",
+	"de5.net",
+}
 
 type rdapDomain struct {
 	LDHName string `json:"ldhName"`
@@ -116,13 +135,31 @@ type rdapDomain struct {
 	} `json:"events"`
 }
 
-// fetchRDAPRegistration queries the public RDAP bootstrap service for domain registration dates.
-func fetchRDAPRegistration(ctx context.Context, zoneName string) (*RegistrationInfo, error) {
-	zoneName = NormalizeZoneName(zoneName)
-	if zoneName == "" {
-		return nil, fmt.Errorf("empty domain")
+func digitalPlatRDAPUserAgent() string {
+	// DigitalPlat's edge rejects plain CertDNS/... user agents.
+	return "Mozilla/5.0 (compatible; " + app.AppUserAgent + ")"
+}
+
+func isDigitalPlatRDAPDomain(zoneName string) bool {
+	for _, suffix := range digitalPlatRDAPSuffixes {
+		if zoneName == suffix || strings.HasSuffix(zoneName, "."+suffix) {
+			return true
+		}
 	}
-	endpoint := rdapBaseURL + url.PathEscape(zoneName)
+	return false
+}
+
+func registrationParentFallback(zoneName string) string {
+	for _, suffix := range parentRegistrationFallbackSuffixes {
+		if zoneName != suffix && strings.HasSuffix(zoneName, "."+suffix) {
+			return suffix
+		}
+	}
+	return ""
+}
+
+func fetchRDAPRegistrationAt(ctx context.Context, zoneName, endpointBase, userAgent string) (*RegistrationInfo, error) {
+	endpoint := endpointBase + url.PathEscape(zoneName)
 	reqCtx, cancel := context.WithTimeout(ctx, 6*time.Second)
 	defer cancel()
 	req, err := http.NewRequestWithContext(reqCtx, http.MethodGet, endpoint, nil)
@@ -130,7 +167,7 @@ func fetchRDAPRegistration(ctx context.Context, zoneName string) (*RegistrationI
 		return nil, err
 	}
 	req.Header.Set("Accept", "application/rdap+json, application/json")
-	req.Header.Set("User-Agent", app.AppUserAgent)
+	req.Header.Set("User-Agent", userAgent)
 	resp, err := (&http.Client{Timeout: 7 * time.Second}).Do(req)
 	if err != nil {
 		return nil, err
@@ -176,6 +213,27 @@ func fetchRDAPRegistration(ctx context.Context, zoneName string) (*RegistrationI
 	return info, nil
 }
 
+// fetchRDAPRegistration queries the appropriate RDAP service for the domain,
+// preferring dedicated endpoints for private shared suffixes.
+func fetchRDAPRegistration(ctx context.Context, zoneName string) (*RegistrationInfo, error) {
+	zoneName = NormalizeZoneName(zoneName)
+	if zoneName == "" {
+		return nil, fmt.Errorf("empty domain")
+	}
+	if isDigitalPlatRDAPDomain(zoneName) {
+		info, err := fetchRDAPRegistrationAt(ctx, zoneName, rdapDigitalPlatBaseURL, digitalPlatRDAPUserAgent())
+		if err == nil {
+			return info, nil
+		}
+		generalInfo, generalErr := fetchRDAPRegistrationAt(ctx, zoneName, rdapBaseURL, app.AppUserAgent)
+		if generalErr == nil {
+			return generalInfo, nil
+		}
+		return nil, errors.Join(err, generalErr)
+	}
+	return fetchRDAPRegistrationAt(ctx, zoneName, rdapBaseURL, app.AppUserAgent)
+}
+
 // mergeRegistrationInfo keeps previously known dates when a registry lookup
 // only returns a partial response (for example, registration time without an
 // expiry date). Fields present in incoming always win.
@@ -190,9 +248,9 @@ func mergeRegistrationInfo(incoming, existing RegistrationInfo) RegistrationInfo
 	return merged
 }
 
-// fetchRegistration resolves domain registration dates, preferring RDAP and
-// falling back to WHOIS for TLDs or registries without RDAP coverage.
-func fetchRegistration(ctx context.Context, zoneName string) (*RegistrationInfo, error) {
+// fetchRegistrationDirect resolves domain registration dates, preferring RDAP
+// and falling back to WHOIS for TLDs or registries without RDAP coverage.
+func fetchRegistrationDirect(ctx context.Context, zoneName string) (*RegistrationInfo, error) {
 	rdapInfo, rdapErr := fetchRDAPRegistration(ctx, zoneName)
 	if rdapInfo != nil && rdapInfo.ExpiresAt != nil {
 		return rdapInfo, nil
@@ -219,4 +277,35 @@ func fetchRegistration(ctx context.Context, zoneName string) (*RegistrationInfo,
 		return nil, rdapErr
 	}
 	return nil, whoisErr
+}
+
+func withParentRegistrationSource(source string) string {
+	switch source {
+	case "rdap":
+		return "rdap-parent"
+	case "whois":
+		return "whois-parent"
+	default:
+		return source
+	}
+}
+
+// fetchRegistration resolves domain registration dates, preferring RDAP and
+// falling back to WHOIS. Shared suffixes without per-subdomain registry data
+// fall back to the parent domain's registration dates.
+func fetchRegistration(ctx context.Context, zoneName string) (*RegistrationInfo, error) {
+	zoneName = NormalizeZoneName(zoneName)
+	if parent := registrationParentFallback(zoneName); parent != "" {
+		parentInfo, parentErr := fetchRegistrationDirect(ctx, parent)
+		if parentInfo != nil {
+			parentInfo.Source = withParentRegistrationSource(parentInfo.Source)
+			return parentInfo, nil
+		}
+		directInfo, directErr := fetchRegistrationDirect(ctx, zoneName)
+		if directInfo != nil {
+			return directInfo, nil
+		}
+		return nil, errors.Join(parentErr, directErr)
+	}
+	return fetchRegistrationDirect(ctx, zoneName)
 }

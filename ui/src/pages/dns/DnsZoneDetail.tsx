@@ -121,7 +121,7 @@ const DnsZoneDetail = () => {
     }
   };
 
-  const handleRefreshRDAP = async () => {
+  const refreshRDAP = async () => {
     if (!zone) return;
     setRefreshingRDAP(true);
     try {
@@ -133,6 +133,22 @@ const DnsZoneDetail = () => {
     } finally {
       setRefreshingRDAP(false);
     }
+  };
+
+  const handleRefreshRDAP = () => {
+    if (!zone) return;
+    if (zone.registration?.source === "manual") {
+      modal.confirm({
+        title: t("dns.info.registration.restore_auto_confirm_title"),
+        content: t("dns.info.registration.restore_auto_confirm_content"),
+        okText: t("common.button.confirm"),
+        onOk: async () => {
+          await refreshRDAP();
+        },
+      });
+      return;
+    }
+    void refreshRDAP();
   };
 
   const handleUnmanage = () => {

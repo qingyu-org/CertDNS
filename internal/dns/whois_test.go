@@ -162,3 +162,12 @@ func TestFetchRegistrationFallsBackToWhois(t *testing.T) {
 		t.Fatalf("unexpected info: %+v", info)
 	}
 }
+
+func TestWhoisQueryForDomain(t *testing.T) {
+	if got := whoisQueryForDomain("example.de"); got != "-T dn,ace example.de" {
+		t.Fatalf("de query = %q", got)
+	}
+	if got := whoisQueryForDomain("example.com"); got != "example.com" {
+		t.Fatalf("com query = %q", got)
+	}
+}

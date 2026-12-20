@@ -2,7 +2,7 @@ package app
 
 const (
 	AppName    = "CertDNS"
-	AppVersion = "1.2.0"
+	AppVersion = "1.3.0"
 )
 
 var AppUserAgent string

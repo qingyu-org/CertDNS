@@ -24,6 +24,7 @@ import (
 const (
 	huaweicloudProviderKey = "huaweicloud"
 	huaweiDefaultLineID    = "default_view"
+	huaweiDefaultLineName  = "全网默认"
 )
 
 func init() {
@@ -43,7 +44,7 @@ func init() {
 		PriorityTypes:        []string{"MX", "SRV"},
 		ProxyTypes:           []string{},
 		DefaultLineID:        huaweiDefaultLineID,
-		Lines:                []Line{{ID: huaweiDefaultLineID, Name: "全网默认"}},
+		Lines:                []Line{{ID: huaweiDefaultLineID, Name: huaweiDefaultLineName}},
 	}
 	registerProvider(ProviderDefinition{
 		ProviderKey:    huaweicloudProviderKey,
@@ -267,13 +268,7 @@ func (p *huaweiCloudProvider) ListRecords(ctx context.Context, zone RemoteZoneRe
 			if lineID == "" {
 				lineID = huaweiDefaultLineID
 			}
-			lineName := strings.TrimSpace(hwStr(rs.LineName))
-			if lineName == "" {
-				lineName = lineNames[lineID]
-			}
-			if lineName == "" {
-				lineName = lineID
-			}
+			lineName := resolveLineName(lineID, hwStr(rs.LineName), lineNames)
 			typ := strings.ToUpper(hwStr(rs.Type))
 			for idx, raw := range values {
 				rec := RemoteRecord{

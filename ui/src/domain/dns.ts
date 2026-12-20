@@ -333,5 +333,7 @@ export const DNS_REGISTRATION_SOURCE_LABEL_KEYS: Record<string, string> = {
   unknown: "dns.info.registration.source.unknown",
   rdap: "dns.info.registration.source.rdap",
   whois: "dns.info.registration.source.whois",
+  "rdap-parent": "dns.info.registration.source.rdap_parent",
+  "whois-parent": "dns.info.registration.source.whois_parent",
   manual: "dns.info.registration.source.manual",
 };

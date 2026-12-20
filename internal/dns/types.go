@@ -121,7 +121,7 @@ type DiscoveryZone struct {
 type RegistrationInfo struct {
 	RegisteredAt *time.Time `json:"registeredAt"`
 	ExpiresAt    *time.Time `json:"expiresAt"`
-	Source       string     `json:"source"` // unknown | rdap | whois | manual
+	Source       string     `json:"source"` // unknown | rdap | whois | rdap-parent | whois-parent | manual
 	CheckedAt    *time.Time `json:"checkedAt"`
 	Locked       bool       `json:"locked"`
 }
