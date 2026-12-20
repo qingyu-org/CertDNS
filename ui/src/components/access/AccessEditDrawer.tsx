@@ -1,7 +1,6 @@
 /* eslint-disable react-refresh/only-export-components -- AccessEditDrawer exposes its drawer hook through Object.assign, a pattern shared with the upstream Certimate UI. */
 import { startTransition, useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useNavigate } from "react-router-dom";
 import { IconChevronDown, IconX } from "@tabler/icons-react";
 import { useControllableValue, useGetState } from "ahooks";
 import { App, Button, Drawer, Dropdown, Flex, Form, Space } from "antd";
@@ -31,7 +30,6 @@ export interface AccessEditDrawerProps {
 }
 
 const AccessEditDrawer = ({ afterSubmit, mode, data, loading, trigger, usage, ...props }: AccessEditDrawerProps) => {
-  const navigate = useNavigate();
   const { t } = useTranslation();
 
   const { message, notification } = App.useApp();
@@ -63,13 +61,10 @@ const AccessEditDrawer = ({ afterSubmit, mode, data, loading, trigger, usage, ..
     let formValues: AccessModel;
 
     setFormPending(true);
-    let manageDns = false;
     try {
       applyTrimmedFormValues(formInst);
-      const rawValues = (await formInst.validateFields()) as AccessModel & { manageDns?: boolean };
-      manageDns = !!rawValues.manageDns;
-      const { manageDns: _manageDns, ...rest } = rawValues;
-      formValues = rest as AccessModel;
+      const rawValues = (await formInst.validateFields()) as AccessModel;
+      formValues = rawValues;
       formValues.reserve = usage === "ca" ? "ca" : usage === "notification" ? "notif" : void 0;
     } catch {
       message.warning(t("common.errmsg.form_invalid"));
@@ -105,10 +100,6 @@ const AccessEditDrawer = ({ afterSubmit, mode, data, loading, trigger, usage, ..
       }
 
       afterSubmit?.(formValues);
-      if (mode === "create" && manageDns && formValues.id) {
-        setOpen(false);
-        navigate(`/dns?pick=${encodeURIComponent(formValues.id)}`);
-      }
       return true;
     } catch (err) {
       notification.error({ title: t("common.text.request_error"), description: unwrapErrMsg(err) });

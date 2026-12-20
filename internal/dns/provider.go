@@ -20,6 +20,12 @@ type Provider interface {
 	ListLines(ctx context.Context, zone RemoteZoneRef) ([]Line, error)
 }
 
+// ZoneTTLPolicyProvider is optionally implemented by provider adapters whose
+// TTL limits depend on the remote zone's plan or attributes.
+type ZoneTTLPolicyProvider interface {
+	ZoneTTLPolicy(ctx context.Context, zone RemoteZoneRef) (ZoneTTLPolicy, error)
+}
+
 // ProviderDefinition describes a DNS management provider.
 type ProviderDefinition struct {
 	ProviderKey    string

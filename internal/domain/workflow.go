@@ -3,13 +3,22 @@ package domain
 import (
 	"encoding/json"
 	"fmt"
+	"strings"
 	"time"
 
 	"qingyu-certdns/internal/domain/expr"
 	xmaps "qingyu-certdns/pkg/utils/maps"
 )
 
-const CollectionNameWorkflow = "workflow"
+const (
+	CollectionNameWorkflow = "workflow"
+
+	// DefaultDnsPropagationWaitSeconds is used when an apply node omits the
+	// DNS propagation wait. A positive wait skips lego's active propagation
+	// check and gives public resolvers time to see the TXT record before the
+	// CA validates it.
+	DefaultDnsPropagationWaitSeconds = 60
+)
 
 type Workflow struct {
 	Meta
@@ -140,7 +149,22 @@ func (c WorkflowNodeConfig) AsBranchBlock() WorkflowNodeConfigForBranchBlock {
 	}
 }
 
+func isEmptyConfigValue(value any) bool {
+	if value == nil {
+		return true
+	}
+	if s, ok := value.(string); ok {
+		return strings.TrimSpace(s) == ""
+	}
+	return false
+}
+
 func (c WorkflowNodeConfig) AsBizApply() WorkflowNodeConfigForBizApply {
+	dnsPropagationWait := DefaultDnsPropagationWaitSeconds
+	if value, ok := c["dnsPropagationWait"]; ok && !isEmptyConfigValue(value) {
+		dnsPropagationWait = xmaps.GetInt(c, "dnsPropagationWait")
+	}
+
 	return WorkflowNodeConfigForBizApply{
 		Domains:               xmaps.GetStringsBySplit(c, "domains", ";"),
 		IPAddrs:               xmaps.GetStringsBySplit(c, "ipaddrs", ";"),
@@ -159,7 +183,7 @@ func (c WorkflowNodeConfig) AsBizApply() WorkflowNodeConfigForBizApply {
 		PreferredChain:        xmaps.GetString(c, "preferredChain"),
 		ACMEProfile:           xmaps.GetString(c, "acmeProfile"),
 		Nameservers:           xmaps.GetStringsBySplit(c, "nameservers", ";"),
-		DnsPropagationWait:    xmaps.GetInt(c, "dnsPropagationWait"),
+		DnsPropagationWait:    dnsPropagationWait,
 		DnsPropagationTimeout: xmaps.GetInt(c, "dnsPropagationTimeout"),
 		DnsTTL:                xmaps.GetInt(c, "dnsTTL"),
 		HttpDelayWait:         xmaps.GetInt(c, "httpDelayWait"),

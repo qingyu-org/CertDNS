@@ -19,6 +19,8 @@ import (
 
 const aliyunProviderKey = "aliyun"
 
+var _ ZoneTTLPolicyProvider = (*aliyunProvider)(nil)
+
 func init() {
 	caps := ProviderCapabilities{
 		RecordTypes:          []string{"A", "AAAA", "CAA", "CNAME", "MX", "NS", "SRV", "TXT"},
@@ -82,6 +84,48 @@ func newAliyunProvider(config map[string]any) (Provider, error) {
 
 func aliyunRuntime() *dara.RuntimeOptions {
 	return &dara.RuntimeOptions{ReadTimeout: tea.Int(25000), ConnectTimeout: tea.Int(10000)}
+}
+
+// ZoneTTLPolicy reports the minimum TTL allowed for the domain's current
+// Alibaba Cloud DNS edition. DescribeDomainInfo only includes MinTtl when
+// detailed attributes are requested.
+func (p *aliyunProvider) ZoneTTLPolicy(ctx context.Context, zone RemoteZoneRef) (ZoneTTLPolicy, error) {
+	if err := checkContext(ctx); err != nil {
+		return ZoneTTLPolicy{}, err
+	}
+	req := &alidns.DescribeDomainInfoRequest{}
+	req.SetDomainName(zone.Name).SetNeedDetailAttributes(true)
+	res, err := alidns.DescribeDomainInfoWithOptions(p.client, req, aliyunRuntime())
+	if err != nil {
+		return ZoneTTLPolicy{}, aliyunError(err)
+	}
+	if res == nil {
+		return ZoneTTLPolicy{}, nil
+	}
+	body := res.GetBody()
+	if body == nil {
+		return ZoneTTLPolicy{}, nil
+	}
+	policy := ZoneTTLPolicy{}
+	minTTL := int(dara.Int64Value(body.GetMinTtl()))
+	if minTTL <= 0 {
+		minTTL = aliyunVersionMinTTL(dara.StringValue(body.GetVersionCode()))
+	}
+	if minTTL > 0 {
+		policy.MinTTL = minTTL
+	}
+	return policy, nil
+}
+
+func aliyunVersionMinTTL(versionCode string) int {
+	switch strings.ToLower(strings.TrimSpace(versionCode)) {
+	case "mianfei", "version_personal":
+		return 600
+	case "version_enterprise_advanced":
+		return 1
+	default:
+		return 0
+	}
 }
 
 func aliyunError(err error) error {

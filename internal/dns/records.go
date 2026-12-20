@@ -29,6 +29,15 @@ func (s *DnsService) zoneProvider(ctx context.Context, zoneID string) (*DnsZone,
 	return zone, access, provider, caps, nil
 }
 
+func (s *DnsService) resolvedZoneProvider(ctx context.Context, zoneID string) (*DnsZone, *domain.Access, Provider, ProviderCapabilities, error) {
+	zone, access, provider, caps, err := s.zoneProvider(ctx, zoneID)
+	if err != nil {
+		return nil, nil, nil, ProviderCapabilities{}, err
+	}
+	caps = resolveZoneCapabilities(ctx, provider, RemoteZoneRef{ExternalID: zone.ExternalID, Name: zone.Name}, caps)
+	return zone, access, provider, caps, nil
+}
+
 func remoteFromCached(rec *DnsRecord) RemoteRecord {
 	return RemoteRecord{
 		ExternalID:     rec.ExternalID,
@@ -299,10 +308,11 @@ func (s *DnsService) ListRecords(ctx context.Context, zoneID string, filter Reco
 	return &PageResult[DnsRecord]{Items: items, Page: page, PerPage: perPage, TotalItems: total, TotalPages: totalPages(total, perPage)}, nil
 }
 
-// ZoneCapabilities returns static capabilities and fallback lines for a zone.
-// Live lines are loaded separately by ZoneLines when the record form opens.
+// ZoneCapabilities returns provider capabilities and fallback lines for a zone.
+// Provider-reported TTL limits are included when available; live lines are
+// loaded separately by ZoneLines when the record form opens.
 func (s *DnsService) ZoneCapabilities(ctx context.Context, zoneID string) (*ZoneCapabilitiesResponse, error) {
-	_, _, _, caps, err := s.zoneProvider(ctx, zoneID)
+	_, _, _, caps, err := s.resolvedZoneProvider(ctx, zoneID)
 	if err != nil {
 		return nil, err
 	}
@@ -334,7 +344,7 @@ func (s *DnsService) ZoneLines(ctx context.Context, zoneID string) ([]Line, erro
 
 // CreateRecord creates a remote DNS record and refreshes the zone snapshot.
 func (s *DnsService) CreateRecord(ctx context.Context, actor Actor, zoneID string, input RecordInput) (*DnsRecord, error) {
-	zone, _, provider, caps, err := s.zoneProvider(ctx, zoneID)
+	zone, _, provider, caps, err := s.resolvedZoneProvider(ctx, zoneID)
 	if err != nil {
 		return nil, err
 	}
@@ -383,7 +393,7 @@ func (s *DnsService) checkRecordMutable(rec *DnsRecord, expectedFingerprint stri
 
 // UpdateRecord updates a remote record after validation and conflict checks.
 func (s *DnsService) UpdateRecord(ctx context.Context, actor Actor, zoneID, recordID string, req UpdateRecordRequest) (*DnsRecord, error) {
-	zone, _, provider, caps, err := s.zoneProvider(ctx, zoneID)
+	zone, _, provider, caps, err := s.resolvedZoneProvider(ctx, zoneID)
 	if err != nil {
 		return nil, err
 	}
@@ -515,7 +525,7 @@ func (s *DnsService) BatchRecords(ctx context.Context, actor Actor, zoneID strin
 			return nil, InvalidField("ttl", "TTL 必须为正整数")
 		}
 	}
-	zone, _, provider, caps, err := s.zoneProvider(ctx, zoneID)
+	zone, _, provider, caps, err := s.resolvedZoneProvider(ctx, zoneID)
 	if err != nil {
 		return nil, err
 	}
