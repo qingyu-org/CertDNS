@@ -21,6 +21,7 @@ import {
   type TableProps,
   Tag,
   Tooltip,
+  type TooltipProps,
   Typography,
   theme,
 } from "antd";
@@ -62,6 +63,23 @@ interface RecordFilters {
   lineId: string;
   status: string;
 }
+
+const RECORD_VALUE_PREVIEW_CHARS = 40;
+
+const previewRecordValue = (value: string): { text: string; truncated: boolean } => {
+  const chars = Array.from(value);
+  if (chars.length <= RECORD_VALUE_PREVIEW_CHARS) {
+    return { text: value, truncated: false };
+  }
+  return { text: `${chars.slice(0, RECORD_VALUE_PREVIEW_CHARS).join("")}…`, truncated: true };
+};
+
+const recordValueTooltipProps = (value: string): TooltipProps => ({
+  mouseEnterDelay: 0.2,
+  placement: "topLeft",
+  styles: { root: { maxWidth: "min(560px, calc(100vw - 32px))" } },
+  title: <span className="block font-mono text-xs/5 break-all whitespace-pre-wrap">{value}</span>,
+});
 
 const DnsZoneRecordsTab = ({ zone, capabilities, capsLoading, capsError, lines, onReloadCaps, onZoneChanged }: DnsZoneRecordsTabProps) => {
   const { t } = useTranslation();
@@ -392,7 +410,7 @@ const DnsZoneRecordsTab = ({ zone, capabilities, capsLoading, capsError, lines, 
       title: t("dns.table.name"),
       sorter: true,
       sortOrder: sortBy === "name" ? (sortOrder === "asc" ? "ascend" : "descend") : undefined,
-      width: 210,
+      width: 176,
       render: (_, record) => (
         <div className="flex min-w-0 flex-col gap-0.5">
           <Flex align="center" gap={6} wrap>
@@ -416,16 +434,16 @@ const DnsZoneRecordsTab = ({ zone, capabilities, capsLoading, capsError, lines, 
       title: t("dns.table.type"),
       sorter: true,
       sortOrder: sortBy === "type" ? (sortOrder === "asc" ? "ascend" : "descend") : undefined,
-      width: 104,
+      width: 144,
       render: (_, record) => (
-        <Space orientation="vertical" size={4}>
+        <Flex align="center" gap={6} wrap>
           <RecordTypeTag type={record.type} />
           {capabilities?.supportsProxied && record.proxiable && (
             <Tag variant="filled" className="m-0" color={record.proxied ? "warning" : "default"}>
               {record.proxied ? t("dns.records.proxied") : t("dns.records.dns_only")}
             </Tag>
           )}
-        </Space>
+        </Flex>
       ),
     },
     {
@@ -433,17 +451,22 @@ const DnsZoneRecordsTab = ({ zone, capabilities, capsLoading, capsError, lines, 
       title: t("dns.table.value"),
       sorter: true,
       sortOrder: sortBy === "value" ? (sortOrder === "asc" ? "ascend" : "descend") : undefined,
+      width: 312,
       render: (_, record) => {
         const displayValue = renderValue(record);
-        return (
+        const { text, truncated } = previewRecordValue(displayValue);
+        const tooltipProps = recordValueTooltipProps(displayValue);
+        const valueNode = (
           <Typography.Text
-            className="max-w-full font-mono text-xs"
+            className="block max-w-full font-mono text-xs"
             copyable={{ text: displayValue }}
-            ellipsis={{ tooltip: { title: <span className="break-all whitespace-pre-wrap">{displayValue}</span> } }}
+            ellipsis={truncated ? { tooltip: false } : { tooltip: tooltipProps }}
           >
-            {displayValue}
+            {text}
           </Typography.Text>
         );
+        if (!truncated) return valueNode;
+        return <Tooltip {...tooltipProps}>{valueNode}</Tooltip>;
       },
     },
   ];
@@ -470,7 +493,7 @@ const DnsZoneRecordsTab = ({ zone, capabilities, capsLoading, capsError, lines, 
       title: t("dns.table.ttl"),
       sorter: true,
       sortOrder: sortBy === "ttl" ? (sortOrder === "asc" ? "ascend" : "descend") : undefined,
-      width: 96,
+      width: 68,
       align: "right",
       render: (_, record) =>
         record.ttl === 1 && capabilities?.supportsAutoTtl ? (
@@ -484,7 +507,7 @@ const DnsZoneRecordsTab = ({ zone, capabilities, capsLoading, capsError, lines, 
     {
       key: "status",
       title: t("dns.table.status"),
-      width: 120,
+      width: 90,
       render: (_, record) => {
         if (record.readOnly) {
           return (
@@ -518,7 +541,7 @@ const DnsZoneRecordsTab = ({ zone, capabilities, capsLoading, capsError, lines, 
     columns.push({
       key: "remark",
       title: t("dns.table.remark"),
-      width: 150,
+      width: 102,
       render: (_, record) =>
         record.remark ? (
           <Typography.Text ellipsis={{ tooltip: record.remark }}>{record.remark}</Typography.Text>
@@ -533,7 +556,7 @@ const DnsZoneRecordsTab = ({ zone, capabilities, capsLoading, capsError, lines, 
     title: t("dns.table.actions"),
     align: "end",
     fixed: "right",
-    width: 64,
+    width: 48,
     render: (_, record) => renderRecordActions(record),
     onCell: () => ({
       onClick: (e) => e.stopPropagation(),
@@ -848,11 +871,12 @@ const DnsZoneRecordsTab = ({ zone, capabilities, capsLoading, capsError, lines, 
           }}
           rowKey={(record) => record.id}
           rowSelection={{
+            columnWidth: 32,
             selectedRowKeys,
             onChange: (keys) => setSelectedRowKeys(keys as string[]),
             getCheckboxProps: (record) => ({ disabled: record.readOnly }),
           }}
-          scroll={{ x: "max(100%, 900px)" }}
+          scroll={{ x: "max(100%, 976px)" }}
           size="middle"
           onChange={(_, __, sorter) => {
             const s = Array.isArray(sorter) ? sorter[0] : sorter;
