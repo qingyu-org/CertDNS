@@ -13,6 +13,9 @@ import (
 //
 // 出参：
 //   - 错误信息。如果填充失败，则返回错误信息。
+//
+// 注意：解码器使用 `json` 标签。匿名内嵌结构体必须使用 `json:",squash"`（而不是 `json:",inline"`），
+// 否则 mapstructure 不会展开内嵌字段。
 func Populate(dict map[string]any, output any) error {
 	config := &mapstructure.DecoderConfig{
 		Metadata:         nil,

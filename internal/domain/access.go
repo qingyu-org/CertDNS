@@ -38,7 +38,7 @@ type AccessConfigForACMEExternalAccountBinding struct {
 }
 
 type AccessConfigForACMECA struct {
-	AccessConfigForACMEExternalAccountBinding `json:",inline" mapstructure:",squash"`
+	AccessConfigForACMEExternalAccountBinding `json:",squash" mapstructure:",squash"`
 	Endpoint                                  string `json:"endpoint"`
 }
 
@@ -55,7 +55,7 @@ type AccessConfigForACMEHttpReq struct {
 }
 
 type AccessConfigForActalisSSL struct {
-	AccessConfigForACMEExternalAccountBinding `json:",inline" mapstructure:",squash"`
+	AccessConfigForACMEExternalAccountBinding `json:",squash" mapstructure:",squash"`
 }
 
 type AccessConfigForAkamai struct {
@@ -311,12 +311,12 @@ type AccessConfigForGcore struct {
 }
 
 type AccessConfigForGlobalSectigo struct {
-	AccessConfigForACMEExternalAccountBinding `json:",inline" mapstructure:",squash"`
+	AccessConfigForACMEExternalAccountBinding `json:",squash" mapstructure:",squash"`
 	ValidationType                            string `json:"validationType"`
 }
 
 type AccessConfigForGlobalSignAtlas struct {
-	AccessConfigForACMEExternalAccountBinding `json:",inline" mapstructure:",squash"`
+	AccessConfigForACMEExternalAccountBinding `json:",squash" mapstructure:",squash"`
 }
 
 type AccessConfigForGname struct {
@@ -345,7 +345,7 @@ type AccessConfigForGoogleCloud struct {
 }
 
 type AccessConfigForGoogleTrustServices struct {
-	AccessConfigForACMEExternalAccountBinding `json:",inline" mapstructure:",squash"`
+	AccessConfigForACMEExternalAccountBinding `json:",squash" mapstructure:",squash"`
 }
 
 type AccessConfigForHetzner struct {
@@ -424,7 +424,7 @@ type AccessConfigForLinode struct {
 }
 
 type AccessConfigForLiteSSL struct {
-	AccessConfigForACMEExternalAccountBinding `json:",inline" mapstructure:",squash"`
+	AccessConfigForACMEExternalAccountBinding `json:",squash" mapstructure:",squash"`
 }
 
 type AccessConfigForLuaDNS struct {
@@ -615,7 +615,7 @@ type AccessConfigForSpaceship struct {
 }
 
 type AccessConfigForSSH struct {
-	AccessConfigForSSHServerConfig `json:",inline" mapstructure:",squash"`
+	AccessConfigForSSHServerConfig `json:",squash" mapstructure:",squash"`
 	JumpServers                    []AccessConfigForSSHServerConfig `json:"jumpServers,omitempty"`
 }
 
@@ -633,7 +633,7 @@ type AccessConfigForSSHServerConfig struct {
 }
 
 type AccessConfigForSSLCom struct {
-	AccessConfigForACMEExternalAccountBinding `json:",inline" mapstructure:",squash"`
+	AccessConfigForACMEExternalAccountBinding `json:",squash" mapstructure:",squash"`
 }
 
 type AccessConfigForSynologyDSM struct {
@@ -738,5 +738,5 @@ type AccessConfigForZenlayer struct {
 }
 
 type AccessConfigForZeroSSL struct {
-	AccessConfigForACMEExternalAccountBinding `json:",inline" mapstructure:",squash"`
+	AccessConfigForACMEExternalAccountBinding `json:",squash" mapstructure:",squash"`
 }
