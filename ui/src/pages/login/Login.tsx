@@ -16,7 +16,7 @@ import { unwrapErrMsg } from "@/utils/error";
 import { withBasePath } from "@/utils/url";
 
 const Login = () => {
-  const navigage = useNavigate();
+  const navigate = useNavigate();
 
   const { t } = useTranslation();
 
@@ -57,7 +57,7 @@ const Login = () => {
     onSubmit: async (values) => {
       try {
         await authWithPassword(values.username, values.password);
-        await navigage("/");
+        await navigate("/");
       } catch (err) {
         notification.error({ title: t("common.text.request_error"), description: unwrapErrMsg(err) });
 
@@ -67,72 +67,102 @@ const Login = () => {
   });
 
   return (
-    <>
-      <div className="pointer-events-none fixed min-h-screen w-full" style={bgStyle}></div>
+    <div className="relative flex min-h-screen w-full items-center justify-center overflow-hidden px-4 py-8 max-sm:p-0">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0" style={bgStyle}></div>
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-32 -left-24 size-96 rounded-full bg-orange-500/10 blur-3xl dark:bg-orange-500/[0.07]"
+      ></div>
+      <div aria-hidden="true" className="pointer-events-none absolute -right-24 -bottom-32 size-96 rounded-full bg-sky-500/6 blur-3xl dark:bg-sky-400/4"></div>
 
-      <div className="flex h-screen w-full flex-col items-center justify-center">
-        <Card className="w-120 max-w-full rounded-md shadow-md max-sm:size-full max-sm:rounded-none">
-          <div className="px-4 py-8">
-            <div className="mb-12 flex items-center justify-center">
-              <img src={withBasePath("/logo.svg")} className="w-16" />
+      <Card
+        className="relative w-120 max-w-full rounded-2xl shadow-xl max-sm:size-full max-sm:max-h-none max-sm:rounded-none max-sm:shadow-none"
+        styles={{ body: { padding: 0 } }}
+      >
+        <div className="flex min-h-full flex-col px-7 py-9 max-sm:min-h-screen max-sm:justify-center max-sm:px-6">
+          <div className="mb-8 flex flex-col items-center text-center">
+            <div className="relative mb-4">
+              <div aria-hidden="true" className="absolute inset-0 rounded-2xl bg-orange-500/20 blur-xl"></div>
+              <img
+                alt="CertDNS"
+                className="relative size-16 rounded-2xl object-cover shadow-sm ring-1 ring-black/5 dark:ring-white/10"
+                src={withBasePath("/logo.svg")}
+              />
             </div>
+            <h1 className="text-2xl font-semibold tracking-tight">CertDNS</h1>
+            <p className="mt-1.5 text-sm text-gray-500 dark:text-gray-400">{t("login.page.subtitle")}</p>
+          </div>
 
-            <Form {...formProps} form={formInst} disabled={formPending} layout="vertical" validateTrigger="onBlur">
-              <Form.Item name="username" label={t("login.form.username.label")} rules={[formRule]}>
-                <Space.Compact block>
-                  <Space.Addon>
-                    <IconMail size="1.25em" />
-                  </Space.Addon>
-                  <Input autoComplete="new-password" autoFocus placeholder={t("login.form.username.placeholder")} size="large" />
-                </Space.Compact>
-              </Form.Item>
+          <Form {...formProps} form={formInst} disabled={formPending} layout="vertical" requiredMark={false} validateTrigger="onBlur">
+            <Form.Item name="username" label={t("login.form.username.label")} rules={[formRule]}>
+              <Input
+                autoCapitalize="none"
+                autoComplete="username"
+                autoFocus
+                inputMode="email"
+                name="username"
+                prefix={<IconMail className="text-gray-400 dark:text-gray-500" size="1.15em" />}
+                placeholder={t("login.form.username.placeholder")}
+                size="large"
+                spellCheck={false}
+              />
+            </Form.Item>
 
-              <Form.Item name="password" label={t("login.form.password.label")} rules={[formRule]}>
-                <Space.Compact block>
-                  <Space.Addon>
-                    <IconLock size="1.25em" />
-                  </Space.Addon>
-                  <Input.Password autoComplete="new-password" placeholder={t("login.form.password.placeholder")} size="large" />
-                </Space.Compact>
-              </Form.Item>
+            <Form.Item name="password" label={t("login.form.password.label")} rules={[formRule]}>
+              <Input.Password
+                autoComplete="current-password"
+                name="password"
+                prefix={<IconLock className="text-gray-400 dark:text-gray-500" size="1.15em" />}
+                placeholder={t("login.form.password.placeholder")}
+                size="large"
+              />
+            </Form.Item>
 
-              <Form.Item className="mt-8 mb-0">
-                <Button block type="primary" htmlType="submit" icon={<IconArrowRight size="1.25em" />} iconPlacement="end" loading={formPending} size="large">
-                  {t("login.form.submit.button")}
-                </Button>
-              </Form.Item>
-            </Form>
+            <Form.Item className="mt-7 mb-0">
+              <Button
+                block
+                className="shadow-sm"
+                htmlType="submit"
+                icon={<IconArrowRight size="1.25em" />}
+                iconPlacement="end"
+                loading={formPending}
+                size="large"
+                type="primary"
+              >
+                {t("login.form.submit.button")}
+              </Button>
+            </Form.Item>
+          </Form>
 
-            <div className="mt-12">
-              <div className="block max-sm:hidden">
-                <div className="flex items-center justify-center">
-                  <Space align="center" separator={<Divider orientation="vertical" />} size={4}>
-                    <AppLocale.LinkButton />
-                    <AppTheme.LinkButton />
-                    <AppDocument.LinkButton />
-                    <AppVersion.LinkButton />
-                  </Space>
-                </div>
+          <div className="mt-8 border-t border-black/5 pt-6 dark:border-white/10">
+            <div className="block max-sm:hidden">
+              <div className="flex items-center justify-center">
+                <Space align="center" separator={<Divider orientation="vertical" />} size={6}>
+                  <AppLocale.LinkButton />
+                  <AppTheme.LinkButton />
+                  <AppDocument.LinkButton />
+                  <AppVersion.LinkButton />
+                </Space>
               </div>
-              <div className="hidden max-sm:block">
-                <div className="flex items-center justify-center">
-                  <Space align="center" separator={<Divider orientation="vertical" />} size={4}>
-                    <AppLocale.LinkButton />
-                    <AppTheme.LinkButton />
-                    <AppDocument.LinkButton />
-                  </Space>
-                </div>
-                <div className="mt-6 flex items-center justify-center">
-                  <Space align="center" separator={<Divider orientation="vertical" />} size={4}>
-                    <AppVersion.LinkButton />
-                  </Space>
-                </div>
+            </div>
+            <div className="hidden max-sm:block">
+              <div className="flex items-center justify-center">
+                <Space align="center" separator={<Divider orientation="vertical" />} size={6}>
+                  <AppLocale.LinkButton />
+                  <AppTheme.LinkButton />
+                  <AppDocument.LinkButton />
+                </Space>
+              </div>
+              <div className="mt-6 flex items-center justify-center">
+                <Space align="center" separator={<Divider orientation="vertical" />} size={6}>
+                  <AppVersion.LinkButton />
+                </Space>
               </div>
             </div>
           </div>
-        </Card>
-      </div>
-    </>
+        </div>
+      </Card>
+    </div>
   );
 };
 

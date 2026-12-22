@@ -18,7 +18,7 @@ import {
   IconShieldCheckered,
 } from "@tabler/icons-react";
 import { useRequest } from "ahooks";
-import { App, Button, Card, Col, Row, Skeleton, Table, type TableProps, Typography } from "antd";
+import { App, Button, Card, Col, Row, Skeleton, Table, type TableProps, Typography, theme } from "antd";
 import dayjs from "dayjs";
 import { ClientResponseError } from "pocketbase";
 
@@ -29,7 +29,7 @@ import WorkflowStatus from "@/components/workflow/WorkflowStatus";
 import { APP_DOWNLOAD_URL } from "@/domain/app";
 import { type Statistics } from "@/domain/statistics";
 import { type WorkflowRunModel } from "@/domain/workflowRun";
-import { useBrowserTheme, useVersionChecker } from "@/hooks";
+import { useVersionChecker } from "@/hooks";
 import { get as getWorkflowRun, list as listWorkflowRuns } from "@/repository/workflowRun";
 import { mergeCls } from "@/utils/css";
 import { unwrapErrMsg } from "@/utils/error";
@@ -41,20 +41,21 @@ const Dashboard = () => {
     <div className="px-6 py-4">
       <div className="container">
         <h1>{t("dashboard.page.heading")}</h1>
+        <p className="mt-1 text-base text-gray-500 dark:text-gray-400">{t("dashboard.page.subheading")}</p>
       </div>
 
       <div className="container">
-        <div className="my-1.5">
+        <div className="mt-6">
           <StatisticCards />
         </div>
 
         <div className="mt-8">
-          <h3>{t("dashboard.shortcut")}</h3>
+          <h3 className="mb-3">{t("dashboard.shortcut")}</h3>
           <Shortcuts />
         </div>
 
         <div className="mt-8">
-          <h3>{t("dashboard.recent_workflow_runs")}</h3>
+          <h3 className="mb-3">{t("dashboard.recent_workflow_runs")}</h3>
           <WorkflowRunHistoryTable />
         </div>
       </div>
@@ -64,7 +65,7 @@ const Dashboard = () => {
 
 const StatisticCard = ({
   className,
-  style,
+  accentColor,
   label,
   loading,
   icon,
@@ -72,40 +73,47 @@ const StatisticCard = ({
   onClick,
 }: {
   className?: string;
-  style?: React.CSSProperties;
+  accentColor: string;
   label: React.ReactNode;
   loading?: boolean;
   icon: React.ReactNode;
   value?: string | number | React.ReactNode;
   onClick?: () => void;
 }) => {
+  const { token: themeToken } = theme.useToken();
+
   return (
     <Card
-      className={mergeCls("size-full overflow-hidden ", className)}
-      style={style}
+      className={mergeCls("size-full overflow-hidden", className)}
+      style={{
+        background: `linear-gradient(135deg, color-mix(in srgb, ${accentColor} 8%, var(--color-background)) 0%, var(--color-background) 60%)`,
+        borderColor: `color-mix(in srgb, ${accentColor} 18%, var(--color-background))`,
+      }}
       styles={{ body: { padding: 0 } }}
       hoverable
       loading={loading}
-      variant="borderless"
       onClick={onClick}
     >
-      <div className="relative overflow-hidden pt-6 pr-4 pb-4 pl-6">
-        <div className="absolute inset-0 z-0 bg-stone-200 opacity-10">
+      <div className="relative overflow-hidden p-5 pl-6 max-sm:p-4 max-sm:pl-5">
+        <div aria-hidden="true" className="absolute inset-y-0 left-0 w-1" style={{ backgroundColor: accentColor }}></div>
+        <div className="flex items-center justify-between gap-3 max-sm:gap-2">
+          <div className="min-w-0">
+            <div className="truncate text-sm font-medium max-sm:text-xs" style={{ color: themeToken.colorTextSecondary }}>
+              {label}
+            </div>
+            <div
+              className="mt-1.5 truncate text-3xl font-semibold tracking-tight tabular-nums max-sm:mt-1 max-sm:text-2xl"
+              style={{ color: themeToken.colorText }}
+            >
+              {value}
+            </div>
+          </div>
           <div
-            className="size-full"
-            style={{
-              backgroundImage:
-                "linear-gradient(rgba(255, 255, 255, 0.8) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.8) 1px, transparent 1px)",
-              backgroundSize: "20px 20px",
-            }}
-          />
-        </div>
-        <div className="mb-2">
-          <div className="truncate text-sm font-medium text-white/75">{label}</div>
-        </div>
-        <div className="relative flex items-center justify-between">
-          <div className="truncate text-4xl font-medium text-white">{value}</div>
-          <div className="flex size-12 items-center justify-center rounded-full bg-white/25 p-3 text-white/75">{icon}</div>
+            className="flex size-11 shrink-0 items-center justify-center rounded-xl max-sm:size-9"
+            style={{ backgroundColor: `color-mix(in srgb, ${accentColor} 14%, transparent)`, color: accentColor }}
+          >
+            {icon}
+          </div>
         </div>
       </div>
     </Card>
@@ -117,8 +125,6 @@ const StatisticCards = ({ className, style }: { className?: string; style?: Reac
 
   const { t } = useTranslation();
 
-  const { theme: browserTheme } = useBrowserTheme();
-
   const { notification } = App.useApp();
 
   const cardGridSpans = {
@@ -128,12 +134,6 @@ const StatisticCards = ({ className, style }: { className?: string; style?: Reac
     xl: { flex: "33.3333%" },
     xxl: { flex: "20%" },
   };
-  const cardStylesFn = (color: string) => ({
-    background:
-      browserTheme === "dark"
-        ? `linear-gradient(135deg, color-mix(in srgb, ${color} 50%, black 20%) 0%, color-mix(in srgb, ${color} 50%, white 20%) 100%)`
-        : `linear-gradient(135deg, color-mix(in srgb, ${color} 80%, black 30%) 0%, color-mix(in srgb, ${color} 80%, white 30%) 100%)`,
-  });
 
   const [statistics, setStatistics] = useState<Statistics>();
 
@@ -163,8 +163,8 @@ const StatisticCards = ({ className, style }: { className?: string; style?: Reac
       <Row className="justify-stretch" gutter={[16, 16]}>
         <Col className="overflow-hidden" {...cardGridSpans}>
           <StatisticCard
-            style={cardStylesFn("var(--color-info)")}
-            icon={<IconShieldCheckered size={48} />}
+            accentColor="var(--color-info)"
+            icon={<IconShieldCheckered size={24} stroke={1.75} />}
             label={t("dashboard.statistics.all_certificates")}
             loading={loading}
             value={statistics?.certificateTotal ?? "-"}
@@ -173,8 +173,8 @@ const StatisticCards = ({ className, style }: { className?: string; style?: Reac
         </Col>
         <Col className="overflow-hidden" {...cardGridSpans}>
           <StatisticCard
-            style={cardStylesFn("var(--color-warning)")}
-            icon={<IconAlertHexagon size={48} />}
+            accentColor="var(--color-warning)"
+            icon={<IconAlertHexagon size={24} stroke={1.75} />}
             label={t("dashboard.statistics.expiring_soon_certificates")}
             loading={loading}
             value={statistics?.certificateExpiringSoon ?? "-"}
@@ -183,8 +183,8 @@ const StatisticCards = ({ className, style }: { className?: string; style?: Reac
         </Col>
         <Col className="overflow-hidden" {...cardGridSpans}>
           <StatisticCard
-            style={cardStylesFn("var(--color-error)")}
-            icon={<IconHexagonLetterX size={48} />}
+            accentColor="var(--color-error)"
+            icon={<IconHexagonLetterX size={24} stroke={1.75} />}
             label={t("dashboard.statistics.expired_certificates")}
             loading={loading}
             value={statistics?.certificateExpired ?? "-"}
@@ -193,8 +193,8 @@ const StatisticCards = ({ className, style }: { className?: string; style?: Reac
         </Col>
         <Col className="overflow-hidden" {...cardGridSpans}>
           <StatisticCard
-            style={cardStylesFn("var(--color-info)")}
-            icon={<IconRoute size={48} />}
+            accentColor="var(--color-info)"
+            icon={<IconRoute size={24} stroke={1.75} />}
             label={t("dashboard.statistics.all_workflows")}
             loading={loading}
             value={statistics?.workflowTotal ?? "-"}
@@ -203,8 +203,8 @@ const StatisticCards = ({ className, style }: { className?: string; style?: Reac
         </Col>
         <Col className="overflow-hidden" {...cardGridSpans}>
           <StatisticCard
-            style={cardStylesFn("var(--color-success)")}
-            icon={<IconActivity size={48} />}
+            accentColor="var(--color-success)"
+            icon={<IconActivity size={24} stroke={1.75} />}
             label={t("dashboard.statistics.enabled_workflows")}
             loading={loading}
             value={statistics?.workflowEnabled ?? "-"}
@@ -225,29 +225,21 @@ const Shortcuts = ({ className, style }: { className?: string; style?: React.CSS
 
   return (
     <div className={className} style={style}>
-      <div className="flex items-center gap-4 not-md:flex-wrap">
+      <div className="flex flex-wrap items-center gap-3">
         <Button
           className="shadow-sm"
           icon={<IconCirclePlus color="var(--color-primary)" size="1.25em" />}
-          shape="round"
           size="large"
           onClick={() => navigate("/workflows/new")}
         >
           <span className="text-sm">{t("dashboard.shortcut.create_workflow")}</span>
         </Button>
-        <Button
-          className="shadow-sm"
-          icon={<IconLock color="var(--color-warning)" size="1.25em" />}
-          shape="round"
-          size="large"
-          onClick={() => navigate("/settings/account")}
-        >
+        <Button className="shadow-sm" icon={<IconLock color="var(--color-warning)" size="1.25em" />} size="large" onClick={() => navigate("/settings/account")}>
           <span className="text-sm">{t("dashboard.shortcut.change_account")}</span>
         </Button>
         <Button
           className="shadow-sm"
           icon={<IconPlugConnected color="var(--color-info)" size="1.25em" />}
-          shape="round"
           size="large"
           onClick={() => navigate("/settings/ssl-provider")}
         >
@@ -257,7 +249,6 @@ const Shortcuts = ({ className, style }: { className?: string; style?: React.CSS
           <Button
             className="shadow-sm"
             icon={<IconConfetti className="animate-bounce" color="var(--color-error)" size="1.25em" />}
-            shape="round"
             size="large"
             onClick={() => window.open(APP_DOWNLOAD_URL, "_blank")}
           >

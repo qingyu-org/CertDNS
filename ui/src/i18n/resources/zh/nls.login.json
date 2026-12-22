@@ -1,6 +1,10 @@
 {
   "$ns": "login",
 
+  "page": {
+    "subtitle": "登录以管理您的域名与证书"
+  },
+
   "form": {
     "username": {
       "label": "用户名/邮箱",

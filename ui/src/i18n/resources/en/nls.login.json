@@ -1,6 +1,10 @@
 {
   "$ns": "login",
 
+  "page": {
+    "subtitle": "Sign in to manage your domains and certificates"
+  },
+
   "form": {
     "username": {
       "label": "Username",
