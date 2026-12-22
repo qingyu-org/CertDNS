@@ -13,6 +13,9 @@ import (
 //
 // 出参：
 //   - 错误信息。如果填充失败，则返回错误信息。
+//
+// 注意：解码器使用 `json` 标签，并通过 SquashTagOption 将匿名内嵌结构体的
+// `json:",inline"` 标签按 squash 处理，确保 `xmaps.Populate` 能展开内嵌字段。
 func Populate(dict map[string]any, output any) error {
 	config := &mapstructure.DecoderConfig{
 		Metadata:         nil,
