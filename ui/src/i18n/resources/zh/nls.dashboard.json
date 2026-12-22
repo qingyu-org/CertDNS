@@ -2,7 +2,8 @@
   "$ns": "dashboard",
 
   "page": {
-    "heading": "仪表盘"
+    "heading": "仪表盘",
+    "subheading": "查看证书、工作流与域名解析的当前状态。"
   },
 
   "statistics": {

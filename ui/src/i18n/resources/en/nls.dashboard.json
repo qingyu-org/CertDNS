@@ -2,7 +2,8 @@
   "$ns": "dashboard",
 
   "page": {
-    "heading": "Dashboard"
+    "heading": "Dashboard",
+    "subheading": "Review the status of your certificates, workflows and managed domains."
   },
 
   "statistics": {

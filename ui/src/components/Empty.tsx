@@ -28,17 +28,20 @@ const Empty = (props: EmptyProps) => {
       <div className="relative w-full overflow-hidden">
         <div className="relative top-0 left-0 z-1 flex size-full py-4">
           <div className="relative mx-auto w-full max-w-lg">
-            <div className="flex flex-col gap-2 text-center">
+            <div className="flex flex-col gap-3 text-center">
               <Show when={!!icon}>
                 <div className="mx-auto">
-                  <div className="flex size-12 items-center justify-center overflow-hidden rounded-md border text-gray-600 shadow-sm dark:text-gray-200">
+                  <div
+                    className="flex size-14 items-center justify-center overflow-hidden rounded-2xl"
+                    style={{ backgroundColor: themeToken.colorFillTertiary, color: themeToken.colorTextSecondary }}
+                  >
                     {icon}
                   </div>
                 </div>
               </Show>
-              <div className="my-2">
+              <div className="my-1">
                 <Show when={!!title}>
-                  <div className="pb-2 text-xl" style={{ color: themeToken.colorTextLabel }}>
+                  <div className="pb-1.5 text-lg font-medium" style={{ color: themeToken.colorText }}>
                     {title}
                   </div>
                 </Show>

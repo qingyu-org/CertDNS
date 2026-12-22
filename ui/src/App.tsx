@@ -177,6 +177,15 @@ const RootApp = () => {
             ...antdTheme?.components?.Form,
             itemMarginBottom: 28,
           },
+          Menu: {
+            ...antdTheme?.components?.Menu,
+            activeBarBorderWidth: 0,
+            itemBorderRadius: 10,
+            itemHeight: 40,
+            itemMarginBlock: 2,
+            itemMarginInline: 8,
+            subMenuItemBg: "transparent",
+          },
           Table: {
             ...antdTheme?.components?.Table,
             headerBg: "transparent",
