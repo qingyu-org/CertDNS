@@ -2,7 +2,8 @@
   "$ns": "settings",
 
   "page": {
-    "heading": "系统设置"
+    "heading": "系统设置",
+    "subheading": "管理账号安全、界面偏好与系统运行参数。"
   },
 
   "account": {

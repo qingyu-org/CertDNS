@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import { IconDatabaseCog, IconHeartRateMonitor, IconInfoCircle, IconPalette, IconPlugConnected, IconUserShield } from "@tabler/icons-react";
-import { Menu } from "antd";
+import { Card, Menu } from "antd";
 
 const Settings = () => {
   const location = useLocation();
@@ -38,9 +38,10 @@ const Settings = () => {
     <div className="px-6 py-4">
       <div className="container">
         <h1>{t("settings.page.heading")}</h1>
+        <p className="mt-1 text-base text-gray-500 dark:text-gray-400">{t("settings.page.subheading")}</p>
       </div>
 
-      <div className="container">
+      <div className="container mt-4">
         <div className="hidden select-none max-lg:block">
           <Menu
             style={{ background: "transparent", borderInlineEnd: "none" }}
@@ -60,7 +61,7 @@ const Settings = () => {
         </div>
 
         <div className="flex h-full justify-stretch gap-x-4 overflow-hidden">
-          <div className="w-[256px] select-none max-lg:hidden">
+          <div className="w-[224px] shrink-0 select-none max-lg:hidden">
             <Menu
               style={{ background: "transparent", borderInlineEnd: "none" }}
               mode="vertical"
@@ -79,9 +80,9 @@ const Settings = () => {
           </div>
 
           <div className="w-full flex-1">
-            <div className="px-4 max-lg:px-0 max-lg:py-6">
+            <Card className="min-h-full max-lg:mt-4" styles={{ body: { padding: "1.5rem" } }}>
               <Outlet />
-            </div>
+            </Card>
           </div>
         </div>
       </div>

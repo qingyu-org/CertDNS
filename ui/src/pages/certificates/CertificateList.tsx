@@ -101,11 +101,19 @@ const CertificateList = () => {
       sorter: true,
       sortOrder: sorter.columnKey === "validity" ? sorter.order : void 0,
       render: (_, record) => {
-        const total = dayjs(record.validityNotAfter).diff(dayjs(record.validityNotBefore), "d") + 1;
+        const notBefore = dayjs(record.validityNotBefore);
+        const notAfter = dayjs(record.validityNotAfter);
+        const total = notAfter.isValid() && notBefore.isValid() ? notAfter.diff(notBefore, "d") + 1 : void 0;
         const isRevoked = record.isRevoked;
-        const isExpired = dayjs().isAfter(dayjs(record.validityNotAfter));
-        const leftHours = dayjs(record.validityNotAfter).diff(dayjs(), "h");
+        const isExpired = notAfter.isValid() && dayjs().isAfter(notAfter);
+        const leftHours = notAfter.isValid() ? notAfter.diff(dayjs(), "h") : 0;
         const leftDays = Math.round(leftHours / 24);
+        const leftDaysLabel =
+          total != null
+            ? t("certificate.props.validity.left_days", { left: leftDays, total })
+            : t("certificate.props.validity.left_days_simple", { left: leftDays });
+        const lessThanADayLabel =
+          total != null ? t("certificate.props.validity.less_than_a_day", { total }) : t("certificate.props.validity.left_days_simple", { left: 0 });
 
         return (
           <div className="flex max-w-full flex-col gap-1 truncate">
@@ -113,14 +121,12 @@ const CertificateList = () => {
               leftDays >= expiryThreshold ? (
                 <Typography.Text ellipsis type="success">
                   <span className="mr-2 inline-block size-2 rounded-full bg-success leading-2">&nbsp;</span>
-                  {t("certificate.props.validity.left_days", { left: leftDays, total })}
+                  {leftDaysLabel}
                 </Typography.Text>
               ) : (
                 <Typography.Text ellipsis type="warning">
                   <span className="mr-2 inline-block size-2 rounded-full bg-warning leading-2">&nbsp;</span>
-                  {leftDays >= 1
-                    ? t("certificate.props.validity.left_days", { left: leftDays, total })
-                    : t("certificate.props.validity.less_than_a_day", { total })}
+                  {leftDays >= 1 ? leftDaysLabel : lessThanADayLabel}
                 </Typography.Text>
               )
             ) : (
@@ -130,9 +136,11 @@ const CertificateList = () => {
               </Typography.Text>
             )}
 
-            <Typography.Text ellipsis type="secondary">
-              {t("certificate.props.validity.expiration", { date: dayjs(record.validityNotAfter).format("YYYY-MM-DD") })}
-            </Typography.Text>
+            {notAfter.isValid() && (
+              <Typography.Text ellipsis type="secondary">
+                {t("certificate.props.validity.expiration", { date: notAfter.format("YYYY-MM-DD") })}
+              </Typography.Text>
+            )}
           </div>
         );
       },

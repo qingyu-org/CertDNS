@@ -2,7 +2,8 @@
   "$ns": "settings",
 
   "page": {
-    "heading": "Settings"
+    "heading": "Settings",
+    "subheading": "Manage account security, interface preferences and system operation options."
   },
 
   "account": {
