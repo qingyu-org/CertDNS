@@ -27,10 +27,14 @@ type DeployerConfig struct {
 	CertificateName string `json:"certificateName,omitempty"`
 }
 
+type bitifulClient interface {
+	UpdateCertWithContext(ctx context.Context, req *bitifulsdk.UpdateCertRequest) (*bitifulsdk.UpdateCertResponse, error)
+}
+
 type Deployer struct {
 	config    *DeployerConfig
 	logger    *slog.Logger
-	sdkClient *bitifulsdk.Client
+	sdkClient bitifulClient
 }
 
 var _ Provider = (*Deployer)(nil)
@@ -88,8 +92,8 @@ func (d *Deployer) deployToCertificate(ctx context.Context, certPEM, privkeyPEM 
 		CertContent:    lo.ToPtr(certPEM),
 		CertPrivateKey: lo.ToPtr(privkeyPEM),
 	}
-	updateCertResp, err := d.sdkClient.UpdateCertWithContext(ctx, updateCertReq)
-	d.logger.Debug("sdk request 'cert.Update'", slog.Any("request", updateCertReq), slog.Any("response", updateCertResp))
+	_, err := d.sdkClient.UpdateCertWithContext(ctx, updateCertReq)
+	d.logger.Debug("sdk request 'cert.Update'", slog.String("certificateName", certName))
 	if err != nil {
 		return fmt.Errorf("failed to execute sdk request 'cert.Update': %w", err)
 	}

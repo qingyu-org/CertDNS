@@ -101,12 +101,15 @@ const CertificateList = () => {
       sorter: true,
       sortOrder: sorter.columnKey === "validity" ? sorter.order : void 0,
       render: (_, record) => {
-        const notBefore = dayjs(record.validityNotBefore);
-        const notAfter = dayjs(record.validityNotAfter);
-        const total = notAfter.isValid() && notBefore.isValid() ? notAfter.diff(notBefore, "d") + 1 : void 0;
+        const notBeforeValue = typeof record.validityNotBefore === "string" ? record.validityNotBefore.trim() : "";
+        const notAfterValue = typeof record.validityNotAfter === "string" ? record.validityNotAfter.trim() : "";
+        const notBefore = dayjs(notBeforeValue);
+        const notAfter = dayjs(notAfterValue);
+        const hasExpiry = notAfter.isValid();
+        const total = hasExpiry && notBefore.isValid() ? notAfter.diff(notBefore, "d") + 1 : void 0;
         const isRevoked = record.isRevoked;
-        const isExpired = notAfter.isValid() && dayjs().isAfter(notAfter);
-        const leftHours = notAfter.isValid() ? notAfter.diff(dayjs(), "h") : 0;
+        const isExpired = hasExpiry && dayjs().isAfter(notAfter);
+        const leftHours = hasExpiry ? notAfter.diff(dayjs(), "h") : 0;
         const leftDays = Math.round(leftHours / 24);
         const leftDaysLabel =
           total != null
@@ -117,7 +120,14 @@ const CertificateList = () => {
 
         return (
           <div className="flex max-w-full flex-col gap-1 truncate">
-            {!isRevoked && !isExpired ? (
+            {!isRevoked && !hasExpiry ? (
+              <Typography.Text ellipsis type="secondary">
+                <span className="mr-2 inline-block size-2 rounded-full leading-2" style={{ backgroundColor: themeToken.colorTextTertiary }}>
+                  &nbsp;
+                </span>
+                {t("certificate.props.validity.unknown")}
+              </Typography.Text>
+            ) : !isRevoked && !isExpired ? (
               leftDays >= expiryThreshold ? (
                 <Typography.Text ellipsis type="success">
                   <span className="mr-2 inline-block size-2 rounded-full bg-success leading-2">&nbsp;</span>
@@ -136,7 +146,7 @@ const CertificateList = () => {
               </Typography.Text>
             )}
 
-            {notAfter.isValid() && (
+            {hasExpiry && (
               <Typography.Text ellipsis type="secondary">
                 {t("certificate.props.validity.expiration", { date: notAfter.format("YYYY-MM-DD") })}
               </Typography.Text>

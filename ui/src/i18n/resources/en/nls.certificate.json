@@ -97,6 +97,7 @@
       "": "Validity period",
       "left_days": "{{left}} / {{total}} days left",
       "left_days_simple": "{{left}} days left",
+      "unknown": "Expiry unknown",
       "less_than_a_day": "≤1 / {{total}} days left",
       "expired": "Expired",
       "expiration": "Expire on {{date}}",

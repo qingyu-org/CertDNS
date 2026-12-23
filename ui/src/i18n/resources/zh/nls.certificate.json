@@ -97,6 +97,7 @@
       "": "有效期限",
       "left_days": "{{left}} / {{total}} 天",
       "left_days_simple": "剩余 {{left}} 天",
+      "unknown": "到期时间未知",
       "less_than_a_day": "≤1 / {{total}} 天",
       "expired": "已过期",
       "expiration": "{{date}} 过期",
