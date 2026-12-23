@@ -86,31 +86,38 @@ const StatisticCard = ({
     <Card
       className={mergeCls("size-full overflow-hidden", className)}
       style={{
-        background: `linear-gradient(135deg, color-mix(in srgb, ${accentColor} 8%, var(--color-background)) 0%, var(--color-background) 60%)`,
-        borderColor: `color-mix(in srgb, ${accentColor} 18%, var(--color-background))`,
+        background: `linear-gradient(145deg, color-mix(in srgb, ${accentColor} 9%, var(--color-background)) 0%, var(--color-background) 72%)`,
       }}
       styles={{ body: { padding: 0 } }}
       hoverable
       loading={loading}
       onClick={onClick}
     >
-      <div className="relative overflow-hidden p-5 pl-6 max-sm:p-4 max-sm:pl-5">
-        <div aria-hidden="true" className="absolute inset-y-0 left-0 w-1" style={{ backgroundColor: accentColor }}></div>
-        <div className="flex items-center justify-between gap-3 max-sm:gap-2">
+      <div className="relative overflow-hidden p-5 max-sm:p-4">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-12 -right-10 size-32 rounded-full blur-2xl"
+          style={{ backgroundColor: `color-mix(in srgb, ${accentColor} 14%, transparent)` }}
+        />
+        <div className="relative flex items-center justify-between gap-3 max-sm:gap-2">
           <div className="min-w-0">
             <div className="truncate text-sm font-medium max-sm:text-xs" style={{ color: themeToken.colorTextSecondary }}>
               {label}
             </div>
             <div
-              className="mt-1.5 truncate text-3xl font-semibold tracking-tight tabular-nums max-sm:mt-1 max-sm:text-2xl"
+              className="mt-2 truncate text-3xl font-semibold tracking-tight tabular-nums max-sm:mt-1 max-sm:text-2xl"
               style={{ color: themeToken.colorText }}
             >
               {value}
             </div>
           </div>
           <div
-            className="flex size-11 shrink-0 items-center justify-center rounded-xl max-sm:size-9"
-            style={{ backgroundColor: `color-mix(in srgb, ${accentColor} 14%, transparent)`, color: accentColor }}
+            className="flex size-11 shrink-0 items-center justify-center rounded-2xl border shadow-sm max-sm:size-9"
+            style={{
+              backgroundColor: `color-mix(in srgb, ${accentColor} 11%, var(--color-background))`,
+              borderColor: `color-mix(in srgb, ${accentColor} 22%, transparent)`,
+              color: accentColor,
+            }}
           >
             {icon}
           </div>
