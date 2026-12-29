@@ -296,6 +296,39 @@ func (s *DnsService) RunScheduledSyncLocked(ctx context.Context) (synced, failed
 	return synced, failed
 }
 
+// RunScheduledRetry retries only zones whose last failure was caused by a
+// transient provider/network error. It shares the maintenance lock with the
+// full sweep so both jobs never run concurrently.
+func (s *DnsService) RunScheduledRetry(ctx context.Context) (synced, failed int) {
+	if !maintenanceMu.TryLock() {
+		return 0, 0
+	}
+	defer maintenanceMu.Unlock()
+	return s.RunScheduledRetryLocked(ctx)
+}
+
+// RunScheduledRetryLocked retries transient sync failures while the caller
+// already holds maintenanceMu.
+func (s *DnsService) RunScheduledRetryLocked(ctx context.Context) (synced, failed int) {
+	zones, err := s.repo.ListZones(ctx)
+	if err != nil {
+		return 0, 0
+	}
+	actor := Actor{Type: "system", ID: "scheduler", Label: "系统定时任务"}
+	for i := range zones {
+		zone := zones[i]
+		if !shouldAutoRetryZone(&zone) {
+			continue
+		}
+		if _, err := s.syncZoneInternal(ctx, actor, &zone, "schedule"); err != nil {
+			failed++
+			continue
+		}
+		synced++
+	}
+	return synced, failed
+}
+
 var maintenanceMu sync.Mutex
 
 // RunMaintenance executes the daily maintenance pipeline (RDAP refresh, zone sync, reminders).
@@ -326,10 +359,15 @@ func (s *DnsService) InitSchedule(ctx context.Context) error {
 			app.GetLogger().Warn("dns maintenance run failed", "error", err)
 		}
 	})
-	cron.MustAdd("dnsManageZoneSync", "20 */6 * * *", func() {
+	cron.MustAdd("dnsManageZoneSync", "20 * * * *", func() {
 		runCtx, cancel := context.WithTimeout(context.Background(), 20*time.Minute)
 		defer cancel()
 		s.RunScheduledSync(runCtx)
+	})
+	cron.MustAdd("dnsManageZoneRetry", "*/10 * * * *", func() {
+		runCtx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
+		defer cancel()
+		s.RunScheduledRetry(runCtx)
 	})
 	// Populate missing registration dates immediately after startup instead of
 	// waiting for the daily maintenance window.

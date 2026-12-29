@@ -50,11 +50,36 @@ func TestProviderTTLDefaults(t *testing.T) {
 			t.Fatalf("provider %s MinTTL = %d, want %d", key, caps.MinTTL, min)
 		}
 	}
-	if caps, _ := GetProviderCapabilities("cloudflare"); !caps.SupportsAutoTTL {
-		t.Fatal("cloudflare should support auto TTL")
+	if caps, _ := GetProviderCapabilities("cloudflare"); !caps.SupportsAutoTTL || caps.DefaultTTL != 1 {
+		t.Fatalf("cloudflare capabilities = %+v, want SupportsAutoTTL=true DefaultTTL=1", caps)
+	}
+	if caps, _ := GetProviderCapabilities("huaweicloud"); caps.DefaultTTL != 600 || caps.MinTTL != 1 || caps.MaxTTL != 86400 {
+		t.Fatalf("huaweicloud capabilities = %+v, want range 1-86400 with default 600", caps)
 	}
 	if caps, _ := GetProviderCapabilities("tencentcloud"); caps.DefaultTTL != 600 {
 		t.Fatalf("tencentcloud DefaultTTL = %d, want 600", caps.DefaultTTL)
+	}
+}
+
+func TestCloudflareBuildRecordTTLSemantics(t *testing.T) {
+	p := &cloudflareProvider{}
+	zone := RemoteZoneRef{ExternalID: "zone-1", Name: "example.com"}
+
+	manualTTL := 120
+	body := p.buildRecordBody(zone, RecordInput{Name: "www", Type: "A", Value: "1.2.3.4", TTL: &manualTTL, Proxied: boolPtr(false)})
+	if body["ttl"] != 120 || body["proxied"] != false {
+		t.Fatalf("manual DNS-only body = %+v", body)
+	}
+
+	autoTTL := 1
+	body = p.buildRecordBody(zone, RecordInput{Name: "www", Type: "A", Value: "1.2.3.4", TTL: &autoTTL, Proxied: boolPtr(false)})
+	if body["ttl"] != 1 {
+		t.Fatalf("auto TTL body = %+v", body)
+	}
+
+	body = p.buildRecordBody(zone, RecordInput{Name: "www", Type: "A", Value: "1.2.3.4", TTL: &manualTTL, Proxied: boolPtr(true)})
+	if body["ttl"] != 1 || body["proxied"] != true {
+		t.Fatalf("proxied record must force automatic TTL, body = %+v", body)
 	}
 }
 

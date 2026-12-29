@@ -343,7 +343,7 @@ func (h *DnsHandler) syncZone(e *core.RequestEvent) error {
 		return respondError(e, err, reqID)
 	}
 	if len(res.Items) == 1 && !res.Items[0].Success {
-		return respondError(e, &APIError{Status: 502, Key: res.Items[0].ErrorKey, Message: res.Items[0].Message}, reqID)
+		return respondError(e, &APIError{Status: 502, Key: res.Items[0].ErrorKey, Message: res.Items[0].Message, Retryable: res.Items[0].Retryable}, reqID)
 	}
 	return respondOK(e, res)
 }

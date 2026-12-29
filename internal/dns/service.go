@@ -35,6 +35,9 @@ type DnsService struct {
 	sendNotify            func(ctx context.Context, req *notify.SendNotificationRequest) error
 	syncLocks             sync.Map // zoneId -> *sync.Mutex
 	rdapRefreshMu         sync.Mutex
+	retryAttempts         int
+	retryBaseDelay        time.Duration
+	retrySleep            func(context.Context, time.Duration) error
 }
 
 // NewDnsService creates a DNS management service backed by SQLite.
@@ -155,6 +158,7 @@ func (s *DnsService) enrichZone(z *DnsZone, accesses map[string]*domain.Access) 
 		return
 	}
 	z.ProviderName = providerDisplayName(z.ProviderKey)
+	z.State = effectiveZoneSyncState(z.State, z.LastErrorKey)
 	z.ExpiryState = ExpiryUnknown
 	if access, ok := accesses[z.AccessID]; ok {
 		z.AccessName = access.Name
@@ -550,13 +554,13 @@ func (s *DnsService) SyncZones(ctx context.Context, actor Actor, zoneIDs []strin
 		if err != nil {
 			apiErr := toAPIError(err)
 			result.Failed++
-			result.Items = append(result.Items, ZoneBatchItemResult{ZoneID: id, ErrorKey: apiErr.Key, Message: apiErr.Message})
+			result.Items = append(result.Items, ZoneBatchItemResult{ZoneID: id, ErrorKey: apiErr.Key, Message: apiErr.Message, Retryable: apiErr.Retryable})
 			continue
 		}
 		if _, err := s.syncZoneInternal(ctx, actor, zone, "web"); err != nil {
 			apiErr := toAPIError(err)
 			result.Failed++
-			result.Items = append(result.Items, ZoneBatchItemResult{ZoneID: zone.ID, Name: zone.Name, ErrorKey: apiErr.Key, Message: apiErr.Message})
+			result.Items = append(result.Items, ZoneBatchItemResult{ZoneID: zone.ID, Name: zone.Name, ErrorKey: apiErr.Key, Message: apiErr.Message, Retryable: apiErr.Retryable})
 			continue
 		}
 		result.Succeeded++
@@ -601,7 +605,7 @@ func (s *DnsService) syncAfterMutation(ctx context.Context, actor Actor, zone *D
 		if apiErr == nil {
 			apiErr = &APIError{Key: "DNS_INTERNAL_ERROR", Message: "服务器内部错误"}
 		}
-		return &SyncWarning{Key: apiErr.Key, Message: apiErr.Message}
+		return &SyncWarning{Key: apiErr.Key, Message: apiErr.Message, Retryable: isTransientSyncError(err)}
 	}
 	return nil
 }
@@ -613,10 +617,17 @@ func (s *DnsService) syncZoneLocked(ctx context.Context, actor Actor, zone *DnsZ
 	now := s.now()
 	fail := func(err error) (*DnsZone, error) {
 		apiErr := toAPIError(err)
-		_ = s.repo.UpdateZoneSyncFailure(ctx, zone.ID, apiErr.Key, now)
-		s.recordAudit(ctx, &actor, DnsAuditLog{
+		state := syncFailureState(err)
+		persistCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+		defer cancel()
+		_ = s.repo.UpdateZoneSyncFailure(persistCtx, zone.ID, state, apiErr.Key, now)
+		detail := ""
+		if state == "sync_warning" {
+			detail = "临时错误，系统将自动重试"
+		}
+		s.recordAudit(persistCtx, &actor, DnsAuditLog{
 			Action: "zone.sync", AccountID: zone.AccessID, ZoneID: zone.ID, ZoneName: zone.Name,
-			Source: source, Result: "failure", ErrorKey: apiErr.Key, ErrorMessage: apiErr.Message,
+			Source: source, Result: "failure", ErrorKey: apiErr.Key, ErrorMessage: apiErr.Message, Detail: detail,
 		})
 		return nil, err
 	}
@@ -627,12 +638,7 @@ func (s *DnsService) syncZoneLocked(ctx context.Context, actor Actor, zone *DnsZ
 		}
 		return fail(NotFound("授权账户不存在或已删除"))
 	}
-	provider, caps, err := s.providerFor(access)
-	if err != nil {
-		return fail(err)
-	}
-	ref := RemoteZoneRef{ExternalID: zone.ExternalID, Name: zone.Name}
-	remotes, err := provider.ListRecords(ctx, ref)
+	remotes, caps, err := s.listZoneRecordsWithRetry(ctx, access, zone)
 	if err != nil {
 		return fail(err)
 	}
@@ -770,8 +776,14 @@ func (s *DnsService) ListZones(ctx context.Context, filter ZoneListFilter) (*Pag
 		if filter.ProviderKey != "" && z.ProviderKey != filter.ProviderKey {
 			continue
 		}
-		if filter.State != "" && z.State != filter.State {
-			continue
+		if filter.State != "" {
+			if filter.State == "sync_issue" {
+				if z.State != "sync_error" && z.State != "sync_warning" {
+					continue
+				}
+			} else if z.State != filter.State {
+				continue
+			}
 		}
 		if filter.Expiry != "" && z.ExpiryState != filter.Expiry {
 			continue
@@ -1068,8 +1080,11 @@ func (s *DnsService) Summary(ctx context.Context) (*DnsSummary, error) {
 		summary.ManagedZones++
 		summary.TotalRecords += z.RecordCount
 		accounts[z.AccessID] = true
-		if z.State == "sync_error" {
+		state := effectiveZoneSyncState(z.State, z.LastErrorKey)
+		if state == "sync_error" {
 			summary.SyncErrors++
+		} else if state == "sync_warning" {
+			summary.SyncWarnings++
 		}
 		switch z.ExpiryState {
 		case ExpiryExpired:

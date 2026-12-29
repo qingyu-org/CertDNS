@@ -14,6 +14,10 @@ func TestRunScheduledSyncSkipsWhileMaintenanceLockHeld(t *testing.T) {
 	if synced != 0 || failed != 0 {
 		t.Fatalf("expected scheduled sync to be skipped, got synced=%d failed=%d", synced, failed)
 	}
+	retried, retryFailed := s.RunScheduledRetry(context.Background())
+	if retried != 0 || retryFailed != 0 {
+		t.Fatalf("expected scheduled retry to be skipped, got synced=%d failed=%d", retried, retryFailed)
+	}
 }
 
 func TestHuaweiRegionPrefersConfig(t *testing.T) {

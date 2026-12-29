@@ -5,7 +5,7 @@ import { Alert, App, Button, Card, Col, DatePicker, Descriptions, Flex, Form, In
 import dayjs, { type Dayjs } from "dayjs";
 
 import { refreshZoneRDAP, updateZone } from "@/api/dns";
-import { daysRemainingText, dnsErrorMessage, expiryStateLabelKey, formatDateTime } from "@/components/dns/utils";
+import { daysRemainingText, dnsErrorMessage, expiryStateLabelKey, formatDateTime, zoneSyncColor } from "@/components/dns/utils";
 import ZoneExpiryTag from "@/components/dns/ZoneExpiryTag";
 import Tips from "@/components/Tips";
 import { DNS_REGISTRATION_SOURCE_LABEL_KEYS, type DnsZone } from "@/domain/dns";
@@ -205,11 +205,15 @@ const DnsZoneInfoTab = ({ zone, onUpdated }: DnsZoneInfoTabProps) => {
               <Typography.Text className="font-mono">{zone.externalId}</Typography.Text>
             </Descriptions.Item>
             <Descriptions.Item label={t("dns.info.state")}>
-              <Tag variant="filled" color={zone.state === "sync_error" ? "error" : "success"}>
-                {zone.state === "sync_error" ? t("dns.status.sync_error") : t("dns.status.active")}
+              <Tag variant="filled" color={zoneSyncColor(zone.state)}>
+                {zone.state === "sync_warning"
+                  ? t("dns.status.sync_warning")
+                  : zone.state === "sync_error"
+                    ? t("dns.status.sync_error")
+                    : t("dns.status.active")}
               </Tag>
-              {zone.state === "sync_error" && zone.lastErrorKey && (
-                <Typography.Text className="ml-1" type="danger">
+              {zone.state !== "active" && zone.lastErrorKey && (
+                <Typography.Text className="ml-1" type={zone.state === "sync_warning" ? "warning" : "danger"}>
                   {zone.lastErrorKey}
                 </Typography.Text>
               )}
@@ -245,23 +249,17 @@ const DnsZoneInfoTab = ({ zone, onUpdated }: DnsZoneInfoTabProps) => {
               }}
               preserve={false}
             >
-              <Row gutter={[16, 0]}>
-                <Col xs={24} sm={8}>
-                  <Form.Item label={t("dns.info.reminder_enabled")} name="reminderEnabled" valuePropName="checked">
-                    <Switch />
-                  </Form.Item>
-                </Col>
-                <Col xs={24} sm={16}>
-                  <Form.Item
-                    extra={t("dns.info.reminder_days_help")}
-                    label={t("dns.info.reminder_days")}
-                    name="reminderDays"
-                    rules={[{ required: true, message: t("dns.settings.thresholds_invalid") }]}
-                  >
-                    <InputNumber className="w-full" max={3650} min={0} precision={0} />
-                  </Form.Item>
-                </Col>
-              </Row>
+              <Form.Item label={t("dns.info.reminder_enabled")} name="reminderEnabled" valuePropName="checked">
+                <Switch />
+              </Form.Item>
+              <Form.Item
+                extra={t("dns.info.reminder_days_help")}
+                label={t("dns.info.reminder_days")}
+                name="reminderDays"
+                rules={[{ required: true, message: t("dns.settings.thresholds_invalid") }]}
+              >
+                <InputNumber className="w-full" max={3650} min={0} precision={0} />
+              </Form.Item>
               <Form.Item label={t("dns.info.remark")} name="remark">
                 <Input.TextArea autoSize={{ minRows: 2, maxRows: 4 }} maxLength={255} placeholder={t("dns.info.remark_placeholder")} showCount />
               </Form.Item>

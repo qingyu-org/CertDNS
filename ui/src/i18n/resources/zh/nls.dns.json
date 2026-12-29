@@ -36,6 +36,7 @@
     "expired": "已过期",
     "unknown": "到期未知",
     "sync_errors": "同步异常",
+    "sync_issues": "同步提醒",
     "accounts": "授权账户"
   },
   "filter": {
@@ -45,7 +46,9 @@
     "all_states": "全部状态",
     "all_expiry": "全部到期状态",
     "state_active": "正常",
+    "state_sync_warning": "同步警告",
     "state_sync_error": "同步异常",
+    "state_sync_issue": "同步异常/警告",
     "reset": "重置筛选"
   },
   "action": {
@@ -62,6 +65,7 @@
     "settings": "提醒设置",
     "run_maintenance": "立即执行维护",
     "back_to_list": "返回域名列表",
+    "retry_sync": "重试同步",
     "view_workflow": "查看工作流",
     "create_workflow": "新建证书工作流"
   },
@@ -98,12 +102,16 @@
   "sync": {
     "never": "尚未同步",
     "ok": "已同步",
+    "warning": "同步警告",
+    "warning_with_key": "同步暂时失败（{{key}}）",
+    "warning_detail": "网络波动导致本次同步未完成，系统会自动重试；当前仍显示上一次成功的快照。",
     "error": "同步异常",
     "error_with_key": "同步异常（{{key}}）",
     "snapshot_version": "快照版本 #{{version}}"
   },
   "status": {
     "active": "正常",
+    "sync_warning": "同步警告",
     "sync_error": "同步异常"
   },
   "batch": {
@@ -183,17 +191,21 @@
     "ttl_title": "批量修改 TTL",
     "ttl_label": "新的 TTL（秒）",
     "ttl_hint": "TTL 将被写入选中的 {{num}} 条可编辑记录",
-    "ttl_auto_hint": "该服务商支持 TTL=1 表示自动",
+    "ttl_proxied_hint": "其中 {{num}} 条已代理记录会保持自动 TTL，所选值将应用于其余 {{rest}} 条记录。",
+    "ttl_proxied_all_hint": "所选记录均已代理，Cloudflare 会将其 TTL 固定为自动（API 值 1）。",
+    "ttl_auto_hint": "自动 TTL 对应服务商 API 的 TTL=1，并非 1 秒 TTL",
     "ttl_required": "请输入有效的 TTL",
     "conflict": "记录已在别处被修改，列表已为您刷新，请重试。",
     "sync_first": "已刷新域名解析快照",
     "action_failed": "操作失败",
-    "sync_pending": "远端变更已生效，但本地快照同步失败（{{message}}）。请稍后点击「同步」刷新列表。"
+    "sync_pending": "远端变更已生效，但本地快照同步失败（{{message}}）。系统会自动重试，也可以稍后点击「同步」刷新列表。",
+    "sync_pending_manual": "远端变更已生效，但本地快照同步失败（{{message}}）。请稍后点击「同步」刷新列表。"
   },
   "form": {
     "create_title": "添加解析记录",
     "edit_title": "编辑解析记录",
     "type": "记录类型",
+    "type_help": "不同记录类型对应不同的记录值格式。",
     "name": "主机记录",
     "name_placeholder": "例如 www、@、*",
     "name_help": "主机记录支持 @（根域名）、*（通配符）或多级子域名。",
@@ -208,7 +220,13 @@
     "line": "解析线路",
     "ttl": "TTL（秒）",
     "ttl_help": "允许范围 {{min}}-{{max}} 秒",
-    "ttl_help_auto": "允许范围 {{min}}-{{max}} 秒；1 表示自动 TTL",
+    "ttl_help_auto": "自动模式对应服务商 API 的 TTL=1；手动设置范围为 {{min}}-{{max}} 秒，无法设置为 1 秒。",
+    "ttl_auto": "自动 TTL",
+    "ttl_custom": "自定义",
+    "ttl_auto_value": "由服务商自动管理",
+    "ttl_proxied_auto": "开启代理时 TTL 固定为自动。",
+    "ttl_required": "请输入 TTL",
+    "ttl_range_invalid": "请输入 {{min}}-{{max}} 秒之间的整数",
     "priority": "优先级",
     "weight": "权重",
     "port": "端口",

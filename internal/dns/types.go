@@ -146,7 +146,7 @@ type DnsZone struct {
 	ProviderName    string           `json:"providerName"`
 	ExternalID      string           `json:"externalId"`
 	Name            string           `json:"name"`
-	State           string           `json:"state"` // active | sync_error
+	State           string           `json:"state"` // active | sync_warning | sync_error
 	RecordCount     int              `json:"recordCount"`
 	SnapshotVersion int              `json:"snapshotVersion"`
 	LastSyncAt      *time.Time       `json:"lastSyncAt"`
@@ -195,8 +195,9 @@ type DnsRecord struct {
 // SyncWarning reports that a remote mutation succeeded but the local snapshot
 // could not be refreshed afterwards.
 type SyncWarning struct {
-	Key     string `json:"key"`
-	Message string `json:"message"`
+	Key       string `json:"key"`
+	Message   string `json:"message"`
+	Retryable bool   `json:"retryable,omitempty"`
 }
 
 // DnsAuditLog is an append-only operation log entry.
@@ -239,6 +240,7 @@ type DnsSummary struct {
 	Within30Days  int `json:"within30Days"`
 	ExpiryUnknown int `json:"expiryUnknown"`
 	SyncErrors    int `json:"syncErrors"`
+	SyncWarnings  int `json:"syncWarnings"`
 	Accounts      int `json:"accounts"`
 }
 

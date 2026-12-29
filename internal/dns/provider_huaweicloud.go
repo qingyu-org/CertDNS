@@ -34,7 +34,7 @@ func init() {
 		SupportsAutoTTL:      false,
 		MinTTL:               1,
 		MaxTTL:               86400,
-		DefaultTTL:           300,
+		DefaultTTL:           600,
 		SupportsNativeToggle: true,
 		SupportsProxied:      false,
 		SupportsLine:         true,
@@ -283,7 +283,7 @@ func (p *huaweiCloudProvider) ListRecords(ctx context.Context, zone RemoteZoneRe
 					Weight:     intOrNil(hwI32(rs.Weight)),
 				}
 				if rec.TTL <= 0 {
-					rec.TTL = 300
+					rec.TTL = 600
 				}
 				if rs.Default != nil && *rs.Default {
 					rec.ReadOnly = true
@@ -422,7 +422,7 @@ func (p *huaweiCloudProvider) CreateRecord(ctx context.Context, zone RemoteZoneR
 	if err := checkContext(ctx); err != nil {
 		return nil, err
 	}
-	ttl := int32(300)
+	ttl := int32(600)
 	if input.TTL != nil {
 		ttl = int32(*input.TTL)
 	}
@@ -506,7 +506,7 @@ func (p *huaweiCloudProvider) UpdateRecord(ctx context.Context, zone RemoteZoneR
 	} else {
 		newValues = append(newValues, huaweiEncodeValue(input))
 	}
-	ttl := int32(300)
+	ttl := int32(600)
 	if input.TTL != nil {
 		ttl = int32(*input.TTL)
 	}

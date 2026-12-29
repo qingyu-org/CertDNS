@@ -4,7 +4,9 @@ import { App, Col, Form, Input, InputNumber, Row, Select, Switch } from "antd";
 
 import { DnsApiError, createRecord, updateRecord } from "@/api/dns";
 import LineSelect from "@/components/dns/LineSelect";
-import { resolveLineName } from "@/components/dns/utils";
+import { defaultRecordTtl, ttlBounds } from "@/components/dns/ttl";
+import TtlInput from "@/components/dns/TtlInput";
+import { resolveLineName, syncWarningMessage } from "@/components/dns/utils";
 import ModalForm from "@/components/ModalForm";
 import { type DnsLine, type DnsProviderCapabilities, type DnsRecord, type DnsRecordInput, type DnsZone } from "@/domain/dns";
 import { unwrapErrMsg } from "@/utils/error";
@@ -39,6 +41,7 @@ const RecordFormModal = ({ open, zone, capabilities, lines, linesLoading, record
 
   const [formInst] = Form.useForm<RecordFormValues>();
   const fieldType = Form.useWatch<string>("type", { form: formInst }) || record?.type || "";
+  const proxiedValue = Form.useWatch<boolean>("proxied", { form: formInst });
   const isEdit = !!record;
   const isTxtLike = fieldType === "TXT" || fieldType === "CAA" || fieldType === "SRV";
   const lineOptions = useMemo(() => {
@@ -51,8 +54,10 @@ const RecordFormModal = ({ open, zone, capabilities, lines, linesLoading, record
   const showPort = fieldType === "SRV" && capabilities.supportsPort;
   const showProxied = capabilities.supportsProxied && capabilities.proxyTypes?.includes(fieldType);
   const showRemark = capabilities.supportsRemark;
-  const minTtl = capabilities.supportsAutoTtl ? 1 : Math.max(1, capabilities.minTtl || 1);
-  const maxTtl = Math.max(minTtl, capabilities.maxTtl || 86400);
+  const { min: minTtl, max: maxTtl } = ttlBounds(capabilities);
+  const lockedAuto = !!capabilities.supportsAutoTtl && showProxied && !!proxiedValue;
+  const numericFieldCount = [showPriority, showWeight, showPort].filter(Boolean).length;
+  const numericColSpan = numericFieldCount >= 3 ? 8 : numericFieldCount === 2 ? 12 : 24;
 
   useEffect(() => {
     if (!open) return;
@@ -64,14 +69,21 @@ const RecordFormModal = ({ open, zone, capabilities, lines, linesLoading, record
       name: record?.name ?? "@",
       value: record?.value ?? "",
       lineId: record?.lineId || capabilities.defaultLineId || lineOptions[0]?.id || "default",
-      ttl: record?.ttl ?? Math.min(Math.max(capabilities.defaultTtl || 600, minTtl), maxTtl),
+      ttl: record?.ttl ?? defaultRecordTtl(capabilities),
       priority: record?.priority ?? (initialType === "MX" ? 10 : initialType === "SRV" ? 0 : undefined),
       weight: record?.weight ?? (initialType === "SRV" ? 0 : undefined),
       port: record?.port ?? undefined,
       proxied: record?.proxied ?? false,
       remark: capabilities.supportsRemark ? (record?.remark ?? "") : undefined,
     });
-  }, [open, record, capabilities, lineOptions, minTtl, maxTtl, formInst]);
+  }, [open, record, capabilities, lineOptions, formInst]);
+
+  useEffect(() => {
+    if (!open || !lockedAuto) return;
+    if (formInst.getFieldValue("ttl") !== 1) {
+      formInst.setFieldValue("ttl", 1);
+    }
+  }, [open, lockedAuto, formInst]);
 
   const valuePlaceholder = (() => {
     switch (fieldType) {
@@ -99,7 +111,7 @@ const RecordFormModal = ({ open, zone, capabilities, lines, linesLoading, record
       type: fieldType,
       name: values.name,
       value: values.value,
-      ttl: values.ttl,
+      ttl: lockedAuto ? 1 : values.ttl,
     };
     if (showLine && values.lineId) {
       payload.lineId = values.lineId;
@@ -134,7 +146,7 @@ const RecordFormModal = ({ open, zone, capabilities, lines, linesLoading, record
         syncWarning = created.syncWarning;
       }
       if (syncWarning) {
-        message.warning(t("dns.records.sync_pending", { message: syncWarning.message }));
+        message.warning(syncWarningMessage(t, syncWarning));
       } else {
         message.success(t("dns.form.submitted"));
       }
@@ -163,9 +175,17 @@ const RecordFormModal = ({ open, zone, capabilities, lines, linesLoading, record
     label: v,
   }));
 
+  const ttlExtra =
+    capabilities.supportsAutoTtl && !lockedAuto
+      ? t("dns.form.ttl_help_auto", { min: minTtl, max: maxTtl })
+      : lockedAuto
+        ? t("dns.form.ttl_proxied_auto")
+        : t("dns.form.ttl_help", { min: minTtl, max: maxTtl });
+
   return (
     <ModalForm<RecordFormValues>
       form={formInst}
+      layout="vertical"
       modalProps={{ destroyOnHidden: true, mask: { closable: false } }}
       okText={t("dns.form.submit")}
       open={open}
@@ -179,32 +199,27 @@ const RecordFormModal = ({ open, zone, capabilities, lines, linesLoading, record
         onOpenChange(next);
       }}
     >
-      <Row gutter={[16, 0]}>
-        <Col span={8} xs={24} sm={8}>
-          <Form.Item
-            label={t("dns.form.type")}
-            name="type"
-            rules={[{ required: true, message: t("dns.form.type_required") }]}
-            extra={isEdit ? t("dns.form.type_locked") : undefined}
-          >
-            <Select disabled={isEdit} options={typeOptions} />
-          </Form.Item>
-        </Col>
-        <Col span={16} xs={24} sm={16}>
-          <Form.Item
-            label={t("dns.form.name")}
-            name="name"
-            rules={[{ required: true, whitespace: true, message: t("dns.form.name_required") }]}
-            extra={t("dns.form.name_help")}
-          >
-            <Input allowClear placeholder={t("dns.form.name_placeholder")} />
-          </Form.Item>
-        </Col>
-      </Row>
+      <Form.Item
+        extra={isEdit ? t("dns.form.type_locked") : t("dns.form.type_help")}
+        label={t("dns.form.type")}
+        name="type"
+        rules={[{ required: true, message: t("dns.form.type_required") }]}
+      >
+        <Select className="w-full" disabled={isEdit} options={typeOptions} />
+      </Form.Item>
+
+      <Form.Item
+        extra={t("dns.form.name_help")}
+        label={t("dns.form.name")}
+        name="name"
+        rules={[{ required: true, whitespace: true, message: t("dns.form.name_required") }]}
+      >
+        <Input allowClear placeholder={t("dns.form.name_placeholder")} />
+      </Form.Item>
 
       {showLine && (
         <Form.Item label={t("dns.form.line")} name="lineId">
-          <LineSelect lines={lineOptions} loading={linesLoading} />
+          <LineSelect className="w-full" lines={lineOptions} loading={linesLoading} />
         </Form.Item>
       )}
 
@@ -216,52 +231,52 @@ const RecordFormModal = ({ open, zone, capabilities, lines, linesLoading, record
         )}
       </Form.Item>
 
-      <Row gutter={[16, 0]}>
-        {showPriority && (
-          <Col span={8} xs={24} sm={8}>
-            <Form.Item label={t("dns.form.priority")} name="priority" rules={[{ required: true, message: t("dns.form.srv_fields_required") }]}>
-              <InputNumber className="w-full" max={65535} min={0} precision={0} placeholder="0-65535" />
-            </Form.Item>
-          </Col>
-        )}
-        {showWeight && (
-          <Col span={8} xs={24} sm={8}>
-            <Form.Item label={t("dns.form.weight")} name="weight" rules={[{ required: true, message: t("dns.form.srv_fields_required") }]}>
-              <InputNumber className="w-full" max={65535} min={0} precision={0} placeholder="0-65535" />
-            </Form.Item>
-          </Col>
-        )}
-        {showPort && (
-          <Col span={8} xs={24} sm={8}>
-            <Form.Item label={t("dns.form.port")} name="port" rules={[{ required: true, message: t("dns.form.srv_fields_required") }]}>
-              <InputNumber className="w-full" max={65535} min={1} precision={0} placeholder="1-65535" />
-            </Form.Item>
-          </Col>
-        )}
-        <Col span={showPriority || showWeight || showPort ? 12 : 24} xs={24} sm={showPriority || showWeight || showPort ? 12 : 24}>
-          <Form.Item
-            label={t("dns.form.ttl")}
-            name="ttl"
-            rules={[
-              { required: true, message: t("dns.form.ttl_help", { min: minTtl, max: maxTtl }) },
-              {
-                validator: async (_, value) => {
-                  if (value === undefined || value === null || value === "") return;
-                  const num = Number(value);
-                  if (!Number.isInteger(num) || num < minTtl || num > maxTtl) {
-                    throw new Error(t("dns.form.ttl_help", { min: minTtl, max: maxTtl }));
-                  }
-                },
-              },
-            ]}
-            extra={
-              capabilities.supportsAutoTtl ? t("dns.form.ttl_help_auto", { min: minTtl, max: maxTtl }) : t("dns.form.ttl_help", { min: minTtl, max: maxTtl })
-            }
-          >
-            <InputNumber className="w-full" max={maxTtl} min={minTtl} precision={0} />
-          </Form.Item>
-        </Col>
-      </Row>
+      {numericFieldCount > 0 && (
+        <Row gutter={16}>
+          {showPriority && (
+            <Col span={numericColSpan} xs={24}>
+              <Form.Item label={t("dns.form.priority")} name="priority" rules={[{ required: true, message: t("dns.form.srv_fields_required") }]}>
+                <InputNumber className="w-full" max={65535} min={0} precision={0} placeholder="0-65535" />
+              </Form.Item>
+            </Col>
+          )}
+          {showWeight && (
+            <Col span={numericColSpan} xs={24}>
+              <Form.Item label={t("dns.form.weight")} name="weight" rules={[{ required: true, message: t("dns.form.srv_fields_required") }]}>
+                <InputNumber className="w-full" max={65535} min={0} precision={0} placeholder="0-65535" />
+              </Form.Item>
+            </Col>
+          )}
+          {showPort && (
+            <Col span={numericColSpan} xs={24}>
+              <Form.Item label={t("dns.form.port")} name="port" rules={[{ required: true, message: t("dns.form.srv_fields_required") }]}>
+                <InputNumber className="w-full" max={65535} min={1} precision={0} placeholder="1-65535" />
+              </Form.Item>
+            </Col>
+          )}
+        </Row>
+      )}
+
+      <Form.Item
+        extra={ttlExtra}
+        label={t("dns.form.ttl")}
+        name="ttl"
+        rules={[
+          { required: true, message: t("dns.form.ttl_required") },
+          {
+            validator: async (_, value) => {
+              if (value === undefined || value === null || value === "") return;
+              const num = Number(value);
+              if (capabilities.supportsAutoTtl && num === 1) return;
+              if (!Number.isInteger(num) || num < minTtl || num > maxTtl) {
+                throw new Error(t("dns.form.ttl_range_invalid", { min: minTtl, max: maxTtl }));
+              }
+            },
+          },
+        ]}
+      >
+        <TtlInput capabilities={capabilities} lockedAuto={lockedAuto} />
+      </Form.Item>
 
       {showProxied && (
         <Form.Item extra={t("dns.form.proxied_help")} label={t("dns.form.proxied")} name="proxied" valuePropName="checked">

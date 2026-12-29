@@ -23,11 +23,12 @@ type ManageZonesRequest struct {
 
 // ZoneBatchItemResult reports the outcome of one zone in a batch operation.
 type ZoneBatchItemResult struct {
-	ZoneID   string `json:"zoneId"`
-	Name     string `json:"name"`
-	Success  bool   `json:"success"`
-	ErrorKey string `json:"errorKey,omitempty"`
-	Message  string `json:"message,omitempty"`
+	ZoneID    string `json:"zoneId"`
+	Name      string `json:"name"`
+	Success   bool   `json:"success"`
+	ErrorKey  string `json:"errorKey,omitempty"`
+	Message   string `json:"message,omitempty"`
+	Retryable bool   `json:"retryable,omitempty"`
 }
 
 // ZoneBatchResult is returned by manage, unmanage and batch sync operations.

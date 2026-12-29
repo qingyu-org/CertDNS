@@ -637,10 +637,13 @@ func (r *DnsRepository) ReplaceZoneSnapshot(ctx context.Context, zoneID string, 
 	})
 }
 
-// UpdateZoneSyncFailure marks a zone as having a failed sync without discarding the last good snapshot.
-func (r *DnsRepository) UpdateZoneSyncFailure(ctx context.Context, zoneID, errKey string, at time.Time) error {
-	_, err := r.builder().NewQuery(`UPDATE qdns_zone SET state = 'sync_error', last_error_key = {:errKey}, updated_at = {:at} WHERE id = {:id}`).
-		Bind(dbx.Params{"id": zoneID, "errKey": errKey, "at": dbFormatTime(at)}).WithContext(ctx).Execute()
+// UpdateZoneSyncFailure marks a zone as having a failed or delayed sync without discarding the last good snapshot.
+func (r *DnsRepository) UpdateZoneSyncFailure(ctx context.Context, zoneID, state, errKey string, at time.Time) error {
+	if state != "sync_error" && state != "sync_warning" {
+		state = "sync_error"
+	}
+	_, err := r.builder().NewQuery(`UPDATE qdns_zone SET state = {:state}, last_error_key = {:errKey}, updated_at = {:at} WHERE id = {:id}`).
+		Bind(dbx.Params{"id": zoneID, "state": state, "errKey": errKey, "at": dbFormatTime(at)}).WithContext(ctx).Execute()
 	return err
 }
 

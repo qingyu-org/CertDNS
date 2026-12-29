@@ -107,6 +107,7 @@ const CertificateDownloadModal = ({ afterClose, data, trigger, ...props }: Certi
             <div className="w-1/2 not-md:w-full">
               <Form.Item name="pfxEncoder" label={t("certificate.action.download.modal.form.pfx_encoder.label")}>
                 <Select
+                  className="w-full"
                   options={["LegacyRC2", "LegacyDES", "Modern2023", "Modern2026"].map((s) => ({
                     label: t(`certificate.action.download.modal.form.pfx_encoder.option.${s.toLowerCase()}.label`),
                     value: s,
@@ -137,7 +138,7 @@ const CertificateDownloadModal = ({ afterClose, data, trigger, ...props }: Certi
             </div>
           </div>
           <div className="flex gap-x-4 not-md:flex-wrap">
-            <div className="w-1/2 not-md:w-full">
+            <div className="w-full">
               <Form.Item name="jksStorepass" label={t("certificate.action.download.modal.form.jks_storepass.label")}>
                 <Input placeholder={t("certificate.action.download.modal.form.jks_storepass.placeholder")} />
               </Form.Item>

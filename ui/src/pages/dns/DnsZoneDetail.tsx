@@ -15,8 +15,8 @@ import {
 } from "@tabler/icons-react";
 import { Alert, App, Avatar, Button, Card, Dropdown, Flex, Skeleton, Space, Tabs, Tag, Typography, theme } from "antd";
 
-import { getZone, getZoneCapabilities, refreshZoneRDAP, syncZone, unmanageZones } from "@/api/dns";
-import { dnsErrorMessage, formatDateTime } from "@/components/dns/utils";
+import { DnsApiError, getZone, getZoneCapabilities, refreshZoneRDAP, syncZone, unmanageZones } from "@/api/dns";
+import { dnsErrorMessage, formatDateTime, zoneSyncColor, zoneSyncErrorTextKey } from "@/components/dns/utils";
 import ZoneExpiryTag from "@/components/dns/ZoneExpiryTag";
 import Empty from "@/components/Empty";
 import { type DnsLine, type DnsProviderCapabilities, type DnsZone } from "@/domain/dns";
@@ -114,7 +114,11 @@ const DnsZoneDetail = () => {
       await loadZone(true);
       refreshSidebar();
     } catch (err) {
-      notification.error({ title: t("common.text.request_error"), description: unwrapErrMsg(err) });
+      if (err instanceof DnsApiError && err.retryable) {
+        notification.warning({ title: t("dns.sync.warning"), description: unwrapErrMsg(err) });
+      } else {
+        notification.error({ title: t("common.text.request_error"), description: unwrapErrMsg(err) });
+      }
       await loadZone(true);
     } finally {
       setSyncing(false);
@@ -302,9 +306,9 @@ const DnsZoneDetail = () => {
                     {zone.name}
                   </Typography.Title>
                   <ZoneExpiryTag zone={zone} />
-                  {zone.state === "sync_error" && (
-                    <Tag className={zone.lastErrorKey ? "m-0 max-sm:hidden" : "m-0"} variant="filled" color="error">
-                      {t("dns.status.sync_error")}
+                  {zone.state !== "active" && (
+                    <Tag className={zone.lastErrorKey ? "m-0 max-sm:hidden" : "m-0"} color={zoneSyncColor(zone.state)} variant="filled">
+                      {t(zone.state === "sync_warning" ? "dns.status.sync_warning" : "dns.status.sync_error")}
                     </Tag>
                   )}
                 </Flex>
@@ -363,12 +367,18 @@ const DnsZoneDetail = () => {
             </Flex>
           </Flex>
 
-          {zone.state === "sync_error" && zone.lastErrorKey && (
+          {zone.state !== "active" && zone.lastErrorKey && (
             <Alert
+              action={
+                <Button loading={syncing} size="small" onClick={handleSync}>
+                  {t("dns.action.retry_sync")}
+                </Button>
+              }
               className="mt-3"
+              description={zone.state === "sync_warning" ? t("dns.sync.warning_detail") : undefined}
               showIcon
-              title={<span className="text-[13px]/5 font-medium wrap-break-word">{t("dns.sync.error_with_key", { key: zone.lastErrorKey })}</span>}
-              type="error"
+              title={<span className="text-[13px]/5 font-medium wrap-break-word">{t(zoneSyncErrorTextKey(zone.state), { key: zone.lastErrorKey })}</span>}
+              type={zone.state === "sync_error" ? "error" : "warning"}
             />
           )}
         </Card>

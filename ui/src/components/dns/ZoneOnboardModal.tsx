@@ -294,7 +294,7 @@ const ZoneOnboardModal = ({ open, initialAccessId, onOpenChange, onManaged }: Zo
             <Flex align="center" gap={8} justify="space-between" wrap>
               <Input.Search
                 allowClear
-                className="max-w-72"
+                className="w-full sm:max-w-72"
                 placeholder={t("dns.onboard.search_placeholder")}
                 value={keyword}
                 onChange={(e) => setKeyword(e.target.value)}

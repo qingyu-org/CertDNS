@@ -186,6 +186,7 @@ const DnsSettingsModal = ({ open, onOpenChange, onSaved, onMaintenanceFinished }
             rules={[{ required: true, message: t("dns.settings.thresholds_invalid") }]}
           >
             <Select
+              className="w-full"
               mode="tags"
               options={DEFAULT_THRESHOLDS.map((d) => ({ value: String(d), label: String(d) }))}
               placeholder={t("dns.settings.thresholds_placeholder")}
@@ -200,6 +201,7 @@ const DnsSettingsModal = ({ open, onOpenChange, onSaved, onMaintenanceFinished }
           >
             <Select
               allowClear
+              className="w-full"
               mode="multiple"
               options={accounts.map((a) => ({ value: a.id, label: `${a.name} · ${a.provider}` }))}
               placeholder={t("dns.settings.notification_accounts_placeholder")}

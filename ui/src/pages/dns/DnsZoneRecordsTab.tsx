@@ -10,8 +10,8 @@ import {
   Checkbox,
   Dropdown,
   Flex,
+  Form,
   Input,
-  InputNumber,
   Modal,
   Select,
   Skeleton,
@@ -41,7 +41,9 @@ import DnsMobileList from "@/components/dns/DnsMobileList";
 import LineSelect from "@/components/dns/LineSelect";
 import RecordFormModal from "@/components/dns/RecordFormModal";
 import RecordTypeTag from "@/components/dns/RecordTypeTag";
-import { resolveLineName } from "@/components/dns/utils";
+import { defaultRecordTtl, isValidTtl, ttlBounds } from "@/components/dns/ttl";
+import TtlInput from "@/components/dns/TtlInput";
+import { resolveLineName, syncWarningMessage } from "@/components/dns/utils";
 import Tips from "@/components/Tips";
 import { type DnsLine, type DnsProviderCapabilities, type DnsRecord, type DnsRecordBatchResult, type DnsZone } from "@/domain/dns";
 import { useIsMobile } from "@/hooks";
@@ -241,6 +243,12 @@ const DnsZoneRecordsTab = ({ zone, capabilities, capsLoading, capsError, lines, 
   const selectedEditableRecords = useMemo(() => selectedRecords.filter((row) => !row.readOnly), [selectedRecords]);
 
   const editableSelectedCount = selectedEditableRecords.length;
+  const proxiedAutoTtlCount = useMemo(
+    () => (capabilities?.supportsProxied && capabilities.supportsAutoTtl ? selectedEditableRecords.filter((record) => record.proxied).length : 0),
+    [selectedEditableRecords, capabilities]
+  );
+  const allSelectedProxiedAuto = editableSelectedCount > 0 && proxiedAutoTtlCount === editableSelectedCount;
+  const manualTtlTargetCount = Math.max(0, editableSelectedCount - proxiedAutoTtlCount);
 
   const handleSearch = (value: string) => {
     setFilters((prev) => ({ ...prev, keyword: value.trim() }));
@@ -278,7 +286,7 @@ const DnsZoneRecordsTab = ({ zone, capabilities, capsLoading, capsError, lines, 
   };
 
   const notifyBatchResult = (res: DnsRecordBatchResult, successTitle: string) => {
-    const syncNote = res.syncWarning ? t("dns.records.sync_pending", { message: res.syncWarning.message }) : "";
+    const syncNote = syncWarningMessage(t, res.syncWarning);
     if (res.failed > 0) {
       const failedItems = res.items.filter((i) => !i.success);
       notification.warning({
@@ -350,7 +358,7 @@ const DnsZoneRecordsTab = ({ zone, capabilities, capsLoading, capsError, lines, 
         try {
           const res = await deleteRecord(zone.id, record.id, record.fingerprint);
           if (res.syncWarning) {
-            message.warning(t("dns.records.sync_pending", { message: res.syncWarning.message }));
+            message.warning(syncWarningMessage(t, res.syncWarning));
           } else {
             message.success(t("dns.records.delete_succeeded"));
           }
@@ -374,7 +382,7 @@ const DnsZoneRecordsTab = ({ zone, capabilities, capsLoading, capsError, lines, 
     try {
       const updated = await setRecordState(zone.id, record.id, enabled, record.fingerprint);
       if (updated.syncWarning) {
-        message.warning(t("dns.records.sync_pending", { message: updated.syncWarning.message }));
+        message.warning(syncWarningMessage(t, updated.syncWarning));
       } else {
         message.success(t("common.text.operation_succeeded"));
       }
@@ -392,12 +400,12 @@ const DnsZoneRecordsTab = ({ zone, capabilities, capsLoading, capsError, lines, 
   };
 
   const openTtlModal = () => {
-    setTtlValue(recordsDefaultTtl(capabilities));
+    setTtlValue(capabilities ? defaultRecordTtl(capabilities) : 600);
     setTtlModalOpen(true);
   };
 
   const submitTtl = async () => {
-    if (ttlValue === null || ttlValue === undefined || !Number.isInteger(Number(ttlValue)) || Number(ttlValue) <= 0) {
+    if (!capabilities || !isValidTtl(capabilities, ttlValue)) {
       message.warning(t("dns.records.ttl_required"));
       return;
     }
@@ -702,7 +710,7 @@ const DnsZoneRecordsTab = ({ zone, capabilities, capsLoading, capsError, lines, 
                   {t("dns.table.ttl")} {record.ttl}
                 </Tag>
               )}
-              {(record.lineName || record.lineId) && (
+              {showLine && (record.lineName || record.lineId) && (
                 <Tooltip title={record.lineId}>
                   <Tag className="m-0 inline-flex items-center gap-1" variant="filled">
                     <IconRoute size={12} />
@@ -958,26 +966,30 @@ const DnsZoneRecordsTab = ({ zone, capabilities, capsLoading, capsError, lines, 
       >
         <div className="flex flex-col gap-3 py-2">
           <Typography.Text>{t("dns.records.ttl_hint", { num: editableSelectedCount })}</Typography.Text>
-          <InputNumber
-            className="w-full"
-            max={capabilities.maxTtl || 86400}
-            min={capabilities.supportsAutoTtl ? 1 : Math.max(1, capabilities.minTtl || 1)}
-            precision={0}
-            value={ttlValue}
-            onChange={(value) => setTtlValue(value as number | null)}
-          />
-          {capabilities.supportsAutoTtl && <Typography.Text type="secondary">{t("dns.records.ttl_auto_hint")}</Typography.Text>}
+          {allSelectedProxiedAuto ? (
+            <Typography.Text type="secondary">{t("dns.records.ttl_proxied_all_hint")}</Typography.Text>
+          ) : (
+            proxiedAutoTtlCount > 0 &&
+            ttlValue !== 1 && (
+              <Typography.Text type="secondary">{t("dns.records.ttl_proxied_hint", { num: proxiedAutoTtlCount, rest: manualTtlTargetCount })}</Typography.Text>
+            )
+          )}
+          {capabilities && (
+            <Form layout="vertical">
+              <Form.Item
+                extra={capabilities.supportsAutoTtl ? t("dns.form.ttl_help_auto", ttlBounds(capabilities)) : t("dns.form.ttl_help", ttlBounds(capabilities))}
+                label={t("dns.records.ttl_label")}
+                required
+                style={{ marginBottom: 0 }}
+              >
+                <TtlInput capabilities={capabilities} lockedAuto={allSelectedProxiedAuto} value={ttlValue} onChange={(value) => setTtlValue(value)} />
+              </Form.Item>
+            </Form>
+          )}
         </div>
       </Modal>
     </div>
   );
-};
-
-const recordsDefaultTtl = (caps: DnsProviderCapabilities | null): number => {
-  if (!caps) return 600;
-  const min = caps.supportsAutoTtl ? 1 : Math.max(1, caps.minTtl || 1);
-  const max = Math.max(min, caps.maxTtl || 86400);
-  return Math.min(Math.max(caps.defaultTtl || 600, min), max);
 };
 
 const recordHasReadOnlyOnly = (rows: DnsRecord[]): boolean => rows.length > 0 && rows.every((r) => r.readOnly);

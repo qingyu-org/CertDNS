@@ -96,7 +96,7 @@ export interface DnsZone {
   providerName: string;
   externalId: string;
   name: string;
-  state: "active" | "sync_error" | string;
+  state: "active" | "sync_warning" | "sync_error" | string;
   recordCount: number;
   snapshotVersion: number;
   lastSyncAt?: ISO8601String | null;
@@ -118,6 +118,7 @@ export interface DnsZone {
 export interface DnsSyncWarning {
   key: string;
   message: string;
+  retryable?: boolean;
 }
 
 export interface DnsRecord {
@@ -183,6 +184,7 @@ export interface DnsZoneBatchItemResult {
   success: boolean;
   errorKey?: string;
   message?: string;
+  retryable?: boolean;
 }
 
 export interface DnsZoneBatchResult {
@@ -229,6 +231,7 @@ export interface DnsSummary {
   within30Days: number;
   expiryUnknown: number;
   syncErrors: number;
+  syncWarnings?: number;
   accounts: number;
 }
 

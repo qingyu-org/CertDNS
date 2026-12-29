@@ -36,6 +36,7 @@
     "expired": "Expired",
     "unknown": "Expiry unknown",
     "sync_errors": "Sync errors",
+    "sync_issues": "Sync issues",
     "accounts": "Credentials"
   },
   "filter": {
@@ -45,7 +46,9 @@
     "all_states": "All states",
     "all_expiry": "All expiry states",
     "state_active": "Active",
+    "state_sync_warning": "Sync warning",
     "state_sync_error": "Sync error",
+    "state_sync_issue": "Sync errors / warnings",
     "reset": "Reset filters"
   },
   "action": {
@@ -62,6 +65,7 @@
     "settings": "Reminder settings",
     "run_maintenance": "Run maintenance",
     "back_to_list": "Back to domains",
+    "retry_sync": "Retry sync",
     "view_workflow": "View workflow",
     "create_workflow": "New certificate workflow"
   },
@@ -98,12 +102,16 @@
   "sync": {
     "never": "Never synced",
     "ok": "Synced",
+    "warning": "Sync warning",
+    "warning_with_key": "Sync temporarily failed ({{key}})",
+    "warning_detail": "A network hiccup interrupted this sync. CertDNS will retry automatically and keeps showing the last successful snapshot.",
     "error": "Sync error",
     "error_with_key": "Sync error ({{key}})",
     "snapshot_version": "Snapshot #{{version}}"
   },
   "status": {
     "active": "Active",
+    "sync_warning": "Sync warning",
     "sync_error": "Sync error"
   },
   "batch": {
@@ -183,17 +191,21 @@
     "ttl_title": "Set TTL for selected records",
     "ttl_label": "New TTL (seconds)",
     "ttl_hint": "The TTL will be applied to {{num}} editable selected records",
-    "ttl_auto_hint": "This provider uses TTL=1 for automatic TTL",
+    "ttl_proxied_hint": "{{num}} proxied records will stay on automatic TTL; the selected value applies to the remaining {{rest}} records.",
+    "ttl_proxied_all_hint": "All selected records are proxied, so Cloudflare keeps their TTL on automatic (API value 1).",
+    "ttl_auto_hint": "Auto TTL maps to API TTL=1, not a 1-second TTL",
     "ttl_required": "Enter a valid TTL",
     "conflict": "The record was changed elsewhere. The list has been refreshed, please try again.",
     "sync_first": "Zone snapshot refreshed",
     "action_failed": "Operation failed",
-    "sync_pending": "The remote change took effect, but refreshing the local snapshot failed ({{message}}). Click \"Sync\" later to refresh the list."
+    "sync_pending": "The remote change took effect, but refreshing the local snapshot failed ({{message}}). CertDNS will retry automatically; you can also click \"Sync\" later to refresh the list.",
+    "sync_pending_manual": "The remote change took effect, but refreshing the local snapshot failed ({{message}}). Please click \"Sync\" later to refresh the list."
   },
   "form": {
     "create_title": "Add DNS record",
     "edit_title": "Edit DNS record",
     "type": "Record type",
+    "type_help": "Each record type expects its own value format.",
     "name": "Host",
     "name_placeholder": "e.g. www, @, *",
     "name_help": "Use @ for the apex, * for a wildcard, or a multi-level subdomain.",
@@ -208,7 +220,13 @@
     "line": "Resolution line",
     "ttl": "TTL (seconds)",
     "ttl_help": "Allowed range {{min}}-{{max}} seconds",
-    "ttl_help_auto": "Allowed range {{min}}-{{max}} seconds; 1 means automatic TTL",
+    "ttl_help_auto": "Auto mode uses API TTL=1; manual TTL must be {{min}}-{{max}} seconds, so a 1-second TTL is not available.",
+    "ttl_auto": "Auto TTL",
+    "ttl_custom": "Custom",
+    "ttl_auto_value": "Managed automatically by the provider",
+    "ttl_proxied_auto": "TTL is locked to automatic while the record is proxied.",
+    "ttl_required": "Enter a TTL value",
+    "ttl_range_invalid": "Enter an integer between {{min}} and {{max}} seconds",
     "priority": "Priority",
     "weight": "Weight",
     "port": "Port",

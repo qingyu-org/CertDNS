@@ -1,7 +1,7 @@
 import dayjs from "dayjs";
 
 import { DnsApiError } from "@/api/dns";
-import { DNS_EXPIRY_STATES, type DnsLine, type DnsRegistrationInfo } from "@/domain/dns";
+import { DNS_EXPIRY_STATES, type DnsLine, type DnsRegistrationInfo, type DnsSyncWarning } from "@/domain/dns";
 import { unwrapErrMsg } from "@/utils/error";
 
 export const expiryStateColor = (state?: string | null): string => {
@@ -49,6 +49,22 @@ export const expiryStateDotClass = (state?: string | null): string => {
   }
 };
 
+export const zoneSyncColor = (state?: string | null): "error" | "warning" | "success" => {
+  if (state === "sync_error") return "error";
+  if (state === "sync_warning") return "warning";
+  return "success";
+};
+
+export const zoneSyncLabelKey = (state?: string | null): string => {
+  if (state === "sync_error") return "dns.sync.error";
+  if (state === "sync_warning") return "dns.sync.warning";
+  return "dns.sync.ok";
+};
+
+export const zoneSyncErrorTextKey = (state?: string | null): string => {
+  return state === "sync_warning" ? "dns.sync.warning_with_key" : "dns.sync.error_with_key";
+};
+
 export const formatDateTime = (value?: string | null): string => {
   if (!value) return "—";
   const d = dayjs(value);
@@ -92,6 +108,11 @@ export const resolveLineName = (lineId: string | undefined, lineName: string | u
   }
   if (name && name !== id) return name;
   return id || name || "—";
+};
+
+export const syncWarningMessage = (t: (key: string, options?: Record<string, unknown>) => string, warning?: DnsSyncWarning | null): string => {
+  if (!warning) return "";
+  return t(warning.retryable ? "dns.records.sync_pending" : "dns.records.sync_pending_manual", { message: warning.message });
 };
 
 /** Maps known DNS API error keys to localized messages, falling back to the server message. */

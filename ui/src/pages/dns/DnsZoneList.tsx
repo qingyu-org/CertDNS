@@ -40,7 +40,7 @@ import { type ListZonesParams, getAccounts, getSummary, listZones, refreshZoneRD
 import DnsEmptyState from "@/components/dns/DnsEmptyState";
 import DnsMobileList from "@/components/dns/DnsMobileList";
 import DnsSettingsModal from "@/components/dns/DnsSettingsModal";
-import { daysRemainingText, dnsErrorMessage, formatDate, formatDateTime } from "@/components/dns/utils";
+import { daysRemainingText, dnsErrorMessage, formatDate, formatDateTime, zoneSyncColor, zoneSyncErrorTextKey, zoneSyncLabelKey } from "@/components/dns/utils";
 import ZoneExpiryTag from "@/components/dns/ZoneExpiryTag";
 import ZoneOnboardModal from "@/components/dns/ZoneOnboardModal";
 import { DNS_EXPIRY_STATES, type DnsAccount, type DnsSummary, type DnsZone, type DnsZoneBatchResult } from "@/domain/dns";
@@ -441,18 +441,16 @@ const DnsZoneList = () => {
       width: 160,
       render: (_, record) => (
         <div className="flex max-w-full flex-col gap-0.5">
-          {record.state === "sync_error" ? (
-            <Tag variant="filled" color="error" className="w-fit">
-              {t("dns.sync.error")}
-            </Tag>
-          ) : (
-            <Tag variant="filled" color="success" className="w-fit">
-              {t("dns.sync.ok")}
-            </Tag>
-          )}
-          <Typography.Text className="text-xs" ellipsis type={record.state === "sync_error" ? "danger" : "secondary"}>
-            {record.state === "sync_error" && record.lastErrorKey
-              ? t("dns.sync.error_with_key", { key: record.lastErrorKey })
+          <Tag variant="filled" color={zoneSyncColor(record.state)} className="w-fit">
+            {t(zoneSyncLabelKey(record.state))}
+          </Tag>
+          <Typography.Text
+            className="text-xs"
+            ellipsis
+            type={record.state === "sync_error" ? "danger" : record.state === "sync_warning" ? "warning" : "secondary"}
+          >
+            {record.state !== "active" && record.lastErrorKey
+              ? t(zoneSyncErrorTextKey(record.state), { key: record.lastErrorKey })
               : record.lastSyncAt
                 ? formatDateTime(record.lastSyncAt)
                 : t("dns.sync.never")}
@@ -531,12 +529,12 @@ const DnsZoneList = () => {
       onClick: () => applyFilters({ expiry: DNS_EXPIRY_STATES.UNKNOWN }),
     },
     {
-      key: "syncErrors",
-      label: t("dns.summary.sync_errors"),
-      value: summary?.syncErrors ?? 0,
+      key: "syncIssues",
+      label: t("dns.summary.sync_issues"),
+      value: (summary?.syncErrors ?? 0) + (summary?.syncWarnings ?? 0),
       icon: <IconRefresh size="1.4em" />,
       color: "var(--color-warning)",
-      onClick: () => applyFilters({ state: "sync_error" }),
+      onClick: () => applyFilters({ state: "sync_issue" }),
     },
   ];
 
@@ -642,17 +640,10 @@ const DnsZoneList = () => {
                   {zone.reminderEnabled ? t("dns.reminder.enabled") : t("dns.reminder.disabled")}
                 </Tag>
               </Tooltip>
-              {zone.state === "sync_error" ? (
-                <Tag className="m-0 inline-flex items-center gap-1" color="error" variant="filled">
-                  <IconRefresh size={12} />
-                  {t("dns.sync.error")}
-                </Tag>
-              ) : (
-                <Tag className="m-0 inline-flex items-center gap-1" color="success" variant="filled">
-                  <IconRefresh size={12} />
-                  {t("dns.sync.ok")}
-                </Tag>
-              )}
+              <Tag className="m-0 inline-flex items-center gap-1" color={zoneSyncColor(zone.state)} variant="filled">
+                <IconRefresh size={12} />
+                {t(zoneSyncLabelKey(zone.state))}
+              </Tag>
             </Flex>
 
             <div
@@ -669,10 +660,10 @@ const DnsZoneList = () => {
                   {t("dns.info.access_deleted")}
                 </span>
               )}
-              {zone.state === "sync_error" && zone.lastErrorKey ? (
-                <span className="inline-flex items-start gap-1.5 text-error">
+              {zone.state !== "active" && zone.lastErrorKey ? (
+                <span className={`inline-flex items-start gap-1.5 ${zone.state === "sync_error" ? "text-error" : "text-warning"}`}>
                   <IconAlertTriangle className="mt-0.5 shrink-0" size={13} />
-                  <span className="min-w-0 wrap-break-word">{t("dns.sync.error_with_key", { key: zone.lastErrorKey })}</span>
+                  <span className="min-w-0 wrap-break-word">{t(zoneSyncErrorTextKey(zone.state), { key: zone.lastErrorKey })}</span>
                 </span>
               ) : (
                 <span className="inline-flex items-center gap-1.5">
@@ -801,6 +792,8 @@ const DnsZoneList = () => {
               className="w-[calc(50%-4px)] sm:w-36"
               options={[
                 { value: "active", label: t("dns.filter.state_active") },
+                { value: "sync_issue", label: t("dns.filter.state_sync_issue") },
+                { value: "sync_warning", label: t("dns.filter.state_sync_warning") },
                 { value: "sync_error", label: t("dns.filter.state_sync_error") },
               ]}
               placeholder={t("dns.filter.all_states")}

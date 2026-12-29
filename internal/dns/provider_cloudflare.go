@@ -72,8 +72,16 @@ func newCloudflareProvider(config map[string]any) (Provider, error) {
 	return &cloudflareProvider{
 		baseURL: baseURL,
 		token:   token,
-		client:  &http.Client{Timeout: 25 * time.Second},
+		client:  newCloudflareHTTPClient(),
 	}, nil
+}
+
+func newCloudflareHTTPClient() *http.Client {
+	var transport http.RoundTripper = http.DefaultTransport
+	if base, ok := http.DefaultTransport.(*http.Transport); ok {
+		transport = base.Clone()
+	}
+	return &http.Client{Timeout: 25 * time.Second, Transport: transport}
 }
 
 type cfErrorItem struct {
@@ -345,6 +353,10 @@ func (p *cloudflareProvider) buildRecordBody(zone RemoteZoneRef, input RecordInp
 	ttl := 1
 	if input.TTL != nil {
 		ttl = *input.TTL
+	}
+	// Proxied Cloudflare records use automatic TTL regardless of the requested value.
+	if input.Proxied != nil && *input.Proxied {
+		ttl = 1
 	}
 	body := map[string]any{
 		"type": strings.ToUpper(input.Type),

@@ -82,6 +82,17 @@ func TestNormalizeRecordInput(t *testing.T) {
 	if _, err := NormalizeRecordInput("example.com", caps, RecordInput{Name: "www", Type: "A", Value: "1.2.3.4", TTL: &badTTL}); err == nil {
 		t.Fatal("expected TTL validation error")
 	}
+	// Cloudflare manual TTL minimum is 60 seconds; TTL=1 is the automatic marker.
+	minManual := 60
+	out, err = NormalizeRecordInput("example.com", caps, RecordInput{Name: "www", Type: "A", Value: "1.2.3.4", TTL: &minManual, Proxied: boolPtr(false)})
+	if err != nil || out.TTL == nil || *out.TTL != 60 {
+		t.Fatalf("expected 60s manual TTL to be accepted, out=%+v err=%v", out, err)
+	}
+	autoTTL := 1
+	out, err = NormalizeRecordInput("example.com", caps, RecordInput{Name: "www", Type: "A", Value: "1.2.3.4", TTL: &autoTTL})
+	if err != nil || out.TTL == nil || *out.TTL != 1 {
+		t.Fatalf("expected TTL=1 auto marker to be accepted, out=%+v err=%v", out, err)
+	}
 	// Invalid IPv4
 	if _, err := NormalizeRecordInput("example.com", caps, RecordInput{Name: "www", Type: "A", Value: "999.1.1.1"}); err == nil {
 		t.Fatal("expected A validation error")
