@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useState } from "react";
+import { Suspense, memo, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Navigate, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
@@ -19,7 +19,7 @@ import {
   IconSettings,
   IconWorld,
 } from "@tabler/icons-react";
-import { Alert, Button, Drawer, Layout, Menu, type MenuProps, theme } from "antd";
+import { Alert, Button, Drawer, Layout, Menu, type MenuProps, Spin, theme } from "antd";
 
 import AppLocale from "@/components/AppLocale";
 import AppTheme from "@/components/AppTheme";
@@ -75,10 +75,10 @@ const ConsoleLayout = () => {
           width={siderCollapsed ? 81 : 256}
         >
           <div className="flex size-full flex-col items-center justify-between overflow-hidden select-none">
-            <div className="w-full px-2">
+            <div className="flex min-h-0 w-full flex-1 flex-col px-2">
               <SiderMenu collapsed={siderCollapsed} />
             </div>
-            <div className="w-full px-2 pb-2">
+            <div className="w-full shrink-0 px-2 pb-2">
               <Menu
                 style={{ background: "transparent", borderInlineEnd: "none" }}
                 inlineCollapsed={siderCollapsed}
@@ -168,7 +168,15 @@ const ConsoleLayout = () => {
           </Layout.Header>
 
           <Layout.Content className="relative flex-1 overflow-x-hidden overflow-y-auto">
-            <Outlet />
+            <Suspense
+              fallback={
+                <div className="flex min-h-60 w-full items-center justify-center">
+                  <Spin size="large" />
+                </div>
+              }
+            >
+              <Outlet />
+            </Suspense>
           </Layout.Content>
         </Layout>
       </Layout>
@@ -176,7 +184,13 @@ const ConsoleLayout = () => {
   );
 };
 
-const SiderMenu = memo(({ collapsed, onSelect }: { collapsed?: boolean; onSelect?: (key: string) => void }) => {
+interface SiderMenuProps {
+  collapsed?: boolean;
+  onSelect?: (key: string) => void;
+  scrollRef?: React.RefObject<HTMLDivElement>;
+}
+
+const SiderMenu = memo(({ collapsed, onSelect, scrollRef }: SiderMenuProps) => {
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -358,7 +372,7 @@ const SiderMenu = memo(({ collapsed, onSelect }: { collapsed?: boolean; onSelect
   }, [menuSelectedKey]);
 
   return (
-    <>
+    <div className="flex size-full min-h-0 flex-col">
       <div
         className={`flex h-[72px] w-full shrink-0 items-center overflow-hidden px-2 ${collapsed ? "justify-center" : ""}`}
         title={collapsed ? "CertDNS · 清羽证书 · 域名解析" : undefined}
@@ -388,7 +402,7 @@ const SiderMenu = memo(({ collapsed, onSelect }: { collapsed?: boolean; onSelect
           </Show>
         </div>
       </div>
-      <div className="w-full grow overflow-x-hidden overflow-y-auto">
+      <div className="min-h-0 w-full grow overflow-x-hidden overflow-y-auto" ref={scrollRef}>
         <Menu
           style={{ background: "transparent", borderInlineEnd: "none" }}
           inlineCollapsed={collapsed}
@@ -409,7 +423,7 @@ const SiderMenu = memo(({ collapsed, onSelect }: { collapsed?: boolean; onSelect
           }}
         />
       </div>
-    </>
+    </div>
   );
 });
 
@@ -417,11 +431,20 @@ const SiderMenuDrawer = memo(({ trigger }: { trigger: React.ReactNode }) => {
   const { token: themeToken } = theme.useToken();
 
   const [siderOpen, setSiderOpen] = useState(false);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const savedScrollTopRef = useRef(0);
 
   const triggerEl = useTriggerElement(trigger, { onClick: () => setSiderOpen(true) });
 
-  const handleMenuSelect = useCallback(() => {
+  const handleClose = useCallback(() => {
+    savedScrollTopRef.current = scrollRef.current?.scrollTop ?? 0;
     setSiderOpen(false);
+  }, []);
+
+  const handleAfterOpenChange = useCallback((open: boolean) => {
+    if (open && scrollRef.current) {
+      scrollRef.current.scrollTop = savedScrollTopRef.current;
+    }
   }, []);
 
   return (
@@ -429,18 +452,18 @@ const SiderMenuDrawer = memo(({ trigger }: { trigger: React.ReactNode }) => {
       {triggerEl}
 
       <Drawer
+        afterOpenChange={handleAfterOpenChange}
         closable={false}
-        destroyOnHidden
         open={siderOpen}
         placement="left"
         styles={{
           section: { paddingTop: themeToken.paddingSM, paddingBottom: themeToken.paddingSM },
           body: { padding: 0 },
         }}
-        onClose={() => setSiderOpen(false)}
+        onClose={handleClose}
         size="min(82vw, 280px)"
       >
-        <SiderMenu onSelect={handleMenuSelect} />
+        <SiderMenu scrollRef={scrollRef} onSelect={handleClose} />
       </Drawer>
     </>
   );
